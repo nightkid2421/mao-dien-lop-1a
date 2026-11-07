@@ -194,8 +194,8 @@ let last=performance.now();function animate(now){
   }
   const studying=mode==='class'&&seated;
   const boardDistance=Math.max(4.25/(Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*.82),1.55/(Math.tan(THREE.MathUtils.degToRad(19))*.58));
-  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):mode==='yard'?new THREE.Vector3(23,28,34):new THREE.Vector3(20,24,28);
-  const focus=studying?new THREE.Vector3(0,2.55,-7.59):mode==='yard'?new THREE.Vector3(0,0,0):new THREE.Vector3(0,0,-.8);
+  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3(0,24,26);
+  const focus=studying?new THREE.Vector3(0,2.55,-7.59):mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3(0,2.2,0);
   const blend=1-Math.exp(-dt*3.4);
   camera.position.lerp(desired,blend);cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();
 
@@ -222,7 +222,7 @@ let last=performance.now();function animate(now){
   $('name-tag').style.display=profile&&!studying?'block':'none';
   destination.scale.setScalar(1+Math.sin(now*.003)*.09);
   renderer.render(scene,camera);
-}camera.position.set(23,28,34);requestAnimationFrame(animate);
+}camera.position.set(0,21,27);requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
 function flushWorld(){if(!profile)return;const fingerprint=JSON.stringify(snapshotWorld());if(fingerprint!==lastWorldFingerprint)saveProgress();}

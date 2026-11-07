@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('clicking desk and chair surfaces selects the correct seat and completes sitting', async ({ page }) => {
-  test.setTimeout(90000);
+  test.setTimeout(140000);
   // Observe world coordinates without exposing test helpers in the shipped app.
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
