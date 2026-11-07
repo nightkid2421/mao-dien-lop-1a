@@ -12,6 +12,7 @@ import {PlaygroundController} from './playground-controller.js';
 import {rideCenters} from './playground-state.js';
 import {StudentChat} from './chat.js';
 import {SpeechBubbles} from './speech-bubbles.js';
+import './school-heading.css';
 
 const $=id=>document.getElementById(id);
 const cloud=new CloudSession();let cloudBusy=false,cloudPlayers=null,pendingAnswer=null;
@@ -243,6 +244,8 @@ let last=performance.now();function animate(now){
   if(playgroundController.active)$('location-text').textContent='Sân trường · '+playground.slots.get(playgroundController.activitySlot).label;
   const studying=mode==='class'&&seated;
   const riding=mode==='yard'&&playgroundController.isRide;
+  document.body.classList.toggle('school-overview',mode==='yard'&&!riding);
+  document.body.classList.toggle('playing-ride',riding);
   const onSwing=playgroundController.activitySlot?.startsWith('swing-');
   const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
   const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);

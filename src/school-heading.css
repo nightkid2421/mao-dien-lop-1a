@@ -1,0 +1,8 @@
+/* Keep the school motto in the sky between the navigation and the roof. */
+.school-overview .intro{position:fixed;left:50%;top:clamp(68px,8vh,82px);transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);text-align:center;pointer-events:none;z-index:2}
+.school-overview .intro h1{margin:0;font-size:clamp(16px,2vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.35px;white-space:nowrap;color:#244c43;text-shadow:0 2px 12px #ffffffd9}
+.school-overview .intro h1 em{display:inline;font-style:normal;color:#ba7850}
+.school-overview .intro .eyebrow,.school-overview .intro p,.playing-ride .intro{display:none}
+@media(max-width:800px){.school-overview .intro{top:68px}.school-overview .intro h1{font-size:clamp(13px,3.9vw,18px);letter-spacing:-.3px}}
+@media(max-height:700px) and (min-width:801px){.school-overview .intro{top:64px}.school-overview .intro h1{font-size:18px}}
+@media(max-height:620px) and (min-width:801px){.school-overview .intro{top:62px}.school-overview .intro h1{font-size:14px}}
