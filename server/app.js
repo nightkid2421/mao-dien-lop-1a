@@ -3,6 +3,7 @@ import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHa
 import {promisify} from 'node:util';
 import {subjects,buildLesson,normalizeAnswer} from '../src/subjects.js';
 import {restoreWorldState} from '../src/player-state.js';
+import {getPlaygroundSlot} from '../src/playground-state.js';
 
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -79,6 +80,46 @@ export function createApp(store){
     (state->'subjects'->(state->>'subject')->>'level')::integer AS level FROM players ORDER BY (state->>'score')::integer DESC,name ASC,id ASC LIMIT 200`);
   const mine=await store.query(`SELECT COUNT(*)::integer+1 AS rank FROM players WHERE (state->>'score')::integer>$1`,[me.state.score]);
   res.json({players:rows,myRank:mine.rows[0].rank,myScore:me.state.score,total:Number((await store.query('SELECT COUNT(*)::integer AS total FROM players')).rows[0].total)});
+ });
+ app.post('/api/presence',async(req,res)=>{
+  const clientId=typeof req.body?.clientId==='string'&&/^[a-zA-Z0-9_-]{8,64}$/.test(req.body.clientId)?req.body.clientId:null;
+  if(!clientId)throw fail(400,'clientId không hợp lệ.');
+  const token=cookieToken(req);let user=null;
+  if(token){const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
+  const mode=req.body?.mode==='class'?'class':'yard';
+  const activity=getPlaygroundSlot(req.body?.activitySlot);
+  const activitySlot=mode==='yard' ? activity?.id??null : null;
+  const x=Number.isFinite(req.body?.x)?Math.max(-50,Math.min(50,Number(req.body.x))):0;
+  const y=Number.isFinite(req.body?.y)?Math.max(-10,Math.min(20,Number(req.body.y))):0;
+  const z=Number.isFinite(req.body?.z)?Math.max(-50,Math.min(50,Number(req.body.z))):0;
+  const rot=Number.isFinite(req.body?.rot)?Number(req.body.rot):0;
+  const seated=Boolean(req.body?.seated);
+  const seatNumber=Number.isInteger(req.body?.seatNumber)&&req.body.seatNumber>=1&&req.body.seatNumber<=40?req.body.seatNumber:null;
+  const playerId=user?.id||null;
+  const name=user?.name||(typeof req.body?.name==='string'&&req.body.name.trim()?req.body.name.trim().slice(0,24):'Bạn nhỏ');
+  const color=user?.color||(/^#[a-f0-9]{6}$/i.test(req.body?.color)?req.body.color:'#ed9b57');
+  const now=Date.now(),cutoff=now-6000;
+  await store.query('DELETE FROM presence WHERE updated_at < $1',[cutoff]);
+  const upsert=slot=>store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    ON CONFLICT(id) DO UPDATE SET
+      player_id=EXCLUDED.player_id,name=EXCLUDED.name,color=EXCLUDED.color,mode=EXCLUDED.mode,
+      x=EXCLUDED.x,y=EXCLUDED.y,z=EXCLUDED.z,rot=EXCLUDED.rot,seated=EXCLUDED.seated,
+      seat_number=EXCLUDED.seat_number,updated_at=EXCLUDED.updated_at,activity_slot=EXCLUDED.activity_slot`,
+    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot]);
+  let acceptedSlot=activitySlot,activityError=null;
+  // PostgreSQL's unique index arbitrates simultaneous claims across serverless instances.
+  try{await upsert(acceptedSlot);}catch(error){
+    if(error.code!=='23505'||error.constraint!=='idx_presence_activity_slot')throw error;
+    acceptedSlot=null;activityError='occupied';await upsert(null);
+  }
+  const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
+  res.json({serverTime:Date.now(),self:{activitySlot:acceptedSlot},activityError,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null}))});
+ });
+ app.post('/api/presence/leave',async(req,res)=>{
+  const clientId=typeof req.body?.clientId==='string'?req.body.clientId:null;
+  if(clientId)await store.query('DELETE FROM presence WHERE id=$1',[clientId]);
+  res.json({ok:true});
  });
  app.use('/api',(_req,res)=>res.status(404).json({message:'Không tìm thấy chức năng này.'}));
  app.use((error,_req,res,_next)=>{const status=error.status||500;if(status===500)console.error('API error:',error.code||error.name);res.status(status).json({message:status===500?'Máy chủ đang bận. Em thử lại sau nhé.':error.message,...(error.latest?{latest:error.latest}:{})});});

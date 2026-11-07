@@ -37,4 +37,18 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  await request('/auth/logout',{cookie:a,method:'POST',body:{}});
  assert.equal((await request('/auth/me',{cookie:a})).status,401);
  assert.equal((await request('/auth/me',{cookie:b})).status,200);
+
+ const p1=await request('/presence',{method:'POST',body:{clientId:'client-unit-1',mode:'yard',x:1.5,y:0,z:2.5,rot:0.5,name:'Bé Lan',color:'#ff5500'}});
+ assert.equal(p1.status,200);assert.equal(p1.data.others.length,0);
+
+ const p2=await request('/presence',{method:'POST',body:{clientId:'client-unit-2',mode:'yard',x:-2,y:0,z:4,rot:1.2,name:'Bé Minh',color:'#00aa55'}});
+ assert.equal(p2.status,200);assert.equal(p2.data.others.length,1);
+ assert.equal(p2.data.others[0].id,'client-unit-1');assert.equal(p2.data.others[0].name,'Bé Lan');assert.equal(p2.data.others[0].color,'#ff5500');
+
+ const p1Again=await request('/presence',{method:'POST',body:{clientId:'client-unit-1',mode:'yard',x:2,y:0,z:2.5,rot:0.5,name:'Bé Lan',color:'#ff5500'}});
+ assert.equal(p1Again.data.others.length,1);assert.equal(p1Again.data.others[0].id,'client-unit-2');assert.equal(p1Again.data.others[0].name,'Bé Minh');
+
+ await request('/presence/leave',{method:'POST',body:{clientId:'client-unit-2'}});
+ const p1AfterLeave=await request('/presence',{method:'POST',body:{clientId:'client-unit-1',mode:'yard',x:2,y:0,z:2.5,rot:0.5,name:'Bé Lan',color:'#ff5500'}});
+ assert.equal(p1AfterLeave.data.others.length,0);
 });

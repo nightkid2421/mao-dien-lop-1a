@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import {benchLayout, getPlaygroundSlot} from './playground-state.js';
 
-// Scenery only: no player, account or network state is owned by this module.
+// Scene geometry and avatar poses; claims and shared occupancy belong to presence.
 export function buildPlayground(parent, makeLabel) {
   const group = new THREE.Group();
   group.name = 'school-playground';
   parent.add(group);
   const materials = new Map();
+  const slots = new Map();
+  const hitTargets = [];
   const cube = new THREE.BoxGeometry(1, 1, 1);
   const tube = new THREE.CylinderGeometry(1, 1, 1, 10);
   function mesh(geometry, color, x, y, z, sx, sy, sz) {
@@ -38,10 +41,24 @@ export function buildPlayground(parent, makeLabel) {
     group.add(item);
     return item;
   }
+  function addSlot(owner, id, x, y, z, rotation = 0) {
+    const anchor = new THREE.Object3D();
+    anchor.name = id;
+    anchor.position.set(x, y, z);
+    anchor.rotation.y = rotation;
+    owner.add(anchor);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(.95, .55, .85),
+      new THREE.MeshBasicMaterial({transparent: true, opacity: 0, depthWrite: false}));
+    hit.position.set(x, y + .46, z);
+    hit.userData.activitySlot = id;
+    owner.add(hit);
+    slots.set(id, {...getPlaygroundSlot(id), anchor, hit});
+    hitTargets.push(hit);
+  }
 
   // A compact play corner stays clear of the entrance, flagpole and classroom door.
   const swings = at('double-swing', -8.7, 6.6);
-  const mat = box(swings, 4.7, .07, 3.8, '#6aa99a', 0, .055, 0);
+  box(swings, 4.7, .07, 3.8, '#6aa99a', 0, .055, 0);
   for (const x of [-1.95, 1.95]) {
     for (const z of [-.95, .95]) {
       bar(swings, [x, .12, z], [x, 3.05, 0], .075, '#e7b04d');
@@ -62,6 +79,7 @@ export function buildPlayground(parent, makeLabel) {
     }
     box(pivot, .9, .12, .58, index ? '#e88f69' : '#f4d36b', 0, -2.25, 0);
     swingPivots.push(pivot);
+    addSlot(pivot, `swing-${index + 1}`, 0, -2.25 + .06 - .48, 0);
   }
   makeLabel(swings, 'GÓC VUI CHƠI', 0, 3.05, .12, 2.7, .32, '#42918b', '#fff5ce', 50);
 
@@ -83,12 +101,12 @@ export function buildPlayground(parent, makeLabel) {
     bar(rocker, [side * 1.05, .1, 0], [side * 1.05, .57, 0], .035, '#42918b');
     bar(rocker, [side * 1.05, .57, -.22], [side * 1.05, .57, .22], .04, '#42918b');
     box(seesaw, .55, .15, .55, '#52665e', side * 1.5, .15, 0);
+    addSlot(rocker, `seesaw-${side < 0 ? 1 : 2}`, side * 1.5, .195 - .48, 0, -side * Math.PI / 2);
   }
 
   // Granite benches face the courtyard; lettering faces the camera and seated visitors.
-  const benchSpots = [[-9.2, -.9, Math.PI / 2], [9.2, -2.9, -Math.PI / 2], [6.6, 6.8, Math.PI], [10, 6.8, Math.PI]];
   const benches = [];
-  for (const [index, [x, z, angle]] of benchSpots.entries()) {
+  for (const [index, [x, z, angle]] of benchLayout.entries()) {
     const bench = at(`stone-bench-${index + 1}`, x, z, angle);
     for (const side of [-1, 1]) {
       box(bench, .28, .5, .62, '#a4afa5', side * .88, .3, 0);
@@ -102,6 +120,7 @@ export function buildPlayground(parent, makeLabel) {
     // Small inset flecks suggest terrazzo without loading external textures.
     for (let i = 0; i < 9; i++) box(bench, .035, .025, .008, '#b1bbaa', -.96 + i * .24, .84 + i % 3 * .13, -.209);
     benches.push(bench);
+    for (const [j, x] of [-.55, .55].entries()) addSlot(bench, `bench-${index + 1}-${j + 1}`, x, .2, 0);
   }
 
   for (const [index, x] of [4.8, 11.7].entries()) {
@@ -119,17 +138,56 @@ export function buildPlayground(parent, makeLabel) {
     }
   }
 
-  // Render hook keeps integration local to campus.js, leaving the multiplayer loop untouched.
-  // A future shared interaction can disable idle motion and drive these named pivots itself.
   group.userData.autoAnimate = true;
+  const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
   group.userData.update = seconds => {
     if (!group.userData.autoAnimate) return;
-    swingPivots.forEach((pivot, i) => { pivot.rotation.x = Math.sin(seconds * 1.65 + i * 1.4) * .18; });
-    rocker.rotation.z = Math.sin(seconds * 1.1) * .09;
+    swingPivots.forEach((pivot, i) => { pivot.rotation.x = reducedMotion?.matches ? 0 : Math.sin(seconds * 1.65 + i * 1.4) * .25; });
+    rocker.rotation.z = reducedMotion?.matches ? 0 : Math.sin(seconds * 1.1) * .13;
     swings.updateMatrixWorld(true);
     seesaw.updateMatrixWorld(true);
   };
-  const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  mat.onBeforeRender = () => group.userData.update(reducedMotion?.matches ? 0 : performance.now() / 1000);
-  return {group, swingPivots, rocker, benches};
+  // Main loop supplies server-aligned time before posing both local and remote students.
+  const worldPosition = new THREE.Vector3();
+  const worldRotation = new THREE.Quaternion();
+  function applyPose(avatar, id) {
+    const slot = slots.get(id);
+    if (!slot) return false;
+    slot.anchor.getWorldPosition(worldPosition);
+    slot.anchor.getWorldQuaternion(worldRotation);
+    avatar.position.copy(worldPosition);
+    avatar.quaternion.copy(worldRotation);
+    const parts = avatar.children;
+    for (const i of [3, 4]) {
+      if (!parts[i]) continue;
+      parts[i].rotation.x = Math.PI / 2;
+      parts[i].position.y = .48;
+      parts[i].position.z = .19;
+    }
+    for (const i of [5, 6]) {
+      if (!parts[i]) continue;
+      parts[i].position.y = .25;
+      parts[i].position.z = .4;
+    }
+    for (const i of [7, 8]) if (parts[i]) parts[i].rotation.set(slot.type === 'bench' ? -.4 : -1, 0, 0);
+    return true;
+  }
+  function resetPose(avatar) {
+    avatar.rotation.x = avatar.rotation.z = 0;
+    for (const i of [3, 4]) if (avatar.children[i]) {
+      avatar.children[i].rotation.x = 0;
+      avatar.children[i].position.y = .3;
+      avatar.children[i].position.z = 0;
+    }
+    for (const i of [5, 6]) if (avatar.children[i]) avatar.children[i].position.set(i === 5 ? -.13 : .13, .09, .07);
+    for (const i of [7, 8]) avatar.children[i]?.rotation.set(0, 0, 0);
+  }
+  function exitPoint(id) {
+    const slot = getPlaygroundSlot(id);
+    return slot ? new THREE.Vector3(
+      THREE.MathUtils.clamp(slot.x + Math.sin(slot.rotation) * 1.15, -11, 11), 0,
+      THREE.MathUtils.clamp(slot.z + Math.cos(slot.rotation) * 1.15, -5.2, 12)
+    ) : null;
+  }
+  return {group, swingPivots, rocker, benches, slots, hitTargets, applyPose, resetPose, exitPoint, update: group.userData.update};
 }

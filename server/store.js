@@ -17,6 +17,16 @@ CREATE TABLE IF NOT EXISTS answer_requests (
  request_id TEXT NOT NULL, result JSONB NOT NULL, PRIMARY KEY(player_id,request_id)
 );
 CREATE TABLE IF NOT EXISTS auth_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at BIGINT NOT NULL);
+CREATE TABLE IF NOT EXISTS presence (
+ id TEXT PRIMARY KEY, player_id TEXT, name TEXT NOT NULL, color TEXT NOT NULL,
+ mode TEXT NOT NULL DEFAULT 'yard', x DOUBLE PRECISION NOT NULL DEFAULT 0,
+ y DOUBLE PRECISION NOT NULL DEFAULT 0, z DOUBLE PRECISION NOT NULL DEFAULT 0,
+ rot DOUBLE PRECISION NOT NULL DEFAULT 0, seated BOOLEAN NOT NULL DEFAULT FALSE,
+ seat_number INTEGER, updated_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_presence_updated_at ON presence(updated_at);
+ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_slot TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_presence_activity_slot ON presence(activity_slot) WHERE activity_slot IS NOT NULL;
 `;
 
 export async function createStore({url=process.env.DATABASE_URL||process.env.POSTGRES_URL,localPath=process.env.LOCAL_DB_PATH||'data/classroom'}={}) {
