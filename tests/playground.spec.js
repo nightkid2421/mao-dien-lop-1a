@@ -3,6 +3,7 @@ import {createStore} from '../server/store.js';
 import {createApp} from '../server/app.js';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {rideAngles} from '../src/ride-motion.js';
 
 let store, api, vite;
 const base = 'http://127.0.0.1:5180';
@@ -17,8 +18,8 @@ test.beforeAll(async () => {
 test.afterAll(async () => {vite?.kill();if(api)await new Promise(resolve=>api.close(resolve));await store?.close();});
 
 test('students share playground poses, see occupied seats, stand up and switch activities', async ({browser}) => {
-  test.setTimeout(150000);
-  const a = await browser.newContext({viewport:{width:1280,height:900}});
+  test.setTimeout(180000);
+  const a = await browser.newContext({viewport:{width:1280,height:900},reducedMotion:'reduce'});
   const b = await browser.newContext({viewport:{width:1280,height:900}});
   const one = await a.newPage(), two = await b.newPage();
   const errors = [];
@@ -35,6 +36,8 @@ test('students share playground poses, see occupied seats, stand up and switch a
           window.playgroundState=()=>({slot:playgroundController.activitySlot,pending:playgroundController.pendingSlot,confirmed:playgroundController.confirmed,position:player.position.toArray(),remote:[...multiplayer.remotePlayers.values()].map(r=>({name:r.name,slot:r.activitySlot,position:r.mesh.position.toArray()}))});
           window.playgroundPoint=id=>{const p=playground.slots.get(id).hit.getWorldPosition(new THREE.Vector3()).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
           window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
+          window.rideState=()=>({cameraY:camera.position.y,swing:playground.swingPivots.map(p=>p.rotation.x),seesaw:playground.rocker.rotation.z,playing:playgroundController.playing,motion:playgroundController.activityMotion,remote:[...multiplayer.remotePlayers.values()].map(r=>({name:r.name,motion:r.activityMotion}))});
+          window.riderSnapshot=()=>[...multiplayer.remotePlayers.values()].map(r=>({mode:r.mode,activitySlot:r.activitySlot,activityMotion:r.activityMotion})).concat({mode,activitySlot:playgroundController.activitySlot,activityMotion:playgroundController.activityMotion});
         `;
         await route.fulfill({response,body:code});
       });
@@ -54,6 +57,32 @@ test('students share playground poses, see occupied seats, stand up and switch a
     for (const [id, otherId] of [['bench-3-1','bench-3-2'],['swing-1','swing-2'],['seesaw-1','seesaw-2']]) {
       await choose(one,id);
       await expect.poll(()=>two.evaluate(()=>window.playgroundState().remote.find(r=>r.name==='Bé An')?.slot),{timeout:10000}).toBe(id);
+      if(!id.startsWith('bench-')){
+        const angle=page=>page.evaluate(id=>{const state=window.rideState();return id.startsWith('swing-')?state.swing[0]:state.seesaw;},id);
+        await expect(one.locator('#ride-toggle')).toBeEnabled();
+        await expect.poll(async()=>Math.abs(await angle(one)),{timeout:6000}).toBeGreaterThan(.12);
+        await expect.poll(()=>one.evaluate(()=>window.rideState().cameraY)).toBeLessThan(13);
+        const samples=[];
+        for(let i=0;i<7;i++){samples.push((await one.evaluate(()=>window.playgroundState().position))[id.startsWith('swing-')?2:1]);await one.waitForTimeout(180);}
+        expect(Math.max(...samples)-Math.min(...samples)).toBeGreaterThan(.1);
+        await one.locator('#ride-level').selectOption('3');
+        await expect.poll(()=>two.evaluate(()=>window.rideState().remote.find(r=>r.name==='Bé An')?.motion?.level)).toBe(3);
+        await expect(one.locator('#ride-toggle')).toBeEnabled();
+        await one.locator('#ride-toggle').click();
+        await expect.poll(()=>two.evaluate(()=>window.rideState().remote.find(r=>r.name==='Bé An')?.motion?.playing)).toBe(false);
+        await one.waitForTimeout(1100);
+        expect(Math.abs(await angle(one))).toBeLessThan(.001);
+        expect(Math.abs(await angle(two))).toBeLessThan(.001);
+        await one.locator('#ride-toggle').click();
+        await expect.poll(async()=>Math.abs(await angle(one)),{timeout:6000}).toBeGreaterThan(.15);
+        await expect.poll(()=>two.evaluate(()=>window.rideState().remote.find(r=>r.name==='Bé An')?.motion?.playing)).toBe(true);
+        await expect.poll(async()=>Math.abs(await angle(two)),{timeout:6000}).toBeGreaterThan(.15);
+        const time=Date.now()+2000;
+        const snapshots=await Promise.all([one.evaluate(()=>window.riderSnapshot()),two.evaluate(()=>window.riderSnapshot())]);
+        // Compare the same instant, rather than two sequential browser evaluations of a moving seat.
+        const actual=snapshots.map(riders=>rideAngles(riders,time));
+        expect(actual[0]).toEqual(actual[1]);
+      }
       await two.locator('#choose-playground').click();
       await expect(two.locator(`[data-activity-slot="${id}"]`)).toBeDisabled();
       await two.locator('#close-playground').click();
@@ -64,12 +93,27 @@ test('students share playground poses, see occupied seats, stand up and switch a
         await one.waitForTimeout(500);
         await one.screenshot({path:'test-results/playground-swings.png'});
       }
+      if(id === 'seesaw-1'){
+        await expect(one.locator('#ride-toggle')).toBeEnabled();await one.locator('#ride-toggle').click();
+        await expect(one.locator('#ride-hint')).toContainText('bạn ở đầu kia');
+        await expect.poll(()=>one.evaluate(()=>Math.abs(window.rideState().seesaw))).toBeGreaterThan(.1);
+        await two.locator('#ride-toggle').click();
+        await expect.poll(()=>one.evaluate(()=>window.rideState().remote.find(r=>r.name==='Bé Bình')?.motion?.playing)).toBe(false);
+        await one.waitForTimeout(1100);
+        expect(Math.abs(await one.evaluate(()=>window.rideState().seesaw))).toBeLessThan(.001);
+        expect(Math.abs(await two.evaluate(()=>window.rideState().seesaw))).toBeLessThan(.001);
+        await two.locator('#ride-toggle').click();
+        await expect.poll(()=>one.evaluate(()=>Math.abs(window.rideState().seesaw))).toBeGreaterThan(.1);
+        await one.evaluate(()=>{window.drawTestFrame=true;});await one.waitForTimeout(400);
+        await one.screenshot({path:'test-results/playground-seesaw.png'});
+      }
       await one.locator('#leave-playground').click();
       await expect.poll(()=>two.evaluate(()=>window.playgroundState().remote.find(r=>r.name==='Bé An')?.slot),{timeout:10000}).toBe(null);
       await two.keyboard.press('w');
       await expect(two.locator('#playground-controls')).toHaveAttribute('data-activity-slot','');
     }
     // Direct picking uses the same 3D hit target as the real playground.
+    await expect.poll(()=>one.evaluate(()=>window.rideState().cameraY)).toBeGreaterThan(20.5);
     const point = await one.evaluate(()=>window.playgroundPoint('bench-3-1'));
     await one.mouse.click(point.x,point.y);
     await expect.poll(()=>one.evaluate(()=>window.playgroundState()),{timeout:30000}).toMatchObject({slot:'bench-3-1',confirmed:true});

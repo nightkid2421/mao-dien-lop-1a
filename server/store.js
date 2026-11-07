@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS presence (
 );
 CREATE INDEX IF NOT EXISTS idx_presence_updated_at ON presence(updated_at);
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_slot TEXT;
+ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_motion JSONB;
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS chat_token_hash TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_presence_activity_slot ON presence(activity_slot) WHERE activity_slot IS NOT NULL;
 CREATE TABLE IF NOT EXISTS chat_messages (

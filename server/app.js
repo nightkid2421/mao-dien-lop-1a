@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import {subjects,buildLesson,normalizeAnswer} from '../src/subjects.js';
 import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
+import {isRideSlot,nextRideMotion} from '../src/ride-motion.js';
 import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
 
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
@@ -83,6 +84,7 @@ export function createApp(store){
   res.json({players:rows,myRank:mine.rows[0].rank,myScore:me.state.score,total:Number((await store.query('SELECT COUNT(*)::integer AS total FROM players')).rows[0].total)});
  });
  app.post('/api/presence',async(req,res)=>{
+  const serverReceivedAt=Date.now();
   const clientId=typeof req.body?.clientId==='string'&&/^[a-zA-Z0-9_-]{8,64}$/.test(req.body.clientId)?req.body.clientId:null;
   if(!clientId)throw fail(400,'clientId không hợp lệ.');
   const chatTokenHash=presenceTokenHash(req.body?.chatToken);
@@ -102,16 +104,19 @@ export function createApp(store){
   const color=user?.color||(/^#[a-f0-9]{6}$/i.test(req.body?.color)?req.body.color:'#ed9b57');
   const now=Date.now(),cutoff=now-6000;
   await store.query('DELETE FROM presence WHERE updated_at < $1',[cutoff]);
+  const previous=isRideSlot(activitySlot)?(await store.query('SELECT activity_slot,activity_motion FROM presence WHERE id=$1',[clientId])).rows[0]:null;
+  let activityMotion=null;
   const upsert=async slot=>{
-   const result=await store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,chat_token_hash)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
+   activityMotion=nextRideMotion(previous?.activity_motion,previous?.activity_slot,slot,{playing:req.body.activityPlaying,level:req.body.activityLevel},now);
+   const result=await store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,chat_token_hash,activity_motion)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
     ON CONFLICT(id) DO UPDATE SET
       player_id=EXCLUDED.player_id,name=EXCLUDED.name,color=EXCLUDED.color,mode=EXCLUDED.mode,
       x=EXCLUDED.x,y=EXCLUDED.y,z=EXCLUDED.z,rot=EXCLUDED.rot,seated=EXCLUDED.seated,
       seat_number=EXCLUDED.seat_number,updated_at=EXCLUDED.updated_at,activity_slot=EXCLUDED.activity_slot,
-      chat_token_hash=EXCLUDED.chat_token_hash
+      chat_token_hash=EXCLUDED.chat_token_hash,activity_motion=EXCLUDED.activity_motion
     WHERE presence.chat_token_hash IS NULL OR presence.chat_token_hash=EXCLUDED.chat_token_hash RETURNING id`,
-    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot,chatTokenHash]);
+    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot,chatTokenHash,activityMotion?JSON.stringify(activityMotion):null]);
    if(!result.rows.length)throw fail(403,'Phiên nhiều người chơi không hợp lệ. Em tải lại trang nhé.');
   };
   let acceptedSlot=activitySlot,activityError=null;
@@ -120,9 +125,9 @@ export function createApp(store){
     if(error.code!=='23505'||error.constraint!=='idx_presence_activity_slot')throw error;
     acceptedSlot=null;activityError='occupied';await upsert(null);
   }
-  const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
+  const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,activity_motion FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
   const chat=chatTokenHash?await readRoomChat(store,mode,Date.now(),req.body.chatKnownIds):undefined;
-  res.json({serverTime:Date.now(),self:{activitySlot:acceptedSlot},activityError,chat,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null}))});
+  res.json({serverReceivedAt,serverTime:Date.now(),self:{activitySlot:acceptedSlot,activityMotion},activityError,chat,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null,activityMotion:r.activity_motion??null}))});
  });
  app.post('/api/presence/leave',async(req,res)=>{
   const clientId=typeof req.body?.clientId==='string'?req.body.clientId:null;

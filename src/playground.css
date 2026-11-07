@@ -13,4 +13,10 @@
 #playground-dialog .playground-slots button{text-align:left;font-size:12px;line-height:1.5;min-height:52px}
 #playground-dialog button:disabled{opacity:.5;cursor:default}
 #playground-dialog #close-playground{width:100%;background:#365f4c;color:#fff9df}
+#playground-controls{flex-wrap:wrap}
+.ride-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex-basis:100%;border-top:1px solid #d9e3cf;padding-top:9px;margin-top:2px}
+.ride-level{display:flex;align-items:center;gap:7px;font-size:11px}
+#ride-level{border:1px solid #b8cbb4;border-radius:8px;padding:7px;background:#fffdf2;color:#315c4c;font:inherit}
+#ride-hint{flex-basis:100%;font-size:10px;line-height:1.65;color:#647e5f}
+#playground-controls button:disabled,#ride-level:disabled{opacity:.6;cursor:wait}
 @media(max-width:800px){#playground-controls{left:18px;bottom:150px;font-size:10px;max-width:calc(100vw - 36px);gap:6px;padding:7px 10px}#playground-status{max-width:140px}#playground-controls button{padding:7px 10px}#playground-dialog{padding:20px}}

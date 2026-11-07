@@ -42,6 +42,10 @@ test('two students chat by area, keep drafts, see unread messages and retry with
       await expect(page.locator('#chat-error')).toBeEmpty();
     }
     async function enter(page){
+      if(await page.locator('#leave-playground').isVisible()){
+        await page.locator('#leave-playground').click();
+        await page.waitForTimeout(1800);
+      }
       const door=await page.evaluate(()=>window.projectPoint(4.4,0,-5));await page.mouse.click(door.x,door.y);
       await expect(page.locator('#interact')).toBeVisible({timeout:25000});await page.locator('#interact').click();
       await expect(page.locator('#chat-heading')).toHaveText('Trò chuyện · Lớp học 1A');

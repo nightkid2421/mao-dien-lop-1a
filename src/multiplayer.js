@@ -1,9 +1,16 @@
 import * as THREE from 'three';
 
+export function estimateServerClockOffset(data,sentAt,receivedAt) {
+  return Number.isFinite(data.serverReceivedAt)
+    ? ((data.serverReceivedAt-sentAt)+(data.serverTime-receivedAt))/2
+    : data.serverTime-(sentAt+receivedAt)/2;
+}
+
 export class MultiplayerManager {
   constructor({ yard, room, seats, createPerson, tagsContainer, playground }) {
     this.playground = playground;
     this.serverTimeOffset = 0;
+    this.clockSamples = [];
     this.onPresence = null;
     this.onConnectionChange = null;
     this.syncPending = false;
@@ -115,6 +122,8 @@ export class MultiplayerManager {
       seated: Boolean(state.seated),
       seatNumber: state.seatNumber ?? null,
       activitySlot: state.activitySlot ?? null,
+      activityPlaying: state.activityPlaying ?? true,
+      activityLevel: state.activityLevel ?? 2,
       name: state.name || 'Khách nhỏ',
       color: state.color || '#ed9b57'
     };
@@ -132,7 +141,15 @@ export class MultiplayerManager {
 
     if (!res.ok) { this.onConnectionChange?.(false); return; }
     const data = await res.json();
-    if (Number.isFinite(data.serverTime)) this.serverTimeOffset = data.serverTime - (sentAt + Date.now()) / 2;
+    if (Number.isFinite(data.serverTime)) {
+      const receivedAt=Date.now();
+      const processing=Number.isFinite(data.serverReceivedAt)?Math.max(0,data.serverTime-data.serverReceivedAt):0;
+      const sample={offset:estimateServerClockOffset(data,sentAt,receivedAt),transit:Math.max(0,receivedAt-sentAt-processing),receivedAt};
+      this.clockSamples=this.clockSamples.filter(s=>s.receivedAt>=receivedAt-60000).slice(-19);
+      this.clockSamples.push(sample);
+      // Prefer a fast round trip so database work or a busy browser cannot shift the ride phase.
+      this.serverTimeOffset=this.clockSamples.reduce((best,s)=>s.transit<best.transit?s:best,sample).offset;
+    }
     if (Array.isArray(data.others)) {
       this.updateOthers(data.others);
     }
@@ -182,6 +199,7 @@ export class MultiplayerManager {
           seated: other.seated,
           seatNumber: other.seatNumber,
           activitySlot: other.activitySlot ?? null,
+          activityMotion: other.activityMotion ?? null,
           lastSeen: now
         };
         this.remotePlayers.set(other.id, remote);
@@ -193,6 +211,7 @@ export class MultiplayerManager {
         remote.seatNumber = other.seatNumber;
         if (remote.activitySlot && remote.activitySlot !== other.activitySlot) this.playground?.resetPose(remote.mesh);
         remote.activitySlot = other.activitySlot ?? null;
+        remote.activityMotion = other.activityMotion ?? null;
 
         if (remote.mode !== other.mode) {
           remote.mesh.parent?.remove(remote.mesh);

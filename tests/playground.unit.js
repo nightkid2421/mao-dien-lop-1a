@@ -16,12 +16,13 @@ test('shared playground anchors carry avatars with moving seats and restore stan
   yard.updateMatrixWorld(true);
   assert.equal(playground.slots.size, 12);
   for (const slot of playgroundSlots) {
-    playground.update(100);
+    const riders=[{mode:'yard',activitySlot:slot.id,activityMotion:{playing:true,level:2,from:0,changedAt:0}}];
+    playground.update(100,riders);
     assert.equal(playground.applyPose(avatar, slot.id), true);
     const initial = avatar.position.clone();
     const anchor = playground.slots.get(slot.id).anchor;
     assert.ok(initial.distanceTo(anchor.getWorldPosition(new THREE.Vector3())) < 1e-8);
-    playground.update(101);
+    playground.update(101,riders);
     playground.applyPose(avatar, slot.id);
     if (slot.type !== 'bench') assert.ok(initial.distanceTo(avatar.position) > .01);
     assert.ok(avatar.position.toArray().every(Number.isFinite));

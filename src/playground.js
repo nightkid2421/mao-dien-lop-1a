@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import {benchLayout, getPlaygroundSlot} from './playground-state.js';
+import {benchLayout, getPlaygroundSlot, rideCenters} from './playground-state.js';
+import {rideAngles} from './ride-motion.js';
 
 // Scene geometry and avatar poses; claims and shared occupancy belong to presence.
 export function buildPlayground(parent, makeLabel) {
@@ -57,7 +58,7 @@ export function buildPlayground(parent, makeLabel) {
   }
 
   // A compact play corner stays clear of the entrance, flagpole and classroom door.
-  const swings = at('double-swing', -8.7, 6.6);
+  const swings = at('double-swing', rideCenters.swing.x, rideCenters.swing.z);
   box(swings, 4.7, .07, 3.8, '#6aa99a', 0, .055, 0);
   for (const x of [-1.95, 1.95]) {
     for (const z of [-.95, .95]) {
@@ -83,7 +84,7 @@ export function buildPlayground(parent, makeLabel) {
   }
   makeLabel(swings, 'GÓC VUI CHƠI', 0, 3.05, .12, 2.7, .32, '#42918b', '#fff5ce', 50);
 
-  const seesaw = at('seesaw', 7.8, .4, -.18);
+  const seesaw = at('seesaw', rideCenters.seesaw.x, rideCenters.seesaw.z, -.18);
   box(seesaw, 4.8, .06, 2.3, '#d9ba87', 0, .05, 0);
   const support = new THREE.Mesh(new THREE.ConeGeometry(.45, .72, 3), materials.get('#42918b'));
   support.position.y = .43;
@@ -139,11 +140,13 @@ export function buildPlayground(parent, makeLabel) {
   }
 
   group.userData.autoAnimate = true;
-  const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
-  group.userData.update = seconds => {
+  group.userData.update = (seconds, riders = []) => {
     if (!group.userData.autoAnimate) return;
-    swingPivots.forEach((pivot, i) => { pivot.rotation.x = reducedMotion?.matches ? 0 : Math.sin(seconds * 1.65 + i * 1.4) * .25; });
-    rocker.rotation.z = reducedMotion?.matches ? 0 : Math.sin(seconds * 1.1) * .13;
+    // Riding is an explicit play action, rather than a decorative animation.
+    // Every observer uses the same server time and motion, including reduced-motion views.
+    const angles = rideAngles(riders,seconds*1000);
+    swingPivots.forEach((pivot, i) => { pivot.rotation.x = angles.swings[i]; });
+    rocker.rotation.z = angles.seesaw;
     swings.updateMatrixWorld(true);
     seesaw.updateMatrixWorld(true);
   };

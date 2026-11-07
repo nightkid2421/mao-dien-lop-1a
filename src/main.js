@@ -9,6 +9,7 @@ import {buildSchoolCampus} from './campus.js';
 import {buildClassroom,buildStudentSeats} from './classroom.js';
 import {MultiplayerManager} from './multiplayer.js';
 import {PlaygroundController} from './playground-controller.js';
+import {rideCenters} from './playground-state.js';
 import {StudentChat} from './chat.js';
 import {SpeechBubbles} from './speech-bubbles.js';
 
@@ -84,6 +85,8 @@ multiplayer.start(()=>profile&&$('login').classList.contains('hidden')?({
   seated,
   seatNumber,
   activitySlot:playgroundController?.activitySlot??null,
+  activityPlaying:playgroundController?.playing??false,
+  activityLevel:playgroundController?.level??2,
   name:profile?.name||'Khách nhỏ',
   color:profile?.color||color
 }):null);
@@ -230,7 +233,8 @@ let last=performance.now();function animate(now){
     player.position.x=THREE.MathUtils.clamp(player.position.x,mode==='yard'?-11:-8,mode==='yard'?11:8);
     player.position.z=THREE.MathUtils.clamp(player.position.z,mode==='yard'?-5.3:-4.7,mode==='yard'?12:7);
   }
-  playground.update(multiplayer.serverNow()/1000);
+  const riders=[...multiplayer.remotePlayers.values(),{mode,activitySlot:playgroundController.activitySlot,activityMotion:playgroundController.activityMotion}];
+  playground.update(multiplayer.serverNow()/1000,riders);
   const chatEnabled=!!profile&&$('login').classList.contains('hidden');
   speechBubbles.setContext({profile,mode,enabled:chatEnabled});
   studentChat.update({profile,mode,enabled:chatEnabled});
@@ -238,9 +242,13 @@ let last=performance.now();function animate(now){
   updateUI();
   if(playgroundController.active)$('location-text').textContent='Sân trường · '+playground.slots.get(playgroundController.activitySlot).label;
   const studying=mode==='class'&&seated;
+  const riding=mode==='yard'&&playgroundController.isRide;
+  const onSwing=playgroundController.activitySlot?.startsWith('swing-');
+  const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
+  const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);
   const boardDistance=Math.max(4.25/(Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*.82),1.55/(Math.tan(THREE.MathUtils.degToRad(19))*.58));
-  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3(0,24,26);
-  const focus=studying?new THREE.Vector3(0,2.55,-7.59):mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3(0,2.2,0);
+  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3(0,24,26);
+  const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3(0,2.2,0);
   const blend=1-Math.exp(-dt*3.4);
   camera.position.lerp(desired,blend);cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();
 
