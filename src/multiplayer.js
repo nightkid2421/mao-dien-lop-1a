@@ -14,6 +14,8 @@ export class MultiplayerManager {
     this.tagsContainer = tagsContainer;
     this.remotePlayers = new Map();
     this.clientId = this.initClientId();
+    this.chatToken = this.initChatToken();
+    this.presenceWaiters = new Set();
     this.timer = null;
     this.busy = false;
     this.tempVector = new THREE.Vector3();
@@ -33,6 +35,35 @@ export class MultiplayerManager {
     } catch {
       return 'client_' + Math.random().toString(36).slice(2, 11) + '_' + Date.now().toString(36);
     }
+  }
+
+  initChatToken() {
+    const key = 'mao-dien-presence-token';
+    try {
+      let token = sessionStorage.getItem(key);
+      if (!token || !/^[a-zA-Z0-9_-]{32,100}$/.test(token)) {
+        token = crypto.randomUUID();
+        sessionStorage.setItem(key, token);
+      }
+      return token;
+    } catch { return crypto.randomUUID(); }
+  }
+
+  ensurePresence(mode, name) {
+    return new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => {
+        this.presenceWaiters.delete(ready);
+        reject(new Error('Chưa kết nối được với các bạn. Em thử gửi lại nhé.'));
+      }, 10000);
+      const ready = (_data, sent) => {
+        if (sent.mode !== mode || sent.name !== name) return;
+        clearTimeout(timeout);
+        this.presenceWaiters.delete(ready);
+        resolve();
+      };
+      this.presenceWaiters.add(ready);
+      void this.sync?.();
+    });
   }
 
   start(getLocalState, intervalMs = 600) {
@@ -74,6 +105,8 @@ export class MultiplayerManager {
     const sentAt = Date.now();
     const payload = {
       clientId: this.clientId,
+      chatToken: this.chatToken,
+      chatKnownIds: this.getChatKnownIds?.(state.mode) ?? [],
       mode: state.mode || 'yard',
       x: state.x ?? 0,
       y: state.y ?? 0,
@@ -93,7 +126,8 @@ export class MultiplayerManager {
         'Content-Type': 'application/json',
         'X-School-Client': '1'
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000)
     });
 
     if (!res.ok) { this.onConnectionChange?.(false); return; }
@@ -104,6 +138,7 @@ export class MultiplayerManager {
     }
     this.onConnectionChange?.(true);
     this.onPresence?.(data, payload);
+    for (const ready of this.presenceWaiters) ready(data, payload);
   }
 
   serverNow() { return Date.now() + this.serverTimeOffset; }
@@ -272,7 +307,7 @@ export class MultiplayerManager {
           'Content-Type': 'application/json',
           'X-School-Client': '1'
         },
-        body: JSON.stringify({ clientId: this.clientId })
+        body: JSON.stringify({ clientId: this.clientId, chatToken: this.chatToken })
       }).catch(() => {});
     } catch {}
   }

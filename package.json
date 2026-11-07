@@ -20,7 +20,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "dev:api": "node --watch server/index.js",
     "dev:web": "vite --host 0.0.0.0",
-    "test:unit": "node --test tests/leaderboard.unit.js tests/server.unit.js tests/playground.unit.js",
+    "test:unit": "node --test tests/leaderboard.unit.js tests/server.unit.js tests/playground.unit.js tests/chat.unit.js",
     "test:e2e": "playwright test"
   },
   "engines": {

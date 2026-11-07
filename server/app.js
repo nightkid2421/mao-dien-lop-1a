@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import {subjects,buildLesson,normalizeAnswer} from '../src/subjects.js';
 import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
+import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
 
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -84,6 +85,7 @@ export function createApp(store){
  app.post('/api/presence',async(req,res)=>{
   const clientId=typeof req.body?.clientId==='string'&&/^[a-zA-Z0-9_-]{8,64}$/.test(req.body.clientId)?req.body.clientId:null;
   if(!clientId)throw fail(400,'clientId không hợp lệ.');
+  const chatTokenHash=presenceTokenHash(req.body?.chatToken);
   const token=cookieToken(req);let user=null;
   if(token){const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
   const mode=req.body?.mode==='class'?'class':'yard';
@@ -100,13 +102,18 @@ export function createApp(store){
   const color=user?.color||(/^#[a-f0-9]{6}$/i.test(req.body?.color)?req.body.color:'#ed9b57');
   const now=Date.now(),cutoff=now-6000;
   await store.query('DELETE FROM presence WHERE updated_at < $1',[cutoff]);
-  const upsert=slot=>store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+  const upsert=async slot=>{
+   const result=await store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,chat_token_hash)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)
     ON CONFLICT(id) DO UPDATE SET
       player_id=EXCLUDED.player_id,name=EXCLUDED.name,color=EXCLUDED.color,mode=EXCLUDED.mode,
       x=EXCLUDED.x,y=EXCLUDED.y,z=EXCLUDED.z,rot=EXCLUDED.rot,seated=EXCLUDED.seated,
-      seat_number=EXCLUDED.seat_number,updated_at=EXCLUDED.updated_at,activity_slot=EXCLUDED.activity_slot`,
-    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot]);
+      seat_number=EXCLUDED.seat_number,updated_at=EXCLUDED.updated_at,activity_slot=EXCLUDED.activity_slot,
+      chat_token_hash=EXCLUDED.chat_token_hash
+    WHERE presence.chat_token_hash IS NULL OR presence.chat_token_hash=EXCLUDED.chat_token_hash RETURNING id`,
+    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot,chatTokenHash]);
+   if(!result.rows.length)throw fail(403,'Phiên nhiều người chơi không hợp lệ. Em tải lại trang nhé.');
+  };
   let acceptedSlot=activitySlot,activityError=null;
   // PostgreSQL's unique index arbitrates simultaneous claims across serverless instances.
   try{await upsert(acceptedSlot);}catch(error){
@@ -114,13 +121,15 @@ export function createApp(store){
     acceptedSlot=null;activityError='occupied';await upsert(null);
   }
   const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
-  res.json({serverTime:Date.now(),self:{activitySlot:acceptedSlot},activityError,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null}))});
+  const chat=chatTokenHash?await readRoomChat(store,mode,Date.now(),req.body.chatKnownIds):undefined;
+  res.json({serverTime:Date.now(),self:{activitySlot:acceptedSlot},activityError,chat,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null}))});
  });
  app.post('/api/presence/leave',async(req,res)=>{
   const clientId=typeof req.body?.clientId==='string'?req.body.clientId:null;
-  if(clientId)await store.query('DELETE FROM presence WHERE id=$1',[clientId]);
+  if(clientId)await store.query('DELETE FROM presence WHERE id=$1 AND (chat_token_hash IS NULL OR chat_token_hash=$2)',[clientId,presenceTokenHash(req.body?.chatToken)]);
   res.json({ok:true});
  });
+ installChatRoutes(app,store);
  app.use('/api',(_req,res)=>res.status(404).json({message:'Không tìm thấy chức năng này.'}));
  app.use((error,_req,res,_next)=>{const status=error.status||500;if(status===500)console.error('API error:',error.code||error.name);res.status(status).json({message:status===500?'Máy chủ đang bận. Em thử lại sau nhé.':error.message,...(error.latest?{latest:error.latest}:{})});});
  return app;

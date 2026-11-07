@@ -9,6 +9,7 @@ import {buildSchoolCampus} from './campus.js';
 import {buildClassroom,buildStudentSeats} from './classroom.js';
 import {MultiplayerManager} from './multiplayer.js';
 import {PlaygroundController} from './playground-controller.js';
+import {StudentChat} from './chat.js';
 
 const $=id=>document.getElementById(id);
 const cloud=new CloudSession();let cloudBusy=false,cloudPlayers=null,pendingAnswer=null;
@@ -60,6 +61,7 @@ destPin.rotation.x=Math.PI;destPin.position.set(4.4,1.35,-4.8);yard.add(destPin)
 const player=person(scene,0,11);let profile=null,color='#ed9b57',mode='yard',seated=false,seatNumber=null,target=null;const keys={};
 let walkTime=0;
 let playgroundController=null;
+let studentChat=null;
 const seatTargets=[];
 const seats=[];
 buildClassroom(room, seats, seatTargets, box, label);
@@ -155,8 +157,10 @@ playgroundController=new PlaygroundController({
   onChange:()=>{target=null;seated=false;seatNumber=null;updateUI();},
   sync:()=>void multiplayer.sync?.()
 });
-multiplayer.onPresence=(data,sent)=>playgroundController.reconcile(data,sent);
-multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();};
+studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k=>keys[k]=false)});
+multiplayer.getChatKnownIds=mode=>studentChat.knownIds(mode);
+multiplayer.onPresence=(data,sent)=>{playgroundController.reconcile(data,sent);studentChat.receive(data,sent);};
+multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();studentChat.setConnection(connected);};
 function updateUI(){const studying=mode==='class'&&seated;document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;for(let i=1;i<=3;i++){$('step'+i).classList.toggle('active',i===(mode==='class'?3:player.position.z<7?2:1));$('step'+i).classList.toggle('done',i<(mode==='class'?3:player.position.z<7?2:1)||seated);}$('progress').textContent=seated?'3 / 3':mode==='class'?'3 / 3':player.position.z<7?'2 / 3':'1 / 3';$('location-text').textContent=mode==='class'?(seated?`Lớp 1A · Chỗ ngồi ${seatNumber} / 40`:'Lớp 1A · Hãy chọn chỗ ngồi'):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
 function enterClass(){playgroundController.leave(false);mode='class';yard.visible=false;room.visible=true;player.position.set(0,0,7);target=null;seated=false;$('tab-yard').classList.remove('active');$('tab-class').classList.add('active');$('back').classList.remove('hidden');$('scene-description').innerHTML='Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!';toast('Em chào cô ạ! — Cô mời em vào lớp, chọn một chỗ ngồi nhé.');updateUI();}
 $('interact').onclick=enterClass;$('back').onclick=()=>{mode='yard';yard.visible=true;room.visible=false;player.position.set(4.4,0,-4);target=null;seated=false;seatNumber=null;$('tab-yard').classList.add('active');$('tab-class').classList.remove('active');$('back').classList.add('hidden');$('scene-description').innerHTML='Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';updateUI();};
@@ -225,6 +229,7 @@ let last=performance.now();function animate(now){
     player.position.z=THREE.MathUtils.clamp(player.position.z,mode==='yard'?-5.3:-4.7,mode==='yard'?12:7);
   }
   playground.update(multiplayer.serverNow()/1000);
+  studentChat.update({profile,mode,enabled:!!profile&&$('login').classList.contains('hidden')});
   playgroundController.update(!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&$('interaction').classList.contains('hidden'));
   updateUI();
   if(playgroundController.active)$('location-text').textContent='Sân trường · '+playground.slots.get(playgroundController.activitySlot).label;

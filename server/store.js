@@ -26,7 +26,15 @@ CREATE TABLE IF NOT EXISTS presence (
 );
 CREATE INDEX IF NOT EXISTS idx_presence_updated_at ON presence(updated_at);
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_slot TEXT;
+ALTER TABLE presence ADD COLUMN IF NOT EXISTS chat_token_hash TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_presence_activity_slot ON presence(activity_slot) WHERE activity_slot IS NOT NULL;
+CREATE TABLE IF NOT EXISTS chat_messages (
+ id BIGSERIAL PRIMARY KEY, sender_id TEXT NOT NULL, client_message_id TEXT NOT NULL,
+ name TEXT NOT NULL, color TEXT NOT NULL, mode TEXT NOT NULL CHECK(mode IN ('yard','class')),
+ body TEXT NOT NULL, created_at BIGINT NOT NULL, UNIQUE(sender_id,client_message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_chat_room ON chat_messages(mode,id DESC);
+CREATE INDEX IF NOT EXISTS idx_chat_created ON chat_messages(created_at);
 `;
 
 export async function createStore({url=process.env.DATABASE_URL||process.env.POSTGRES_URL,localPath=process.env.LOCAL_DB_PATH||'data/classroom'}={}) {
