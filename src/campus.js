@@ -1,0 +1,430 @@
+import * as THREE from 'three';
+
+/* Helper mesh creators */
+function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const mat = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 0.75,
+    metalness: 0.05,
+    ...matProps
+  });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function createCyl(parent, r, h, color, x, y, z, r2 = r, seg = 16) {
+  const geo = new THREE.CylinderGeometry(r2, r, h, seg);
+  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+}
+
+function createTextCanvas(text, w = 1024, h = 160, bg = '#fff4d7', fg = '#375d4b', fontSize = 66, font = 'bold 66px Arial') {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  if (bg !== 'transparent') {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+  }
+  ctx.fillStyle = fg;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, h / 2 + 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeCanvasLabel(parent, text, x, y, z, w = 4, h = 0.7, bg = '#fff4d7', fg = '#375d4b', fontSize = 66) {
+  const tex = createTextCanvas(text, 1024, 160, bg, fg, fontSize, `bold ${fontSize}px "Be Vietnam Pro", Arial, sans-serif`);
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(w, h),
+    new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: 0.5,
+      side: THREE.DoubleSide,
+      transparent: bg === 'transparent'
+    })
+  );
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+
+/* ──────────────────── DETAILED SCHOOL CAMPUS ──────────────────── */
+export function buildSchoolCampus(yard) {
+  const campusGroup = new THREE.Group();
+  yard.add(campusGroup);
+
+  // 1. Ground - Multilayered grass base and courtyard paving
+  createBox(campusGroup, 38, 0.4, 30, '#b5c99a', 0, -0.32, 0); // Lush outer lawn
+  createBox(campusGroup, 26, 0.16, 21, '#e4dbc5', 0, -0.08, 0); // Paved school plaza
+
+  // Pavement checkerboard pattern with warm stone texture
+  for (let x = -11; x <= 11; x += 2) {
+    for (let z = -8; z <= 8; z += 2) {
+      const tile = createBox(
+        campusGroup, 1.94, 0.02, 1.94,
+        (x + z) % 4 === 1 ? '#eedfc5' : '#e6d7bb',
+        x, 0.005, z,
+        { roughness: 0.9 }
+      );
+      tile.receiveShadow = true;
+    }
+  }
+
+  // Running track / courtyard perimeter border
+  createBox(campusGroup, 25.2, 0.03, 0.25, '#d48866', 0, 0.015, -9.2);
+  createBox(campusGroup, 25.2, 0.03, 0.25, '#d48866', 0, 0.015, 8.8);
+  createBox(campusGroup, 0.25, 0.03, 18, '#d48866', -12.4, 0.015, -0.2);
+  createBox(campusGroup, 0.25, 0.03, 18, '#d48866', 12.4, 0.015, -0.2);
+
+  // Hopscotch / trò chơi nhảy ô tuổi thơ trên sân trường
+  const hopscotchColors = ['#f4a261', '#e76f51', '#2a9d8f', '#e9c46a', '#457b9d', '#e76f51'];
+  for (let i = 0; i < 5; i++) {
+    const hop = createBox(campusGroup, 0.9, 0.015, 0.9, hopscotchColors[i], -6, 0.012, 1 + i * 1.05);
+    hop.receiveShadow = true;
+  }
+
+  // 2. School Main Building - 2 Stories with Red Pitched Tile Roof
+  // Main building facade (Cream yellow typical of Vietnamese schools)
+  const wallCol = '#f7e3af';
+  const trimCol = '#e5cc96';
+  const roofRed = '#b94029';
+  const roofRidge = '#8d2d1b';
+  const shutterGreen = '#3e7561';
+
+  // Ground floor & 1st floor body
+  createBox(campusGroup, 24, 4.6, 4.6, wallCol, 0, 2.3, -9.2);
+  // Base plinth (granite grey/beige)
+  createBox(campusGroup, 24.4, 0.35, 4.9, '#a89c8a', 0, 0.17, -9.2);
+  // Floor divider trim between floors
+  createBox(campusGroup, 24.5, 0.25, 4.8, trimCol, 0, 4.6, -9.2);
+  // Attic floor / top wall
+  createBox(campusGroup, 24.2, 1.2, 4.5, wallCol, 0, 5.3, -9.2);
+
+  // Corridor walkway on ground floor
+  createBox(campusGroup, 24.4, 0.25, 1.8, '#ded3b8', 0, 0.12, -6.6);
+  // Corridor canopy roof with supporting classic columns
+  createBox(campusGroup, 24.6, 0.22, 2.0, trimCol, 0, 3.85, -6.6);
+
+  // Traditional Sloped Tile Roof (Ngói đỏ)
+  // Front pitch
+  const roofFrontGeo = new THREE.BoxGeometry(25.4, 0.3, 3.8);
+  const roofMat = new THREE.MeshStandardMaterial({ color: roofRed, roughness: 0.7 });
+  const roofFront = new THREE.Mesh(roofFrontGeo, roofMat);
+  roofFront.position.set(0, 6.75, -8.0);
+  roofFront.rotation.x = 0.48;
+  roofFront.castShadow = true;
+  campusGroup.add(roofFront);
+
+  // Back pitch
+  const roofBack = new THREE.Mesh(roofFrontGeo, roofMat);
+  roofBack.position.set(0, 6.75, -10.4);
+  roofBack.rotation.x = -0.48;
+  roofBack.castShadow = true;
+  campusGroup.add(roofBack);
+
+  // Roof crest / ridge beam (Bờ nóc)
+  createBox(campusGroup, 25.6, 0.35, 0.45, roofRidge, 0, 7.6, -9.2);
+
+  // Gable ends (Tam giác đầu hồi tường)
+  for (const side of [-1, 1]) {
+    const gable = createBox(campusGroup, 0.4, 1.8, 3.8, wallCol, side * 12.05, 6.4, -9.2);
+    gable.castShadow = true;
+  }
+
+  // School clock on center attic gable
+  const clockFrame = createCyl(campusGroup, 0.7, 0.15, '#fff9e6', 0, 5.5, -6.85, 0.7, 24);
+  clockFrame.rotation.x = Math.PI / 2;
+  const clockRim = createCyl(campusGroup, 0.76, 0.12, '#a53620', 0, 5.5, -6.88, 0.76, 24);
+  clockRim.rotation.x = Math.PI / 2;
+  // Clock hands
+  createBox(campusGroup, 0.05, 0.36, 0.04, '#243b32', 0, 5.55, -6.74);
+  createBox(campusGroup, 0.04, 0.25, 0.04, '#243b32', 0.1, 5.5, -6.74);
+
+  // Red Slogan Banner across the school facade: "TIÊN HỌC LỄ - HẬU HỌC VĂN"
+  const sloganRed = '#c72c21';
+  createBox(campusGroup, 10.4, 0.72, 0.14, sloganRed, 0, 4.25, -6.75);
+  makeCanvasLabel(campusGroup, 'TIÊN HỌC LỄ  ★  HẬU HỌC VĂN', 0, 4.25, -6.65, 10.2, 0.65, 'transparent', '#ffea79', 54);
+
+  // Classroom doors & windows with detailed green frames and glass
+  for (let i = 0; i < 5; i++) {
+    const x = -8.8 + i * 4.4;
+    // Structural pillar with base and capital
+    createBox(campusGroup, 0.36, 3.8, 0.36, '#fcf5e2', x - 2, 1.9, -5.7);
+    createBox(campusGroup, 0.46, 0.22, 0.46, '#dfd1b0', x - 2, 0.18, -5.7);
+    createBox(campusGroup, 0.46, 0.22, 0.46, '#dfd1b0', x - 2, 3.75, -5.7);
+
+    // Classroom wooden/shutter door
+    createBox(campusGroup, 1.25, 2.7, 0.14, '#2b5443', x, 1.35, -6.88);
+    createBox(campusGroup, 0.95, 2.4, 0.08, i === 3 ? '#57836e' : '#45715d', x, 1.35, -6.82);
+    // Door handles
+    createCyl(campusGroup, 0.03, 0.12, '#f8d576', x + 0.35, 1.3, -6.76);
+
+    // Signboard for Class 1A, 1B, 1C, 1D, 1E
+    const isTargetClass = (i === 3); // 1A is at index 3 (x = 4.4)
+    const signBg = isTargetClass ? '#c72c21' : '#335e4d';
+    const signFg = isTargetClass ? '#fff2b2' : '#ffffff';
+    makeCanvasLabel(
+      campusGroup,
+      `LỚP 1${'ABCDE'[i]}`,
+      x, 3.1, -6.75, 1.7, 0.42,
+      signBg, signFg, 58
+    );
+
+    // Multi-pane classroom window next to door
+    const winX = x + 1.45;
+    createBox(campusGroup, 1.7, 1.6, 0.14, '#f8edd2', winX, 2.05, -6.88); // Frame
+    createBox(campusGroup, 1.45, 1.35, 0.08, '#a3c7cf', winX, 2.05, -6.83, { // Glass with sky reflection
+      roughness: 0.1,
+      metalness: 0.3,
+      transparent: true,
+      opacity: 0.8
+    });
+    // Window mullions (Mạ song cửa)
+    createBox(campusGroup, 0.06, 1.35, 0.12, '#3e7561', winX, 2.05, -6.78);
+    createBox(campusGroup, 1.45, 0.06, 0.12, '#3e7561', winX, 2.05, -6.78);
+
+    // Planter box under each window with colorful flowers
+    createBox(campusGroup, 1.5, 0.35, 0.42, '#a06040', winX, 1.05, -6.5);
+    createBox(campusGroup, 1.42, 0.12, 0.34, '#483525', winX, 1.25, -6.5);
+    // Flowers in planter
+    const fcols = ['#ff6b8b', '#f9ca24', '#ffbe76', '#eb4d4b', '#6ab04c'];
+    for (let f = 0; f < 5; f++) {
+      const fl = new THREE.Mesh(
+        new THREE.SphereGeometry(0.09, 6, 4),
+        new THREE.MeshStandardMaterial({ color: fcols[(i + f) % fcols.length], roughness: 0.6 })
+      );
+      fl.position.set(winX - 0.5 + f * 0.25, 1.36, -6.5);
+      campusGroup.add(fl);
+    }
+  }
+
+  // 3. School Entrance Gate ("CỔNG TRƯỜNG TIỂU HỌC MÃO ĐIỀN")
+  const gateCol = '#e8cf9c';
+  const gateRoofCol = '#b94029';
+
+  // Left & right brick pillars
+  for (const side of [-1, 1]) {
+    // Main column
+    createBox(campusGroup, 0.95, 4.0, 0.95, gateCol, side * 3.2, 2.0, 9.2);
+    createBox(campusGroup, 1.15, 0.3, 1.15, '#c5ab78', side * 3.2, 0.15, 9.2);
+    createBox(campusGroup, 1.15, 0.25, 1.15, '#c5ab78', side * 3.2, 4.05, 9.2);
+
+    // Decorative globe lamp on top of pillar
+    const lampPost = createCyl(campusGroup, 0.12, 0.25, '#333333', side * 3.2, 4.3, 9.2);
+    const globe = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 12, 8),
+      new THREE.MeshStandardMaterial({
+        color: '#fffbeb',
+        emissive: '#ffd988',
+        emissiveIntensity: 0.6,
+        roughness: 0.2
+      })
+    );
+    globe.position.set(side * 3.2, 4.55, 9.2);
+    campusGroup.add(globe);
+
+    // Outer boundary walls with classic Vietnamese decorative railings
+    createBox(campusGroup, 9.5, 0.7, 0.45, gateCol, side * 8.6, 0.35, 9.2);
+    createBox(campusGroup, 9.5, 0.3, 0.45, gateCol, side * 8.6, 2.2, 9.2);
+    // Vertical iron bars
+    for (let rx = 4.2; rx < 13.0; rx += 0.55) {
+      createBox(campusGroup, 0.07, 1.55, 0.07, '#2f5043', side * rx, 1.3, 9.2);
+      // Gold spearhead tip
+      const spear = new THREE.Mesh(
+        new THREE.ConeGeometry(0.06, 0.15, 4),
+        new THREE.MeshStandardMaterial({ color: '#dfb758' })
+      );
+      spear.position.set(side * rx, 2.12, 9.2);
+      campusGroup.add(spear);
+    }
+  }
+
+  // Gate canopy beam & curved tiled roof
+  createBox(campusGroup, 7.4, 0.95, 0.85, '#e4ca94', 0, 4.3, 9.2);
+  // Pitched red roof over the main gate
+  const gateRoof = createBox(campusGroup, 8.0, 0.3, 1.6, gateRoofCol, 0, 4.95, 9.2);
+  gateRoof.castShadow = true;
+  createBox(campusGroup, 8.2, 0.2, 0.3, roofRidge, 0, 5.15, 9.2);
+
+  // Main School Name Sign on the gate: "TRƯỜNG TIỂU HỌC MÃO ĐIỀN"
+  makeCanvasLabel(
+    campusGroup,
+    'TRƯỜNG TIỂU HỌC MÃO ĐIỀN',
+    0, 4.3, 9.68,
+    6.6, 0.68,
+    '#c72c21', '#fff4b8', 62
+  );
+
+  // Sidewalk & entrance ramp leading into the campus
+  createBox(campusGroup, 6.0, 0.08, 4.5, '#cfc4a8', 0, 0.04, 11.2);
+
+  // 4. Grand National Flagpole with 3-tier pedestal (Cột cờ trường học)
+  const flagX = -4.2, flagZ = -2.5;
+  // 3-tiered pedestal with red bricks
+  createBox(campusGroup, 2.4, 0.16, 2.4, '#c84e38', flagX, 0.08, flagZ);
+  createBox(campusGroup, 1.8, 0.16, 1.8, '#d45b45', flagX, 0.24, flagZ);
+  createBox(campusGroup, 1.2, 0.18, 1.2, '#df6953', flagX, 0.40, flagZ);
+
+  // Silver stainless steel pole
+  createCyl(campusGroup, 0.065, 8.2, '#e0e5eb', flagX, 4.5, flagZ, 0.045, 16);
+  // Gold finial sphere on top
+  const finial = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 12, 8),
+    new THREE.MeshStandardMaterial({ color: '#f7d358', metalness: 0.8, roughness: 0.2 })
+  );
+  finial.position.set(flagX, 8.65, flagZ);
+  campusGroup.add(finial);
+
+  // Red National Flag with Yellow Star (Cờ đỏ sao vàng Việt Nam)
+  const flagTex = createTextCanvas('★', 512, 340, '#da251d', '#ffff00', 160, 'bold 160px Arial');
+  const flagMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.65, 1.05),
+    new THREE.MeshStandardMaterial({
+      map: flagTex,
+      roughness: 0.6,
+      side: THREE.DoubleSide
+    })
+  );
+  flagMesh.position.set(flagX + 0.85, 7.8, flagZ);
+  flagMesh.castShadow = true;
+  campusGroup.add(flagMesh);
+
+  // Animate flag gentle fluttering
+  flagMesh.userData.isFlag = true;
+
+  // 5. Classic Vietnamese School Stone Benches (Ghế đá hoa cương)
+  const benchSpots = [
+    [-9.2, 0.6], [9.2, 0.6], [-9.2, 4.6], [9.2, 4.6]
+  ];
+  for (const [bx, bz] of benchSpots) {
+    // Bench seat
+    createBox(campusGroup, 2.3, 0.12, 0.65, '#e5eae0', bx, 0.62, bz, { roughness: 0.4 });
+    // Bench backrest
+    createBox(campusGroup, 2.3, 0.55, 0.1, '#e5eae0', bx, 0.98, bz + 0.28, { roughness: 0.4 });
+    // Granite legs
+    createBox(campusGroup, 0.18, 0.56, 0.48, '#a2aea0', bx - 0.85, 0.28, bz);
+    createBox(campusGroup, 0.18, 0.56, 0.48, '#a2aea0', bx + 0.85, 0.28, bz);
+    // School commemorative text on bench backrest
+    makeCanvasLabel(campusGroup, 'TIỂU HỌC MÃO ĐIỀN', bx, 1.02, bz + 0.22, 1.8, 0.25, 'transparent', '#3a664e', 40);
+  }
+
+  // 6. Lush Trees with tree wells (Cây phượng vĩ & cây bàng)
+  const treeLocations = [
+    [-13.5, 7.5, 1.35, 'phoenix'],
+    [13.5, 7.5, 1.25, 'bang'],
+    [-13.5, -2.5, 1.4, 'bang'],
+    [13.5, -2.5, 1.35, 'phoenix'],
+    [-9.5, 3.8, 1.05, 'phoenix'],
+    [9.5, 3.8, 1.05, 'bang'],
+    [-13.5, -10.5, 1.1, 'bang'],
+    [13.5, -10.5, 1.1, 'phoenix']
+  ];
+
+  for (const [tx, tz, ts, type] of treeLocations) {
+    buildLushTree(campusGroup, tx, tz, ts, type);
+  }
+
+  return { campusGroup, flagMesh };
+}
+
+/* ──────────────────── LUSH TREES (CÂY BÀNG & CÂY PHƯỢNG) ──────────────────── */
+export function buildLushTree(parent, x, z, scale = 1, type = 'phoenix') {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(scale);
+  parent.add(g);
+
+  // Brick circular tree well around trunk (Bồn cây xây gạch)
+  createCyl(g, 1.35, 0.25, '#c27d58', 0, 0.12, 0, 1.35, 20);
+  createCyl(g, 1.2, 0.26, '#3e2e1e', 0, 0.13, 0, 1.2, 16); // Fertile dark soil
+
+  // Trunk with natural slight bend & warm bark color
+  createCyl(g, 0.28, 2.5, '#6d5338', 0, 1.25, 0, 0.22, 12);
+  // Tree roots spreading into ground
+  for (let a = 0; a < 4; a++) {
+    const angle = (a * Math.PI) / 2 + 0.3;
+    const rx = Math.cos(angle) * 0.45;
+    const rz = Math.sin(angle) * 0.45;
+    const root = createCyl(g, 0.12, 0.7, '#6d5338', rx, 0.3, rz, 0.05, 8);
+    root.rotation.z = Math.cos(angle) * 0.4;
+    root.rotation.x = -Math.sin(angle) * 0.4;
+  }
+
+  // Branches
+  const b1 = createCyl(g, 0.15, 1.2, '#6d5338', -0.3, 2.4, 0.1, 0.09, 8);
+  b1.rotation.z = 0.45;
+  const b2 = createCyl(g, 0.14, 1.3, '#6d5338', 0.35, 2.35, -0.2, 0.08, 8);
+  b2.rotation.z = -0.4;
+
+  // Canopy clusters - Multi-layered stylized lush foliage
+  const leafColor = type === 'phoenix' ? '#5b9842' : '#3d8346';
+  const leafHigh = type === 'phoenix' ? '#7bb755' : '#579e57';
+
+  const clusters = [
+    [0, 3.4, 0, 1.35, leafHigh],
+    [-0.85, 2.8, 0.3, 1.05, leafColor],
+    [0.8, 2.9, 0.4, 1.1, leafColor],
+    [0.1, 3.1, -0.85, 1.05, leafColor],
+    [-0.5, 3.7, -0.4, 0.95, leafHigh],
+    [0.55, 3.8, 0.2, 0.95, leafHigh]
+  ];
+
+  for (const [cx, cy, cz, cr, col] of clusters) {
+    const m = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(cr, 1),
+      new THREE.MeshStandardMaterial({
+        color: col,
+        roughness: 0.75,
+        flatShading: true
+      })
+    );
+    m.position.set(cx, cy, cz);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    g.add(m);
+  }
+
+  // If Phoenix Tree (Hoa phượng vĩ rực rỡ màu đỏ cam của học trò)
+  if (type === 'phoenix') {
+    const flowerColors = ['#f43f24', '#ff5722', '#e63946', '#fb8500'];
+    for (let f = 0; f < 14; f++) {
+      const fc = flowerColors[f % flowerColors.length];
+      const fl = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.18 + Math.random() * 0.12, 0),
+        new THREE.MeshStandardMaterial({
+          color: fc,
+          roughness: 0.6,
+          flatShading: true
+        })
+      );
+      const theta = Math.random() * Math.PI * 2;
+      const phi = 0.3 + Math.random() * 1.0;
+      const rad = 1.2 + Math.random() * 0.5;
+      fl.position.set(
+        Math.sin(phi) * Math.cos(theta) * rad,
+        2.7 + Math.cos(phi) * rad + Math.random() * 0.7,
+        Math.sin(phi) * Math.sin(theta) * rad
+      );
+      fl.castShadow = true;
+      g.add(fl);
+    }
+  }
+
+  return g;
+}
+
