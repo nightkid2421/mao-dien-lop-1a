@@ -10,9 +10,10 @@ function element(tag, className, text) {
 }
 
 export class StudentChat {
-  constructor({multiplayer, onFocus}) {
+  constructor({multiplayer, onFocus, onMessage}) {
     this.multiplayer = multiplayer;
     this.onFocus = onFocus;
+    this.onMessage = onMessage;
     this.rooms = {yard: roomState(), class: roomState()};
     this.mode = 'yard';
     this.enabled = false;
@@ -155,6 +156,7 @@ export class StudentChat {
     if (!this.enabled || !snapshot || !this.rooms[snapshot.mode]) return;
     const state = this.rooms[snapshot.mode];
     for (const message of snapshot.messages ?? []) {
+      if (!state.messages.has(message.id) && state.initialized) this.onMessage?.(message);
       if (!state.messages.has(message.id) && state.initialized && message.senderId !== this.multiplayer.clientId &&
         snapshot.mode === this.mode && !this.open) state.unread++;
       state.messages.set(message.id, message);
@@ -241,6 +243,7 @@ export class StudentChat {
       if (!response.ok) throw new Error(data.message || 'Chưa gửi được lời nhắn. Em thử lại nhé.');
       if (identity !== this.identity) return;
       const state = this.rooms[mode];
+      if (!state.messages.has(data.message.id)) this.onMessage?.(data.message);
       state.messages.set(data.message.id,data.message);
       this.trimRoom(mode);
       if (state.draft === raw) state.draft = '';

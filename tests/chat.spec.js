@@ -35,6 +35,7 @@ test('two students chat by area, keep drafts, see unread messages and retry with
       await expect(page.locator('#chat-toggle')).toBeVisible();await page.locator('#chat-toggle').click();
       await expect(page.locator('#chat-heading')).toHaveText('Trò chuyện · Sân trường');
     }
+    await expect(two.locator('#chat-connection')).toContainText('bạn đang ở đây');
     async function send(page,text){
       await page.locator('#chat-input').fill(text);await page.locator('#chat-send').click();
       await expect(page.locator('#chat-input')).toHaveValue('',{timeout:15000});
@@ -47,6 +48,14 @@ test('two students chat by area, keep drafts, see unread messages and retry with
     }
     await send(one,'Chào các bạn ở sân trường!');
     await expect(two.locator('.chat-text').filter({hasText:'Chào các bạn ở sân trường!'})).toHaveCount(1,{timeout:10000});
+    await expect(one.locator('.speech-bubble.is-me')).toContainText('Chào các bạn ở sân trường!');
+    await expect(two.locator('.speech-bubble')).toContainText('Chào các bạn ở sân trường!');
+    await expect(two.locator('.speech-bubble')).toBeVisible();
+    const before=await one.locator('.speech-bubble.is-me').boundingBox();
+    await one.mouse.click(640,85);await one.keyboard.down('d');await one.waitForTimeout(250);await one.keyboard.up('d');
+    await expect.poll(async()=>{const box=await one.locator('.speech-bubble.is-me').boundingBox();return box.x-before.x;}).toBeGreaterThan(1);
+    await one.locator('#chat-toggle').click();
+    await one.locator('#chat-toggle').click();
     const position=await one.evaluate(()=>window.avatarPosition());
     await one.locator('#chat-input').pressSequentially('wasd vẫn đứng yên');
     expect(await one.evaluate(()=>window.avatarPosition())).toEqual(position);
@@ -54,6 +63,11 @@ test('two students chat by area, keep drafts, see unread messages and retry with
     await one.waitForTimeout(1600);await one.locator('#chat-send').click();
     await expect(one.locator('#chat-input')).toHaveValue('');
     await expect(two.locator('#chat-toggle')).toHaveAttribute('data-unread','1',{timeout:10000});
+    await expect(two.locator('.speech-bubble')).toContainText('wasd vẫn đứng yên');
+    await expect(two.locator('.speech-bubble')).toHaveCount(1);
+    await two.setViewportSize({width:390,height:844});
+    await expect.poll(async()=>{const bubble=await two.locator('.speech-bubble').boundingBox();return !!bubble&&bubble.x>=0&&bubble.x+bubble.width<=390;}).toBe(true);
+    await two.setViewportSize({width:1280,height:900});
     await two.locator('#chat-toggle').click();await expect(two.locator('#chat-toggle')).toHaveAttribute('data-unread','0');
     await two.locator('#chat-input').fill('Bản nháp ở sân trường');
     await one.locator('#choose-playground').click();
@@ -62,11 +76,15 @@ test('two students chat by area, keep drafts, see unread messages and retry with
     await send(one,'Mình đang chơi xích đu!');
     await expect(one.locator('#playground-controls')).toHaveAttribute('data-activity-slot','swing-1');
     await expect(two.locator('.chat-text').filter({hasText:'Mình đang chơi xích đu!'})).toHaveCount(1,{timeout:10000});
+    await expect(two.locator('.speech-bubble')).toContainText('Mình đang chơi xích đu!');
+    await expect(two.locator('.speech-bubble')).toBeVisible();
     await enter(one);await send(one,'Chào lớp học 1A!');
     await two.waitForTimeout(1000);await expect(two.locator('.chat-text').filter({hasText:'Chào lớp học 1A!'})).toHaveCount(0);
+    await expect(two.locator('.speech-bubble:visible')).toHaveCount(0);
     await expect(one.locator('.chat-text').filter({hasText:'Chào các bạn ở sân trường!'})).toHaveCount(0);
     await enter(two);await expect(two.locator('#chat-input')).toHaveValue('');
     await expect(two.locator('.chat-text').filter({hasText:'Chào lớp học 1A!'})).toHaveCount(1,{timeout:10000});
+    await expect(two.locator('.speech-bubble')).toHaveCount(0);
     await two.waitForTimeout(1400);
     const desk=await two.evaluate(()=>window.projectPoint(-6.475,1.025,4.4));await two.mouse.click(desk.x,desk.y);
     await expect(two.locator('#subject-dialog')).toBeVisible({timeout:15000});
@@ -75,11 +93,18 @@ test('two students chat by area, keep drafts, see unread messages and retry with
     await send(two,'Mình vào lớp rồi, cùng học nhé!');
     await expect(two.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 33 / 40');
     await expect(one.locator('.chat-text').filter({hasText:'Mình vào lớp rồi, cùng học nhé!'})).toHaveCount(1,{timeout:10000});
+    await expect(one.locator('.speech-bubble').filter({hasText:'Mình vào lớp rồi, cùng học nhé!'})).toBeVisible();
+    await expect(two.locator('.speech-bubble.is-me')).toBeHidden();
+    await one.locator('#chat-close').click();
+    await one.evaluate(()=>{window.drawTestFrame=true;});await one.waitForTimeout(400);
+    await one.screenshot({path:'test-results/chat-speech-classroom.png'});
+    await one.locator('#chat-toggle').click();
     // Literal markup must remain text in the receiver's DOM.
     await one.waitForTimeout(1600);
     const markup='<img src=x onerror="window.chatInjected=true">';await send(one,markup);
     await expect(two.locator('.chat-text').filter({hasText:markup})).toHaveCount(1,{timeout:10000});
     await expect(two.locator('.chat-text img')).toHaveCount(0);
+    await expect(one.locator('.speech-bubble img')).toHaveCount(0);
     expect(await two.evaluate(()=>window.chatInjected)).toBeUndefined();
     // A failed send preserves the draft and retry sends it exactly once.
     await two.route('**/api/chat',route=>route.abort('internetdisconnected'));
@@ -90,11 +115,13 @@ test('two students chat by area, keep drafts, see unread messages and retry with
     await expect(one.locator('.chat-text').filter({hasText:'Mình gửi lại được rồi!'})).toHaveCount(1,{timeout:15000});
     await two.locator('#back').click();await expect(two.locator('#chat-heading')).toHaveText('Trò chuyện · Sân trường');
     await expect(two.locator('#chat-input')).toHaveValue('Bản nháp ở sân trường');
+    await expect(two.locator('.speech-bubble')).toHaveCount(0);
     await two.setViewportSize({width:390,height:844});
     const panel=await two.locator('#chat-panel').boundingBox();
     expect(panel.x).toBeGreaterThanOrEqual(0);expect(panel.x+panel.width).toBeLessThanOrEqual(390);expect(panel.y).toBeGreaterThanOrEqual(0);
     await one.evaluate(()=>{window.drawTestFrame=true;});await one.waitForTimeout(400);
     await one.screenshot({path:'test-results/student-chat.png'});
+    await expect(one.locator('.speech-bubble')).toHaveCount(0,{timeout:14000});
     expect(errors).toEqual([]);
   }finally{await a.close();await b.close();}
 });

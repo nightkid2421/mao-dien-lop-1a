@@ -10,6 +10,7 @@ import {buildClassroom,buildStudentSeats} from './classroom.js';
 import {MultiplayerManager} from './multiplayer.js';
 import {PlaygroundController} from './playground-controller.js';
 import {StudentChat} from './chat.js';
+import {SpeechBubbles} from './speech-bubbles.js';
 
 const $=id=>document.getElementById(id);
 const cloud=new CloudSession();let cloudBusy=false,cloudPlayers=null,pendingAnswer=null;
@@ -157,7 +158,8 @@ playgroundController=new PlaygroundController({
   onChange:()=>{target=null;seated=false;seatNumber=null;updateUI();},
   sync:()=>void multiplayer.sync?.()
 });
-studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k=>keys[k]=false)});
+const speechBubbles=new SpeechBubbles({now:()=>multiplayer.serverNow()});
+studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k=>keys[k]=false),onMessage:message=>speechBubbles.push(message)});
 multiplayer.getChatKnownIds=mode=>studentChat.knownIds(mode);
 multiplayer.onPresence=(data,sent)=>{playgroundController.reconcile(data,sent);studentChat.receive(data,sent);};
 multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();studentChat.setConnection(connected);};
@@ -229,7 +231,9 @@ let last=performance.now();function animate(now){
     player.position.z=THREE.MathUtils.clamp(player.position.z,mode==='yard'?-5.3:-4.7,mode==='yard'?12:7);
   }
   playground.update(multiplayer.serverNow()/1000);
-  studentChat.update({profile,mode,enabled:!!profile&&$('login').classList.contains('hidden')});
+  const chatEnabled=!!profile&&$('login').classList.contains('hidden');
+  speechBubbles.setContext({profile,mode,enabled:chatEnabled});
+  studentChat.update({profile,mode,enabled:chatEnabled});
   playgroundController.update(!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&$('interaction').classList.contains('hidden'));
   updateUI();
   if(playgroundController.active)$('location-text').textContent='Sân trường · '+playground.slots.get(playgroundController.activitySlot).label;
@@ -262,6 +266,7 @@ let last=performance.now();function animate(now){
   $('name-tag').style.top=(-pos.y*.5+.5)*innerHeight+'px';
   $('name-tag').style.display=profile&&!studying?'block':'none';
   multiplayer.update(dt,camera,mode);
+  speechBubbles.update({camera,localPlayer:player,localId:multiplayer.clientId,remotes:multiplayer.remotePlayers});
   destination.scale.setScalar(1+Math.sin(now*.003)*.09);
   renderer.render(scene,camera);
 }camera.position.set(0,21,27);requestAnimationFrame(animate);
