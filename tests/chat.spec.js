@@ -27,7 +27,7 @@ test('two students chat by area, keep drafts, see unread messages and retry with
         const response=await route.fetch();
         let code=(await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
           .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
-        code+=`\nwindow.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};window.avatarPosition=()=>player.position.toArray();`;
+        code+=`\nwindow.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};window.avatarPosition=()=>player.position.toArray();`;
         await route.fulfill({response,body:code});
       });
       await page.goto(base);await expect(page.locator('#account-submit')).toBeEnabled();
@@ -42,12 +42,16 @@ test('two students chat by area, keep drafts, see unread messages and retry with
       await expect(page.locator('#chat-error')).toBeEmpty();
     }
     async function enter(page){
+      // Collapse the chat overlay before clicking a world object beneath it.
+      const chatOpen=await page.locator('#chat-panel').isVisible();
+      if(chatOpen)await page.locator('#chat-close').click();
       if(await page.locator('#leave-playground').isVisible()){
         await page.locator('#leave-playground').click();
         await page.waitForTimeout(1800);
       }
       const door=await page.evaluate(()=>window.projectPoint(4.4,0,-5));await page.mouse.click(door.x,door.y);
       await expect(page.locator('#interact')).toBeVisible({timeout:25000});await page.locator('#interact').click();
+      if(chatOpen)await page.locator('#chat-toggle').click();
       await expect(page.locator('#chat-heading')).toHaveText('Trò chuyện · Lớp học 1A');
     }
     await send(one,'Chào các bạn ở sân trường!');

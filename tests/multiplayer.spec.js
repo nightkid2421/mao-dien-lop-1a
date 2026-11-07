@@ -37,7 +37,7 @@ test('multiplayer real-time presence synchronizes multiple students in yard and 
         let code = (await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
           .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
         code += `
-          window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
+          window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
           window.getMultiplayerPlayers=()=>[...multiplayer.remotePlayers.values()].map(r=>({
             name:r.name,mode:r.mode,seated:r.seated,seatNumber:r.seatNumber,visible:r.mesh.visible
           }));

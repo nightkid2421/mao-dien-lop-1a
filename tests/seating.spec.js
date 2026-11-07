@@ -6,7 +6,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()) + `
-      window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return {x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
+      window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
       window.lessonState=()=>({subject:currentSubject,level:lessonLevel,score,exercises:exercises.map(ex=>({...ex}))});
       window.rewardAudioState=()=>audioContext?.state;
       window.worldState=()=>({mode,seated,seatNumber,position:player.position.toArray(),target:target?.toArray(),color:profile.color});

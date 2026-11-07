@@ -2,6 +2,18 @@
 
 Trò chơi web 3D: đi qua cổng trường, vào lớp, chọn một trong 40 chỗ ngồi và học Toán, Tiếng Việt, Tiếng Anh, Tự nhiên & Xã hội.
 
+## Vị trí Google AdSense
+
+Ô bên phải sử dụng đơn vị hiển thị cố định 300 × 250, publisher `ca-pub-3118526872076971`, slot `7904495340`. Mã nằm trong `src/adsense.js`; thẻ xác minh có trong `index.html`, tệp ủy quyền có tại `/ads.txt`, và thông tin quyền riêng tư tại `/privacy.html`.
+
+- Chỉ hiện trên màn hình từ 1180 × 700 trở lên; vùng chơi và ô quảng cáo tách biệt bằng khoảng trống ít nhất 150 px. Điện thoại không tải quảng cáo.
+- Chế độ phát triển không gọi Google; kiểm thử sử dụng script giả lập. Production chỉ nạp một script và yêu cầu ô quảng cáo một lần, không làm mới theo nhịp multiplayer hay khi đổi cảnh.
+- Mỗi yêu cầu được gắn `data-tag-for-age-treatment="1"` theo tài liệu Google dành cho nội dung trẻ em. Không đưa dữ liệu tài khoản, học tập hoặc chat vào tham số quảng cáo.
+- Cần website được Google duyệt và tài khoản được phép phục vụ quảng cáo. Lúc tích hợp, tài khoản đang yêu cầu hoàn tất xác minh địa chỉ; việc thêm mã không tự gỡ được hạn chế này và không bảo đảm có doanh thu.
+- Không bật quảng cáo tự động hoặc đặt lời kêu gọi học sinh bấm quảng cáo.
+
+Tài liệu: [vị trí trên trang trò chơi](https://support.google.com/adsense/answer/2768340?hl=en), [nhãn xử lý nội dung trẻ em](https://support.google.com/adsense/answer/3248194?hl=en).
+
 ## Tài khoản và đồng bộ
 
 - Đăng ký bằng tên đăng nhập, mật khẩu và tên hiển thị. Cùng tài khoản có thể đăng nhập trên các máy khác nhau.

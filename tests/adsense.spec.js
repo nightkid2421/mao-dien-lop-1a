@@ -1,0 +1,82 @@
+import {test,expect} from '@playwright/test';
+import {spawn} from 'node:child_process';
+
+let vite;
+const base='http://127.0.0.1:5183';
+test.beforeAll(async()=>{
+  vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5183','--strictPort'],{stdio:'ignore'});
+  await expect.poll(async()=>{try{return(await fetch(base)).status;}catch{return 0;}},{timeout:20000}).toBe(200);
+});
+test.afterAll(()=>vite?.kill());
+
+async function prepare(page,{fail=false}={}){
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>{localStorage.setItem('mao-dien-auth-mode','local');localStorage.setItem('mao-dien-profile',JSON.stringify({name:'Bạn thử',color:'#ed9b57'}));});
+  await page.route('**/api/auth/me',r=>r.fulfill({status:401,contentType:'application/json',body:'{}'}));
+  await page.route('**/api/presence',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({serverTime:Date.now(),self:{activitySlot:null},others:[],chat:{mode:'yard',messages:[]}})}));
+  await page.route('**/api/presence/leave',r=>r.fulfill({contentType:'application/json',body:'{"ok":true}'}));
+  let scripts=0;
+  await page.route('https://pagead2.googlesyndication.com/**',r=>{
+    scripts++;
+    return fail?r.abort('blockedbyclient'):r.fulfill({contentType:'application/javascript',body:'window.testAdRequests=[];window.adsbygoogle={push:function(request){window.testAdRequests.push(request);}};'});
+  });
+  await page.route('**/src/main.js*',async route=>{
+    const response=await route.fetch();
+    let code=(await response.text()).replace('new AdSensePanel()','new AdSensePanel({serveAds:true})')
+      .replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
+      .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
+    code+='\nwindow.projectPoint=(x,y,z)=>screenPoint(new THREE.Vector3(x,y,z).project(camera),gameViewport());';
+    await route.fulfill({response,body:code});
+  });
+  await page.goto(base);await expect(page.locator('#login')).toBeHidden();
+  return{errors,scriptCount:()=>scripts};
+}
+
+test('ad replaces the journey card, stays outside gameplay and uses one child-restricted request',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  const state=await prepare(page);
+  await expect(page.locator('.quest,#progress,#step1')).toHaveCount(0);
+  await expect(page.locator('#school-ad')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
+  const ad=page.locator('ins.adsbygoogle');
+  await expect(ad).toHaveAttribute('data-ad-client','ca-pub-3118526872076971');
+  await expect(ad).toHaveAttribute('data-ad-slot','7904495340');
+  await expect(ad).toHaveAttribute('data-tag-for-age-treatment','1');
+  const canvas=await page.locator('#world canvas').boundingBox(),panel=await page.locator('#school-ad').boundingBox();
+  expect(panel.x-canvas.x-canvas.width).toBeGreaterThanOrEqual(150);
+  expect((await ad.boundingBox()).width).toBe(300);expect((await ad.boundingBox()).height).toBe(250);
+  await page.waitForTimeout(1800);
+  const roof=await page.evaluate(()=>window.projectPoint(0,7.8,-9.2));
+  const heading=await page.locator('.intro h1').boundingBox();
+  expect(heading.y+heading.height).toBeLessThan(roof.y);
+  const door=await page.evaluate(()=>window.projectPoint(4.4,0,-5));await page.mouse.click(door.x,door.y);
+  await expect(page.locator('#interact')).toBeVisible({timeout:20000});await page.locator('#interact').click();
+  await expect(page.locator('#location-text')).toContainText('Lớp 1A');
+  await page.locator('#back').click();await expect(page.locator('#back')).toBeHidden();
+  await page.setViewportSize({width:390,height:844});await expect(page.locator('#school-ad')).toBeHidden();
+  await expect.poll(async()=>(await page.locator('#world canvas').boundingBox()).width).toBe(390);
+  await page.setViewportSize({width:1280,height:900});await expect(page.locator('#school-ad')).toBeVisible();
+  expect(state.scriptCount()).toBe(1);expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(1);
+  await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(500);await page.screenshot({path:'test-results/adsense-layout.png'});
+  expect(state.errors).toEqual([]);
+});
+
+test('mobile makes no Google ad request; ads.txt and verification metadata are public',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const state=await prepare(page);
+  await expect(page.locator('#school-ad')).toBeHidden();
+  expect(state.scriptCount()).toBe(0);
+  await expect(page.locator('meta[name="google-adsense-account"]')).toHaveAttribute('content','ca-pub-3118526872076971');
+  expect((await(await fetch(base+'/ads.txt')).text()).trim()).toBe('google.com, pub-3118526872076971, DIRECT, f08c47fec0942fa0');
+  expect((await fetch(base+'/privacy.html')).status).toBe(200);
+  expect(state.errors).toEqual([]);
+});
+
+test('ad blocker leaves the game usable without retrying or surfacing script errors',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  const state=await prepare(page,{fail:true});
+  await expect(page.locator('#school-ad')).toHaveAttribute('data-state','unavailable');
+  await expect(page.locator('.ad-placeholder')).toBeVisible();
+  await expect(page.locator('#choose-playground')).toBeVisible();
+  expect(state.scriptCount()).toBe(1);expect(state.errors).toEqual([]);
+});

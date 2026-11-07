@@ -20,11 +20,13 @@ export class SpeechBubbles {
 
   push(message) { this.timeline.push(message); }
 
-  update({camera, localPlayer, localId, remotes}) {
+  update({camera, localPlayer, localId, remotes, viewport={left:0,top:0,width:window.innerWidth,height:window.innerHeight}}) {
     camera.updateMatrixWorld();
     const active = this.timeline.active();
     for (const [id, item] of this.nodes) if (!active.has(id)) {item.node.remove();this.nodes.delete(id);}
-    const width = window.innerWidth, height = window.innerHeight;
+    const {width,height}=viewport;
+    this.layer.style.left=viewport.left+'px';this.layer.style.top=viewport.top+'px';
+    this.layer.style.width=width+'px';this.layer.style.height=height+'px';
     const resized = width !== this.width || height !== this.height;
     this.width = width;this.height = height;
     const visible = [];

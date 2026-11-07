@@ -244,7 +244,7 @@ export class MultiplayerManager {
     }
   }
 
-  update(dt, camera, currentMode) {
+  update(dt, camera, currentMode, viewport={left:0,top:0,width:window.innerWidth,height:window.innerHeight}) {
     for (const remote of this.remotePlayers.values()) {
       if (remote.mode !== currentMode) {
         remote.mesh.visible = false;
@@ -304,9 +304,9 @@ export class MultiplayerManager {
 
       // Name tag projection
       this.tempVector.copy(remote.mesh.position).add(new THREE.Vector3(0, 2.1, 0)).project(camera);
-      if (this.tempVector.z < 1) {
-        const screenX = (this.tempVector.x * 0.5 + 0.5) * window.innerWidth;
-        const screenY = (-this.tempVector.y * 0.5 + 0.5) * window.innerHeight;
+      if (this.tempVector.z >= -1 && this.tempVector.z < 1 && Math.abs(this.tempVector.x)<=1 && Math.abs(this.tempVector.y)<=1) {
+        const screenX = viewport.left+(this.tempVector.x * 0.5 + 0.5) * viewport.width;
+        const screenY = viewport.top+(-this.tempVector.y * 0.5 + 0.5) * viewport.height;
         remote.tag.style.left = `${screenX}px`;
         remote.tag.style.top = `${screenY}px`;
         remote.tag.style.display = 'flex';

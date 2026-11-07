@@ -34,8 +34,8 @@ test('students share playground poses, see occupied seats, stand up and switch a
           .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
         code += `
           window.playgroundState=()=>({slot:playgroundController.activitySlot,pending:playgroundController.pendingSlot,confirmed:playgroundController.confirmed,position:player.position.toArray(),remote:[...multiplayer.remotePlayers.values()].map(r=>({name:r.name,slot:r.activitySlot,position:r.mesh.position.toArray()}))});
-          window.playgroundPoint=id=>{const p=playground.slots.get(id).hit.getWorldPosition(new THREE.Vector3()).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
-          window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return{x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
+          window.playgroundPoint=id=>{const p=playground.slots.get(id).hit.getWorldPosition(new THREE.Vector3()).project(camera);return screenPoint(p,gameViewport());};
+          window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
           window.rideState=()=>({cameraY:camera.position.y,swing:playground.swingPivots.map(p=>p.rotation.x),seesaw:playground.rocker.rotation.z,playing:playgroundController.playing,motion:playgroundController.activityMotion,remote:[...multiplayer.remotePlayers.values()].map(r=>({name:r.name,motion:r.activityMotion}))});
           window.riderSnapshot=()=>[...multiplayer.remotePlayers.values()].map(r=>({mode:r.mode,activitySlot:r.activitySlot,activityMotion:r.activityMotion})).concat({mode,activitySlot:playgroundController.activitySlot,activityMotion:playgroundController.activityMotion});
         `;

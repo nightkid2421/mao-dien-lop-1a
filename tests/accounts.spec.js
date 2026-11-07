@@ -18,7 +18,7 @@ test('separate devices resume an account and see a shared leaderboard',async({br
  const one=await browser.newContext(),two=await browser.newContext();const page=await one.newPage();const remote=await two.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));remote.on('pageerror',e=>errors.push(e.message));
  await page.route('**/src/main.js*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text())+`
- window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return {x:(p.x*.5+.5)*innerWidth,y:(-p.y*.5+.5)*innerHeight};};
+ window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
  window.lessonView=()=>({score,subject:currentSubject,level:lessonLevel,tasks:exercises.map(ex=>({...ex}))});
  `});});
  await page.goto(base);await expect(page.locator('#account-submit')).toBeEnabled();
