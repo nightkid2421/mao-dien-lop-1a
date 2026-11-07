@@ -114,7 +114,8 @@ export class PlaygroundController {
     this.panel.dataset.activitySlot = this.activitySlot || '';
     this.leaveButton.hidden = !this.active && !this.pendingSlot;
     this.leaveButton.textContent = this.active ? '↑ Đứng dậy' : 'Hủy đi tới';
-    this.status.textContent = slot ? `${this.pendingSlot ? 'Đang đến · ' : ''}${slot.label}${this.active && !this.confirmed ? ' · Đang kết nối…' : this.active && !this.connected ? ' · Mất kết nối' : ''}` : 'Cùng bạn bè vui chơi';
+    this.status.hidden = !this.active && !this.pendingSlot;
+    this.status.textContent = slot ? `${this.pendingSlot ? 'Đang đến · ' : ''}${slot.label}${this.active && !this.confirmed ? ' · Đang kết nối…' : this.active && !this.connected ? ' · Mất kết nối' : ''}` : '';
     for (const [id, button] of this.buttons) {
       const other = this.occupied(id);
       button.disabled = Boolean(other);
