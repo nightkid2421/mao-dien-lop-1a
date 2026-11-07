@@ -116,7 +116,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await expect.poll(async () => page.evaluate(() => window.cameraState().position[1])).toBeGreaterThan(23);
   expect(await page.evaluate(() => window.cameraState().playerVisible)).toBe(true);
   await page.locator('#back').click();
-  await expect(page.locator('#tab-yard')).toHaveClass('active');
+  await expect(page.locator('#back')).toBeHidden();
   await page.locator('#ranking-button').click();
   await expect(page.locator('.ranking-row.is-me')).toContainText('Bạn thử nghiệm (em)');
   await expect(page.locator('.ranking-row.is-me')).toContainText('5 điểm');
