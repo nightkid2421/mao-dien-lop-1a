@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {buildPlayground} from './playground.js';
 
 /* Helper mesh creators */
 function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
@@ -307,21 +308,8 @@ export function buildSchoolCampus(yard) {
   // Animate flag gentle fluttering
   flagMesh.userData.isFlag = true;
 
-  // 5. Classic Vietnamese School Stone Benches (Ghế đá hoa cương)
-  const benchSpots = [
-    [-9.2, 0.6], [9.2, 0.6], [-9.2, 4.6], [9.2, 4.6]
-  ];
-  for (const [bx, bz] of benchSpots) {
-    // Bench seat
-    createBox(campusGroup, 2.3, 0.12, 0.65, '#e5eae0', bx, 0.62, bz, { roughness: 0.4 });
-    // Bench backrest
-    createBox(campusGroup, 2.3, 0.55, 0.1, '#e5eae0', bx, 0.98, bz + 0.28, { roughness: 0.4 });
-    // Granite legs
-    createBox(campusGroup, 0.18, 0.56, 0.48, '#a2aea0', bx - 0.85, 0.28, bz);
-    createBox(campusGroup, 0.18, 0.56, 0.48, '#a2aea0', bx + 0.85, 0.28, bz);
-    // School commemorative text on bench backrest
-    makeCanvasLabel(campusGroup, 'TIỂU HỌC MÃO ĐIỀN', bx, 1.02, bz + 0.22, 1.8, 0.25, 'transparent', '#3a664e', 40);
-  }
+  // 5. Playground and shaded seating, isolated from player/network logic.
+  const playground = buildPlayground(campusGroup, makeCanvasLabel);
 
   // 6. Lush Trees with tree wells (Cây phượng vĩ & cây bàng)
   const treeLocations = [
@@ -339,7 +327,7 @@ export function buildSchoolCampus(yard) {
     buildLushTree(campusGroup, tx, tz, ts, type);
   }
 
-  return { campusGroup, flagMesh };
+  return { campusGroup, flagMesh, playground };
 }
 
 /* ──────────────────── LUSH TREES (CÂY BÀNG & CÂY PHƯỢNG) ──────────────────── */

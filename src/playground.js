@@ -1,0 +1,135 @@
+import * as THREE from 'three';
+
+// Scenery only: no player, account or network state is owned by this module.
+export function buildPlayground(parent, makeLabel) {
+  const group = new THREE.Group();
+  group.name = 'school-playground';
+  parent.add(group);
+  const materials = new Map();
+  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const tube = new THREE.CylinderGeometry(1, 1, 1, 10);
+  function mesh(geometry, color, x, y, z, sx, sy, sz) {
+    if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({color, roughness: .8}));
+    const part = new THREE.Mesh(geometry, materials.get(color));
+    part.position.set(x, y, z);
+    part.scale.set(sx, sy, sz);
+    part.castShadow = part.receiveShadow = true;
+    return part;
+  }
+  function box(owner, w, h, d, color, x, y, z) {
+    const part = mesh(cube, color, x, y, z, w, h, d);
+    owner.add(part);
+    return part;
+  }
+  function bar(owner, from, to, radius, color) {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const direction = b.clone().sub(a);
+    const center = a.clone().add(b).multiplyScalar(.5);
+    const part = mesh(tube, color, center.x, center.y, center.z, radius, direction.length(), radius);
+    part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+    owner.add(part);
+    return part;
+  }
+  function at(name, x, z, rotation = 0) {
+    const item = new THREE.Group();
+    item.name = name;
+    item.position.set(x, 0, z);
+    item.rotation.y = rotation;
+    group.add(item);
+    return item;
+  }
+
+  // A compact play corner stays clear of the entrance, flagpole and classroom door.
+  const swings = at('double-swing', -8.7, 6.6);
+  const mat = box(swings, 4.7, .07, 3.8, '#6aa99a', 0, .055, 0);
+  for (const x of [-1.95, 1.95]) {
+    for (const z of [-.95, .95]) {
+      bar(swings, [x, .12, z], [x, 3.05, 0], .075, '#e7b04d');
+      box(swings, .32, .12, .32, '#dfdac7', x, .14, z);
+    }
+    bar(swings, [x, 1.2, -.62], [x, 1.2, .62], .045, '#42918b');
+  }
+  bar(swings, [-2.1, 3.05, 0], [2.1, 3.05, 0], .105, '#42918b');
+  const swingPivots = [];
+  for (const [index, x] of [-.95, .95].entries()) {
+    const pivot = new THREE.Group();
+    pivot.name = `swing-seat-${index + 1}`;
+    pivot.position.set(x, 3, 0);
+    swings.add(pivot);
+    for (const side of [-1, 1]) {
+      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, -.21], .018, '#d3dfdc');
+      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, .21], .018, '#d3dfdc');
+    }
+    box(pivot, .9, .12, .58, index ? '#e88f69' : '#f4d36b', 0, -2.25, 0);
+    swingPivots.push(pivot);
+  }
+  makeLabel(swings, 'GÓC VUI CHƠI', 0, 3.05, .12, 2.7, .32, '#42918b', '#fff5ce', 50);
+
+  const seesaw = at('seesaw', 7.8, .4, -.18);
+  box(seesaw, 4.8, .06, 2.3, '#d9ba87', 0, .05, 0);
+  const support = new THREE.Mesh(new THREE.ConeGeometry(.45, .72, 3), materials.get('#42918b'));
+  support.position.y = .43;
+  support.rotation.y = Math.PI / 2;
+  support.castShadow = true;
+  seesaw.add(support);
+  bar(seesaw, [0, .77, -.4], [0, .77, .4], .1, '#42918b');
+  const rocker = new THREE.Group();
+  rocker.name = 'seesaw-beam';
+  rocker.position.y = .8;
+  seesaw.add(rocker);
+  box(rocker, 3.7, .15, .25, '#e7b04d', 0, 0, 0);
+  for (const side of [-1, 1]) {
+    box(rocker, .68, .13, .68, side < 0 ? '#e88f69' : '#42918b', side * 1.5, .13, 0);
+    bar(rocker, [side * 1.05, .1, 0], [side * 1.05, .57, 0], .035, '#42918b');
+    bar(rocker, [side * 1.05, .57, -.22], [side * 1.05, .57, .22], .04, '#42918b');
+    box(seesaw, .55, .15, .55, '#52665e', side * 1.5, .15, 0);
+  }
+
+  // Granite benches face the courtyard; lettering faces the camera and seated visitors.
+  const benchSpots = [[-9.2, -.9, Math.PI / 2], [9.2, -2.9, -Math.PI / 2], [6.6, 6.8, Math.PI], [10, 6.8, Math.PI]];
+  const benches = [];
+  for (const [index, [x, z, angle]] of benchSpots.entries()) {
+    const bench = at(`stone-bench-${index + 1}`, x, z, angle);
+    for (const side of [-1, 1]) {
+      box(bench, .28, .5, .62, '#a4afa5', side * .88, .3, 0);
+      box(bench, .42, .12, .76, '#c5ccc1', side * .88, .11, 0);
+      box(bench, .12, .65, .13, '#a4afa5', side * .95, .8, -.25);
+      box(bench, .14, .12, .59, '#e3e7dc', side * 1.05, .84, 0);
+    }
+    box(bench, 2.45, .16, .73, '#e3e7dc', 0, .6, 0);
+    box(bench, 2.38, .51, .15, '#e3e7dc', 0, 1, -.29);
+    makeLabel(bench, 'TIỂU HỌC MÃO ĐIỀN', 0, 1.02, -.205, 1.95, .22, 'transparent', '#3a664e', 40);
+    // Small inset flecks suggest terrazzo without loading external textures.
+    for (let i = 0; i < 9; i++) box(bench, .035, .025, .008, '#b1bbaa', -.96 + i * .24, .84 + i % 3 * .13, -.209);
+    benches.push(bench);
+  }
+
+  for (const [index, x] of [4.8, 11.7].entries()) {
+    const planter = at(`flower-planter-${index + 1}`, x, 7);
+    box(planter, .75, .48, .75, '#bd805f', 0, .28, 0);
+    box(planter, .84, .12, .84, '#d29b77', 0, .54, 0);
+    box(planter, .66, .04, .66, '#594835', 0, .61, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = i * Math.PI * 2 / 5;
+      const x = Math.cos(a) * .21, z = Math.sin(a) * .21;
+      bar(planter, [x, .61, z], [x, .91, z], .018, '#42918b');
+      const flower = new THREE.Mesh(new THREE.IcosahedronGeometry(.12, 0), materials.get(i % 2 ? '#e88f69' : '#f4d36b'));
+      flower.position.set(x, .94, z);
+      planter.add(flower);
+    }
+  }
+
+  // Render hook keeps integration local to campus.js, leaving the multiplayer loop untouched.
+  // A future shared interaction can disable idle motion and drive these named pivots itself.
+  group.userData.autoAnimate = true;
+  group.userData.update = seconds => {
+    if (!group.userData.autoAnimate) return;
+    swingPivots.forEach((pivot, i) => { pivot.rotation.x = Math.sin(seconds * 1.65 + i * 1.4) * .18; });
+    rocker.rotation.z = Math.sin(seconds * 1.1) * .09;
+    swings.updateMatrixWorld(true);
+    seesaw.updateMatrixWorld(true);
+  };
+  const reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+  mat.onBeforeRender = () => group.userData.update(reducedMotion?.matches ? 0 : performance.now() / 1000);
+  return {group, swingPivots, rocker, benches};
+}
