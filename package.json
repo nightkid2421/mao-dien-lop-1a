@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.15",
+    "@playwright/test": "^1.65.0",
+    "concurrently": "^10.0.6",
+    "vite": "^8.3.6"
+  },
+  "name": "mao-dien-class-1a",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n api,web npm:dev:api npm:dev:web",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "dev:api": "node --watch server/index.js",
+    "dev:web": "vite --host 0.0.0.0",
+    "test:unit": "node --test tests/leaderboard.unit.js tests/server.unit.js",
+    "test:e2e": "playwright test"
+  },
+  "engines": {
+    "node": "24.x"
+  }
+}

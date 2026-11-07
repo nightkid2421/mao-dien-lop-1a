@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createStore} from '../server/store.js';
+import {createApp} from '../server/app.js';
+
+test('accounts synchronize across clients; server owns scores, sessions and revisions',async t=>{
+ const store=await createStore({url:'',localPath:':memory:'});const server=createApp(store).listen(0,'127.0.0.1');await once(server,'listening');
+ t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();});
+ const base='http://127.0.0.1:'+server.address().port;
+ async function request(path,{cookie,method='GET',body,origin}={}){const response=await fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json','X-School-Client':'1',...(cookie?{Cookie:cookie}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};}
+ assert.equal((await request('/leaderboard')).status,401);
+ const registered=await request('/auth/register',{method:'POST',body:{username:'student_a',password:'test-password-123',name:'Minh Anh',color:'#789cc5'}});
+ assert.equal(registered.status,200);assert.ok(registered.cookie);assert.equal(registered.data.state.score,0);
+ assert.equal(registered.data.player.password_hash,undefined);
+ const a=registered.cookie;
+ assert.equal((await request('/auth/login',{method:'POST',body:{username:'student_a',password:'wrong-password'}})).status,401);
+ const second=await request('/auth/login',{method:'POST',body:{username:'student_a',password:'test-password-123'}});const b=second.cookie;
+ const world={mode:'class',seated:true,seatNumber:40,position:[0,0,0],rotation:0,chooseSubject:false};
+ const saved=await request('/state',{method:'PUT',cookie:a,body:{revision:0,world,score:9999,color:'#659c87'}});
+ assert.equal(saved.status,200);assert.equal(saved.data.state.score,0);assert.equal(saved.data.state.world.seatNumber,40);
+ let current=(await request('/auth/me',{cookie:b})).data;
+ assert.equal(current.player.color,'#659c87');assert.equal(current.state.world.seated,true);assert.equal(current.state.world.position[0],6.475);
+ const stale=await request('/state',{cookie:b,method:'PUT',body:{revision:0,world:{mode:'yard'}}});assert.equal(stale.status,409);assert.equal(stale.data.latest.revision,1);
+ const submit=async(index,answer,requestId)=>request('/answer',{cookie:b,method:'POST',body:{revision:current.revision,subject:current.state.subject,level:current.state.subjects[current.state.subject].level,index,answer,requestId}});
+ let result=await submit(0,'99','incorrect-request-0001');assert.equal(result.data.result.delta,-1);current=result.data;
+ const repeat=await submit(0,'99','incorrect-request-0001');assert.equal(repeat.data.state.score,-1);assert.equal(repeat.data.revision,current.revision);
+ for(let index=0;index<3;index++){result=await submit(index,current.state.subjects.math.tasks[index].answer,'correct-request-000'+index);assert.equal(result.status,200);current=result.data;}
+ assert.equal(current.state.score,2);
+ result=await submit(0,'3','correct-request-again');assert.equal(result.data.result.delta,0);current=result.data;
+ const advanced=await request('/next-lesson',{cookie:b,method:'POST',body:{revision:current.revision}});assert.equal(advanced.data.state.subjects.math.level,2);assert.equal(advanced.data.state.score,2);current=advanced.data;
+ const switched=await request('/subject',{cookie:b,method:'POST',body:{revision:current.revision,subject:'english'}});assert.equal(switched.data.state.subject,'english');assert.equal(switched.data.state.subjects.math.level,2);
+ const refreshed=(await request('/auth/me',{cookie:a})).data;assert.equal(refreshed.state.subject,'english');assert.equal(refreshed.state.score,2);
+ await request('/auth/register',{method:'POST',body:{username:'student_b',password:'test-password-456',name:'Minh Anh'}});
+ const ranking=await request('/leaderboard',{cookie:a});assert.equal(ranking.data.total,2);assert.equal(ranking.data.players[0].id,registered.data.player.id);assert.equal(ranking.data.players[0].score,2);assert.equal(ranking.data.players[0].username,undefined);
+ assert.equal((await request('/state',{cookie:a,method:'PUT',origin:'https://evil.example',body:{revision:99}})).status,403);
+ await request('/auth/logout',{cookie:a,method:'POST',body:{}});
+ assert.equal((await request('/auth/me',{cookie:a})).status,401);
+ assert.equal((await request('/auth/me',{cookie:b})).status,200);
+});

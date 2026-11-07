@@ -1,0 +1,54 @@
+# Lớp 1A — Tiểu học Mão Điền
+
+Trò chơi web 3D: đi qua cổng trường, vào lớp, chọn một trong 40 chỗ ngồi và học Toán, Tiếng Việt, Tiếng Anh, Tự nhiên & Xã hội.
+
+## Tài khoản và đồng bộ
+
+- Đăng ký bằng tên đăng nhập, mật khẩu và tên hiển thị. Cùng tài khoản có thể đăng nhập trên các máy khác nhau.
+- Tự lưu vị trí, hướng di chuyển, chỗ ngồi, môn học và tiến độ từng môn lên máy chủ. Chờ dòng **Đã lưu trực tuyến** trước khi chuyển máy.
+- Máy chủ chấm điểm: đúng +1, sai −1. Mỗi câu đúng chỉ cộng một lần. Mã yêu cầu chống tính điểm lặp khi gửi lại do lỗi mạng.
+- Đúng cả 3 câu sẽ chuyển bài tiếp theo. Tiến độ lưu riêng từng môn.
+- Bảng xếp hạng chung gồm các tài khoản trên cùng bản triển khai; cùng điểm cùng hạng. Hiện tối đa 200 bạn và cho biết hạng của tài khoản đang dùng.
+- Nếu cùng tài khoản thay đổi từ hai máy, máy chủ phát hiện phiên bản cũ và tải dữ liệu mới nhất.
+- Chế độ **Trải nghiệm trên máy này** vẫn dùng localStorage; điểm khách không tự chuyển vào xếp hạng trực tuyến.
+
+Mật khẩu được băm bằng scrypt có salt; cookie phiên là HttpOnly, SameSite=Strict, Secure trên Vercel. Không đưa mật khẩu hay chuỗi kết nối database vào mã nguồn/client bundle.
+
+## Chạy tại máy
+
+Cần Node.js 24 và npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Giao diện: http://localhost:5173. API: http://localhost:3001.
+
+Không có DATABASE_URL: API phát triển dùng Postgres WASM (PGlite), lưu tại data/classroom, bị loại khỏi Git. LOCAL_DB_PATH cho phép đổi thư mục. Production/Vercel bắt buộc có Postgres thật, không dùng cơ sở dữ liệu tạm trên đĩa.
+
+```sh
+npm run test:unit
+npm run test:e2e
+npm run build
+```
+
+Kiểm thử trình duyệt cần chạy `npx playwright install chromium`. Kiểm thử tài khoản tạo API và Postgres trong bộ nhớ riêng, không ghi tài khoản thử vào dữ liệu đang dùng. Kiểm thử khách cần ứng dụng dev đang chạy ở cổng 5173.
+
+## GitHub → Vercel → Postgres
+
+1. Import repository vào Vercel. Framework **Vite**, Node.js **24.x**, build `npm run build`, output `dist`. Giữ vercel.json; API đi qua Node Function tại api/index.js.
+2. Trong Vercel, vào **Storage / Marketplace**, tạo hoặc kết nối **Neon Postgres** với project. Dùng database riêng cho Production; Preview nên dùng database/branch riêng.
+3. Đặt biến môi trường máy chủ DATABASE_URL bằng pooled connection URL do Neon cấp (hoặc POSTGRES_URL nếu integration dùng tên này), với SSL theo cấu hình nhà cung cấp. Không thêm tiền tố VITE_.
+4. Deploy/redeploy. API tự tạo bảng lần đầu. Kiểm tra /api/health trả về {"ok":true}.
+5. Tạo tài khoản, trả lời một câu rồi đăng nhập từ thiết bị khác để kiểm tra điểm, môn học và vị trí. Mở xếp hạng để kiểm tra dữ liệu chung.
+
+Không commit .env, .vercel, data, node_modules, kết quả kiểm thử hoặc bản build. Push main sau khi nối GitHub sẽ kích hoạt deployment mới. GitHub Actions kiểm tra server và build trên mỗi lần push.
+
+Nếu đăng nhập báo chưa kết nối database, kiểm tra database đã nối đúng project/môi trường và redeploy. Hiện chưa có quên mật khẩu/email xác minh hoặc quản trị giáo viên; chưa có phòng 3D nhiều người và khóa ghế dùng chung.
+
+## Nội dung và điều khiển
+
+WASD, phím mũi tên, nút điện thoại hoặc bấm sân để di chuyển. Chào cô ở cửa lớp 1A để vào lớp. Ngồi xuống hiện bảng chọn môn; bấm câu hỏi để nhập/chọn đáp án. Có nút đổi môn và đứng dậy.
+
+Toán tăng phạm vi 5–100. Ba môn còn lại có 3 mức bài mẫu, sau đó ôn tập mức 3. Nội dung chưa gắn với bộ sách cụ thể. Trường là mô hình minh họa, chưa dựng theo ảnh/bản vẽ. Font tải từ Google Fonts; khi ngoại tuyến dùng font hệ thống.
