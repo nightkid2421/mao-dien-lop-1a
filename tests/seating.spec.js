@@ -52,7 +52,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   expect(camera.position[2]).toBeLessThan(3);
   expect(camera.fov).toBeCloseTo(38, 0);
   expect(camera.playerVisible).toBe(false);
-  await expect(page.locator('.intro h1')).toBeVisible();
+  await expect(page.locator('.intro h1')).toBeHidden();
   await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame)).toBe(false);await page.screenshot({path:'test-results/student-view.png'});
   const exercisePoint=await page.evaluate(()=>window.projectPoint((1785/2400-.5)*8.2,2.55+(.5-430/840)*2.87,-7.59));
   await page.mouse.click(exercisePoint.x,exercisePoint.y);

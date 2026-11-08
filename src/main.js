@@ -21,8 +21,9 @@ import {SpeechBubbles} from './speech-bubbles.js';
 import {YardMusic} from './yard-music.js';
 import './school-heading.css';
 import {AdSensePanel} from './adsense.js';
-import {classroomView} from './classroom-view.js';
+import {classroomView,studyBoardView} from './classroom-view.js';
 import {gameViewport,screenPoint} from './game-viewport.js';
+import './study-layout.css';
 
 const $=id=>document.getElementById(id);
 const ads=new AdSensePanel();
@@ -239,7 +240,10 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Pla
 const leaveSeat=document.createElement('button');leaveSeat.id='leave-seat';leaveSeat.className='hidden';leaveSeat.textContent='↑ Đứng dậy · chọn chỗ khác';document.body.appendChild(leaveSeat);
 leaveSeat.onclick=()=>{seated=false;seatNumber=null;target=null;updateUI();};
 const cameraFocus=new THREE.Vector3(0,0,0);
-let classroomFrame=classroomView(viewport,ads.eligible);const cameraShift=new THREE.Vector2();
+let classroomFrame=classroomView(viewport,ads.eligible),studyFrame=studyBoardView(viewport,ads.eligible);const cameraShift=new THREE.Vector2();
+function updateStudyDock(){document.body.style.setProperty('--study-center',`${studyFrame.frame.left+studyFrame.frame.width/2}px`);document.body.style.setProperty('--study-width',`${studyFrame.frame.width}px`);}
+updateStudyDock();
+const studyActions=document.createElement('div');studyActions.className='study-actions';studyActions.append(changeSubject,leaveSeat);lessonNavigation.append(studyActions);
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,3500);}
 playgroundController=new PlaygroundController({
   playground,player,toast,
@@ -253,7 +257,7 @@ studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k
 multiplayer.getChatKnownIds=mode=>studentChat.knownIds(mode);
 multiplayer.onPresence=(data,sent)=>{playgroundController.reconcile(data,sent);studentChat.receive(data,sent);};
 multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();studentChat.setConnection(connected);};
-function updateUI(){const studying=mode==='class'&&seated;document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
+function updateUI(){const studying=mode==='class'&&seated;ads.setStudying(studying);document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
 function enterClass(){playgroundController.leave(false);mode='class';yard.visible=false;room.visible=true;player.position.set(0,0,7);target=null;seated=false;$('back').classList.remove('hidden');$('scene-description').innerHTML='Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!';toast('Em chào cô ạ! — Cô mời em vào lớp, chọn một chỗ ngồi nhé.');updateUI();}
 $('interact').onclick=enterClass;$('back').onclick=()=>{mode='yard';yard.visible=true;room.visible=false;player.position.set(4.4,0,-4);target=null;seated=false;seatNumber=null;$('back').classList.add('hidden');$('scene-description').innerHTML='Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';updateUI();};
 renderer.domElement.addEventListener('pointerdown',e=>{if(!profile||cloudBusy||answerDialog.open||rankingDialog.open||subjectDialog.open||playgroundController.busy)return;pointer.set((e.clientX-viewport.left)/viewport.width*2-1,-(e.clientY-viewport.top)/viewport.height*2+1);ray.setFromCamera(pointer,camera);if(mode==='yard'){const hit=ray.intersectObjects(playground.hitTargets)[0];if(hit){playgroundController.choose(hit.object.userData.activitySlot);return;}playgroundController.leave(false);}if(seated){const hit=ray.intersectObject(lessonBoard)[0];if(hit){const x=hit.uv.x*2400,y=(1-hit.uv.y)*840;const ex=visibleExercises().find(ex=>x>=ex.x&&x<=ex.x+ex.w&&y>=ex.y&&y<=ex.y+ex.h);if(ex)openExercise(ex);}return;}if(mode==='class'){const hit=ray.intersectObjects(seatTargets)[0];if(hit){const seat=seats.find(s=>s.n===hit.object.userData.seat);target=new THREE.Vector3(seat.x,0,seat.z);seatNumber=seat.n;seated=false;for(const s of seats){s.hit.material.color.set(s.n===seat.n?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seat.n?.85:.38;}toast(`Đang đến chỗ ngồi số ${seat.n}…`);return;}}if(ray.ray.intersectPlane(ground,v)){target=v.clone();target.x=THREE.MathUtils.clamp(target.x,mode==='yard'?-11:-8,mode==='yard'?11:8);target.z=THREE.MathUtils.clamp(target.z,mode==='yard'?-5.2:-4.7,mode==='yard'?12:7);seated=false;seatNumber=null;}});
@@ -341,11 +345,10 @@ let last=performance.now();function animate(now){
   const onSwing=playgroundController.activitySlot?.startsWith('swing-');
   const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
   const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);
-  const boardDistance=Math.max(4.25/(Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*.82),1.55/(Math.tan(THREE.MathUtils.degToRad(19))*.58));
-  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3().fromArray(classroomFrame.position);
+  const desired=studying?new THREE.Vector3().fromArray(studyFrame.position):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3().fromArray(classroomFrame.position);
   const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3().fromArray(classroomFrame.focus);
   const blend=1-Math.exp(-dt*3.4);
-  cameraShift.lerp(classroomOverview?new THREE.Vector2(...classroomFrame.offset):new THREE.Vector2(),blend);
+  cameraShift.lerp(studying?new THREE.Vector2(...studyFrame.offset):classroomOverview?new THREE.Vector2(...classroomFrame.offset):new THREE.Vector2(),blend);
   camera.setViewOffset(viewport.width,viewport.height,cameraShift.x,cameraShift.y,viewport.width,viewport.height);
   scene.fog.near=classroomOverview?Math.max(45,classroomFrame.distance+15):45;scene.fog.far=classroomOverview?scene.fog.near+60:100;
   camera.position.lerp(desired,blend);
@@ -380,7 +383,7 @@ let last=performance.now();function animate(now){
   destination.scale.setScalar(1+Math.sin(now*.003)*.09);
   renderer.render(scene,camera);
 }camera.position.set(0,21,27);requestAnimationFrame(animate);
-function resizeWorld(){viewport=gameViewport();classroomFrame=classroomView(viewport,ads.eligible);camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();renderer.setSize(viewport.width,viewport.height);}
+function resizeWorld(){viewport=gameViewport();classroomFrame=classroomView(viewport,ads.eligible);studyFrame=studyBoardView(viewport,ads.eligible);updateStudyDock();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();renderer.setSize(viewport.width,viewport.height);}
 ads.onLayoutChange=resizeWorld;window.addEventListener('resize',resizeWorld);
 window.addEventListener('scroll',()=>{viewport=gameViewport();},{passive:true});
 

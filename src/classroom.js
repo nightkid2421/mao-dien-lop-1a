@@ -96,7 +96,7 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
   createBox(classroomGroup, 0.12, 0.03, 0.03, '#ffea79', -1.0, 1.02, -7.56); // Yellow chalk
   createBox(classroomGroup, 0.12, 0.03, 0.03, '#ff8fa3', -0.8, 1.02, -7.56); // Pink chalk
 
-  // 5. Above the Chalkboard - Slogan Banner & Uncle Ho's Portrait
+  // 5. Above the chalkboard: a single school slogan
   // Red Slogan Banner: "TIÊN HỌC LỄ  ★  HẬU HỌC VĂN" at the very top
   const topBannerTex = createTextCanvas(
     'TIÊN HỌC LỄ  ★  HẬU HỌC VĂN',
@@ -107,23 +107,8 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
     new THREE.PlaneGeometry(5.4, 0.65),
     new THREE.MeshStandardMaterial({ map: topBannerTex, roughness: 0.5 })
   );
-  topBanner.position.set(0, 4.88, -7.78);
+  topBanner.position.set(0, 4.5, -7.78);
   classroomGroup.add(topBanner);
-
-  // Framed Portrait of Uncle Ho (Ảnh Bác Hồ) with gold frame
-  createBox(classroomGroup, 1.15, 0.85, 0.06, '#d4af37', 0, 4.25, -7.82); // Gold frame
-  createBox(classroomGroup, 1.05, 0.75, 0.08, '#a52a2a', 0, 4.25, -7.8);  // Velvet backing
-  const hoTex = createTextCanvas(
-    ['BÁC HỒ VĨ ĐẠI', '★ ★ ★'],
-    512, 320, '#8d1e1e', '#fff4b8',
-    i => i === 0 ? 'bold 44px Arial' : '36px Arial'
-  );
-  const hoMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.98, 0.68),
-    new THREE.MeshStandardMaterial({ map: hoTex, roughness: 0.6 })
-  );
-  hoMesh.position.set(0, 4.25, -7.72);
-  classroomGroup.add(hoMesh);
 
   // Left of board: "5 ĐIỀU BÁC HỒ DẠY"
   const uncleHo5RulesTex = createTextCanvas(
@@ -298,12 +283,6 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
       }
     }
   }
-
-  // 10. Wall Clock showing 8:15
-  const wallClock = createCyl(classroomGroup, 0.38, 0.08, '#ffffff', 0, 4.85, -7.8, 0.38, 20);
-  wallClock.rotation.x = Math.PI / 2;
-  const clockRim = createCyl(classroomGroup, 0.42, 0.06, '#963d32', 0, 4.85, -7.82, 0.42, 20);
-  clockRim.rotation.x = Math.PI / 2;
 
   return classroomGroup;
 }

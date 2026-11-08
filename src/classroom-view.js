@@ -41,3 +41,11 @@ function wideClassroomView({width,height},withAds){
  const {distance,bounds,sine,cosine}=best;
  return {frame,distance,focus,position:[0,1+sine*distance,cosine*distance],offset:[width/2+(bounds.left+bounds.right)/2-(frame.left+frame.width/2),height/2+(bounds.top+bounds.bottom)/2-(frame.top+frame.height/2)]};
 }
+
+// Frame the board and the single school banner, leaving a separate dock below.
+export function studyBoardView({width,height},withAds=false){
+ const left=width<600?12:24,right=withAds?331:left,top=height<650?110:118,bottom=width<600?200:180;
+ const frame={left,top,width:Math.max(180,width-left-right),height:Math.max(160,height-top-bottom)};
+ const scale=Math.min((frame.width-12)/8.6,(frame.height-12)/3.9),distance=height/(2*Math.tan(19*Math.PI/180)*scale);
+ return {frame,distance,position:[0,2.55,-7.59+distance],focus:[0,2.55,-7.59],offset:[width/2-(frame.left+frame.width/2),height/2-(frame.top+frame.height/2)-.4*scale]};
+}

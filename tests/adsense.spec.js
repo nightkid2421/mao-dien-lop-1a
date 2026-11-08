@@ -130,13 +130,18 @@ test('a landscape phone makes no Google ad request',async({browser})=>{
   }finally{await context.close();}
 });
 
-test('classroom lesson and subject controls stay above the centered footer banner',async({page})=>{
+test('learning hides the footer ad and motto, with controls below the unobstructed board',async({page})=>{
   await page.setViewportSize({width:1280,height:900});
   await page.addInitScript(()=>localStorage.setItem('mao-dien-players',JSON.stringify([{name:'Bạn thử',color:'#ed9b57',score:0,level:1,subject:'math',world:{mode:'class',seated:true,seatNumber:40,chooseSubject:false}}])));
   const state=await prepare(page);await expect(page.locator('body')).toHaveClass(/studying/);
-  const banner=await page.locator('#school-ad-bottom').boundingBox();
-  for(const selector of ['#change-subject','#leave-seat','#lesson-navigation']){
-    await expect(page.locator(selector)).toBeVisible();const box=await page.locator(selector).boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(banner.y-12);
-  }
-  await page.locator('#change-subject').click();await expect(page.locator('#subject-dialog')).toBeVisible();expect(state.errors).toEqual([]);
+  await expect(page.locator('#school-ad-bottom')).toBeHidden();await expect(page.locator('.intro h1')).toBeHidden();await expect(page.locator('#school-ad')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.projectPoint(4.1,1.115,-7.59).x)).toBeLessThan(950);
+  const corners=await page.evaluate(()=>({top:window.projectPoint(-4.1,3.985,-7.59),bottom:window.projectPoint(4.1,1.115,-7.59)})),dock=await page.locator('#lesson-navigation').boundingBox(),side=await page.locator('#school-ad').boundingBox();
+  expect(dock.y).toBeGreaterThan(corners.bottom.y+8);expect(side.x).toBeGreaterThan(corners.bottom.x+12);
+  expect(await page.locator('#world').evaluate(e=>getComputedStyle(e).clipPath)).toBe('none');
+  await expect(page.locator('#lesson-navigation #change-subject')).toBeVisible();await expect(page.locator('#lesson-navigation #leave-seat')).toBeVisible();
+  await page.locator('#change-subject').click();await expect(page.locator('#subject-dialog')).toBeVisible();await page.locator('#close-subject').click();
+  await page.locator('#leave-seat').click();await expect(page.locator('#school-ad-bottom')).toBeVisible();await expect(page.locator('.intro h1')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);await page.setViewportSize({width:1024,height:768});await page.setViewportSize({width:1280,height:900});expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(2);
+  expect(state.scriptCount()).toBe(1);expect(state.errors).toEqual([]);
 });

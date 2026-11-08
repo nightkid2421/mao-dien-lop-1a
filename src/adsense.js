@@ -6,24 +6,30 @@ export class AdSensePanel {
   constructor({serveAds=import.meta.env.PROD}={}) {
     this.serveAds=serveAds;
     this.eligible=false;
+    this.studying=false;
     this.units=[
       {panel:document.getElementById('school-ad'),host:document.getElementById('ad-content'),slot:adsenseConfig.slot,width:250,height:250},
       {panel:document.getElementById('school-ad-bottom'),host:document.getElementById('ad-content-bottom'),slot:adsenseConfig.bottomSlot,width:728,height:90}
     ];
     this.media=matchMedia('(min-width: 768px) and (min-height: 600px)');
     this.observer=new IntersectionObserver(entries=>{
-      if(this.eligible&&entries.some(entry=>entry.isIntersecting))this.load(this.units[1]);
+      if(this.units[1].visible&&entries.some(entry=>entry.isIntersecting))this.load(this.units[1]);
     });
     this.observer.observe(this.units[1].panel);
     this.media.addEventListener('change',()=>this.updateLayout());
     this.updateLayout();
   }
 
+  setStudying(studying){
+    if(this.studying===studying)return;
+    this.studying=studying;this.updateLayout();
+  }
+
   updateLayout() {
     const changed=this.eligible!==this.media.matches;
     this.eligible=this.media.matches;
     document.body.classList.toggle('ads-layout',this.eligible);
-    for(const unit of this.units)unit.panel.hidden=!this.eligible;
+    for(const [index,unit] of this.units.entries()){unit.visible=this.eligible&&!(index===1&&this.studying);unit.panel.hidden=!unit.visible;}
     if(changed)this.onLayoutChange?.();
     if(this.eligible){
       this.load(this.units[0]);
@@ -46,7 +52,7 @@ export class AdSensePanel {
   }
 
   load(unit) {
-    if(!this.serveAds||!this.eligible||unit.requested)return;
+    if(!this.serveAds||!unit.visible||unit.requested)return;
     if(unit.ready){this.request(unit);return;}
     if(unit.started)return;
     unit.started=true;
@@ -59,7 +65,7 @@ export class AdSensePanel {
   }
 
   request(unit) {
-    if(!this.eligible||unit.requested)return;
+    if(!unit.visible||unit.requested)return;
     unit.requested=true;
     try{
       window.adsbygoogle=window.adsbygoogle||[];
