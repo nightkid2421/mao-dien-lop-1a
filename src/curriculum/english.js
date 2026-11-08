@@ -1,0 +1,78 @@
+import {exercise,expandUnits} from './common.js';
+const lists={
+ greetings:'hello:xin chào;goodbye:tạm biệt;thanks:cảm ơn;please:làm ơn;yes:vâng;no:không;friend:bạn;teacher:giáo viên',
+ numbers:'one:một;two:hai;three:ba;four:bốn;five:năm;six:sáu;seven:bảy;eight:tám;nine:chín;ten:mười',
+ colours:'red:đỏ;blue:xanh dương;green:xanh lá;yellow:vàng;black:đen;white:trắng;orange:cam;pink:hồng',
+ school:'book:sách;pen:bút mực;pencil:bút chì;ruler:thước;bag:cặp sách;desk:bàn học;chair:ghế;eraser:tẩy',
+ family:'mother:mẹ;father:bố;sister:chị hoặc em gái;brother:anh hoặc em trai;grandmother:bà;grandfather:ông;baby:em bé;family:gia đình',
+ body:'head:đầu;hand:bàn tay;eye:mắt;ear:tai;nose:mũi;mouth:miệng;arm:cánh tay;leg:chân',
+ animals:'cat:mèo;dog:chó;bird:chim;fish:cá;rabbit:thỏ;duck:vịt;horse:ngựa;cow:bò',
+ food:'rice:cơm;bread:bánh mì;milk:sữa;water:nước;apple:táo;banana:chuối;egg:trứng;orange:quả cam',
+ toys:'ball:bóng;kite:diều;doll:búp bê;robot:rô-bốt;car:ô tô đồ chơi;train:tàu hỏa;toy:đồ chơi;plane:máy bay',
+ home:'house:ngôi nhà;room:phòng;door:cửa ra vào;window:cửa sổ;bed:giường;table:bàn;garden:vườn;kitchen:nhà bếp',
+ actions:'run:chạy;walk:đi bộ;read:đọc;write:viết;sing:hát;dance:nhảy múa;swim:bơi;draw:vẽ',
+ weather:'sunny:có nắng;rainy:có mưa;windy:có gió;cloudy:nhiều mây;hot:nóng;cold:lạnh;warm:ấm;cool:mát',
+ places:'school:trường học;park:công viên;zoo:sở thú;library:thư viện;hospital:bệnh viện;supermarket:siêu thị;cinema:rạp chiếu phim;museum:bảo tàng',
+ clothes:'shirt:áo sơ mi;T-shirt:áo phông;dress:váy;hat:mũ;shoes:giày;coat:áo khoác;skirt:chân váy;trousers:quần dài',
+ feelings:'happy:vui;sad:buồn;tired:mệt;hungry:đói;thirsty:khát;excited:hào hứng;scared:sợ;bored:chán',
+ days:'Monday:thứ hai;Tuesday:thứ ba;Wednesday:thứ tư;Thursday:thứ năm;Friday:thứ sáu;Saturday:thứ bảy;Sunday:chủ nhật;week:tuần',
+ subjects:'Maths:môn Toán;English:môn Tiếng Anh;Vietnamese:môn Tiếng Việt;Science:môn Khoa học;Music:môn Âm nhạc;Art:môn Mĩ thuật;PE:môn Thể dục;IT:môn Tin học',
+ jobs:'doctor:bác sĩ;teacher:giáo viên;farmer:nông dân;driver:tài xế;nurse:điều dưỡng;worker:công nhân;pilot:phi công;engineer:kĩ sư',
+ transport:'bus:xe buýt;bike:xe đạp;car:ô tô;train:tàu hỏa;plane:máy bay;boat:thuyền;ship:tàu thủy;taxi:xe taxi',
+ months:'January:tháng một;February:tháng hai;March:tháng ba;April:tháng tư;May:tháng năm;June:tháng sáu;July:tháng bảy;August:tháng tám;September:tháng chín;October:tháng mười;November:tháng mười một;December:tháng mười hai',
+ appearance:'tall:cao;short:thấp;young:trẻ;old:già;strong:khỏe;slim:mảnh mai;big:to;small:nhỏ',
+ health:'headache:đau đầu;toothache:đau răng;stomach ache:đau bụng;fever:sốt;cough:ho;rest:nghỉ ngơi;healthy:khỏe mạnh;exercise:tập thể dục',
+ travel:'beach:bãi biển;mountain:núi;island:đảo;countryside:nông thôn;city:thành phố;village:làng;holiday:kì nghỉ;trip:chuyến đi',
+ stories:'story:truyện;character:nhân vật;kind:tốt bụng;clever:thông minh;brave:dũng cảm;hard-working:chăm chỉ;honest:trung thực;ending:kết thúc',
+ seasons:'spring:mùa xuân;summer:mùa hè;autumn:mùa thu;winter:mùa đông;season:mùa;flower:hoa;leaf:lá;snow:tuyết',
+ position:'in:ở trong;on:ở trên;under:ở dưới;behind:ở phía sau;near:ở gần;next to:ở bên cạnh;between:ở giữa;opposite:ở đối diện'
+};
+const titles={greetings:'Chào hỏi và làm quen',numbers:'Số đếm',colours:'Màu sắc',school:'Đồ dùng và trường học',family:'Gia đình',body:'Cơ thể',animals:'Động vật',food:'Đồ ăn và thức uống',toys:'Đồ chơi',home:'Ngôi nhà',actions:'Hoạt động và khả năng',weather:'Thời tiết',places:'Nơi chốn',clothes:'Trang phục',feelings:'Cảm xúc',days:'Ngày trong tuần',subjects:'Môn học',jobs:'Nghề nghiệp',transport:'Phương tiện',months:'Tháng và sinh nhật',appearance:'Ngoại hình',health:'Sức khỏe',travel:'Chuyến đi',stories:'Truyện và nhân vật',seasons:'Các mùa',position:'Vị trí'};
+const plans={1:['greetings','numbers','school','colours','family','body','animals','food','toys','home','actions','weather','places','clothes','feelings','position'],2:['greetings','numbers','school','family','body','animals','food','home','actions','toys','clothes','weather','days','places','feelings','position'],3:['greetings','numbers','friends','body','actions','school','colours','subjects','days','family','home','position','jobs','animals','toys','food','weather','clothes','places','feelings'],4:['greetings','appearance','actions','days','months','school','subjects','jobs','home','family','food','clothes','places','transport','animals','weather','travel','seasons','feelings','stories'],5:['greetings','home','jobs','actions','days','months','subjects','feelings','health','food','travel','transport','places','weather','seasons','appearance','stories','family','animals','position']};
+const dialogues={
+ 1:[['How do you greet a friend?','Hello!',['Goodbye!','No, thanks.']],['What is your name?','My name is Mai.',['I am fine.','It is red.']],['How are you?','I am fine, thank you.',['It is a book.','I am seven.']],['How old are you?','I am six.',['It is a pen.','I am fine.']]],
+ 2:[['What is this?','It is a book.',['They are books.','I am eight.']],['What colour is it?','It is red.',['I am fine.','It is a cat.']],['Do you like milk?','Yes, I do.',['Yes, it is.','I am two.']],['Where is the cat?','It is under the table.',['It is brown.','It is a cat.']]],
+ 3:[['How old are you?','I am eight years old.',['I am fine.','My name is Nam.']],['Is this your school bag?','Yes, it is.',['Yes, I do.','Yes, I am.']],['What are you doing?','I am reading.',['I can swim.','I have a book.']],['How many cats do you have?','I have two cats.',['It is a cat.','They are black.']]],
+ 4:[['What day is it today?','It is Monday.',['It is in May.','It is sunny.']],['When is your birthday?','It is in June.',['It is Monday.','It is a pencil.']],['Can you swim?','Yes, I can.',['Yes, I do.','Yes, it is.']],['What does your father do?','He is a doctor.',['He is tall.','He is at home.']]],
+ 5:[['What did you do yesterday?','I visited my grandparents.',['I will visit them tomorrow.','I am visiting them now.']],['What will you do tomorrow?','I will play football.',['I played football yesterday.','I am a student.']],['Why do you like the story?','Because it is interesting.',['It is a book.','It is on the desk.']],['What would you like to be?','I would like to be a teacher.',['I am a pupil.','I like apples.']]]
+};
+dialogues[1].push(
+ ['Goodbye!','Bye!',['Hello!','Thank you.']],['Thank you!','You are welcome.',['Goodbye!','It is blue.']],['This is my ___. (mẹ)','mother',['book','cat']],['I ___ Mai.','am',['is','are']],['A ___ says meow.','cat',['dog','bird']],['The sky is ___. (xanh dương)','blue',['red','black']],['I have two ___. (bút chì)','pencils',['pencil','milk']],['What colour is the banana?','Yellow.',['Blue.','Pink.']]
+);
+dialogues[2].push(
+ ['Who is she?','She is my mother.',['He is my father.','It is a ball.']],['What do you have?','I have a kite.',['I am seven.','It is sunny.']],['Where is the book?','It is on the desk.',['It is red.','I like books.']],['What can you do?','I can sing.',['I am a cat.','It is a pen.']],['I like ___. (táo)','apples',['books','cats']],['She ___ a doll.','has',['have','am']],['These are my ___. (giày)','shoes',['hat','dress']],['Are you happy?','Yes, I am.',['Yes, it is.','Yes, I do.']]
+);
+dialogues[3].push(
+ ['What is your name?','My name is Linh.',['I am fine.','It is a ruler.']],['How do you spell Nam?','N-A-M.',['I am Nam.','It is red.']],['Who is that?','That is my brother.',['It is green.','I have a dog.']],['What are these?','They are books.',['It is a book.','I am ten.']],['Where is the ball?','It is under the bed.',['It is blue.','I like balls.']],['What is your mother doing?','She is cooking.',['She can cook.','She is my mother.']],['Do you have any pets?','Yes, I do.',['Yes, I am.','Yes, it is.']],['There ___ two cats.','are',['is','am']],['There ___ a dog.','is',['are','am']],['I ___ a blue pen.','have',['has','is']],['This is ___ book. (của tôi)','my',['I','me']],['What is the weather like?','It is sunny.',['It is a sun.','It is Monday.']]
+);
+dialogues[4].push(
+ ['Where are you from?','I am from Viet Nam.',['I am ten.','I am in the classroom.']],['What time is it?','It is seven o’clock.',['It is Monday.','It is sunny.']],['What do you do on Sundays?','I visit my grandparents.',['I am nine.','It is a Sunday.']],['What subjects do you have today?','I have Maths and English.',['I have two pens.','I like milk.']],['What is your favourite subject?','My favourite subject is English.',['My name is Nam.','It is a bag.']],['Where does your mother work?','She works in a hospital.',['She is tall.','She is my mother.']],['What does he look like?','He is tall and slim.',['He is a doctor.','He can swim.']],['What are they doing?','They are playing football.',['They can play.','They like football.']],['When do you get up?','I get up at six o’clock.',['I get up in a room.','I am fine.']],['My birthday is ___ May.','in',['on','at']],['We have English ___ Monday.','on',['in','at']],['I go to school ___ seven.','at',['in','on']]
+);
+dialogues[5].push(
+ ['How often do you read?','I read every day.',['I read in the library.','I like stories.']],['Where did you go last summer?','I went to the beach.',['I will go tomorrow.','I am at school.']],['How did you get there?','I went by bus.',['It was sunny.','It is a beach.']],['Did you enjoy the trip?','Yes, I did.',['Yes, I do.','Yes, I am.']],['What are you going to do?','I am going to visit the zoo.',['I visited it yesterday.','I like animals.']],['What is the matter with you?','I have a headache.',['I am a doctor.','It is a head.']],['Why should we save water?','Because water is important.',['Because I like books.','It is blue.']],['Which is bigger, an elephant or a cat?','An elephant.',['A cat.','They are the same size.']],['How much is the book?','It is twenty thousand dong.',['There are twenty books.','It is in the library.']],['How many books do you have?','I have five books.',['It is five thousand dong.','I am five.']],['Yesterday I ___ football.','played',['play','will play']],['Tomorrow we ___ visit the museum.','will',['did','were']],['She is taller ___ me.','than',['then','that']],['Where is the library?','It is next to the park.',['It is about books.','I like reading.']],['What is your favourite season?','I like autumn best.',['It is Monday.','I am eleven.']],['What does the story teach us?','We should be kind.',['It is on the desk.','I bought it yesterday.']]
+);
+export const englishCourses=Object.fromEntries([1,2,3,4,5].map(g=>[g,expandUnits(g,'english',plans[g].map(key=>({title:titles[key]||'Bạn bè và giới thiệu',chapter:titles[key]||'Bạn bè',key:key==='friends'?'greetings':key,example:g<=2?'Look, listen and say.':'Read carefully and answer.',activity:'Đọc các từ/câu thành tiếng. Tự giới thiệu hoặc hỏi–đáp với người thân theo mẫu.',rubric:['Phát âm rõ từ đã học','Nói được câu phù hợp tình huống','Lắng nghe và trả lời theo lượt']})),4)]));
+const readingContexts={
+ greetings:['school','meeting a new friend','a name card'],numbers:['classroom','counting pencils','a pencil box'],colours:['art room','painting a picture','a paintbrush'],school:['classroom','organising a school bag','a book'],family:['grandmother’s house','visiting family','a photo'],body:['classroom','drawing a person','a pencil'],animals:['zoo','watching animals','a notebook'],food:['kitchen','preparing lunch','an apple'],toys:['living room','playing with toys','a ball'],home:['house','cleaning a room','a basket'],actions:['park','playing football','a ball'],weather:['classroom','reading a weather report','a newspaper'],places:['school','planning a library visit','a map'],clothes:['bedroom','choosing clothes','a shirt'],feelings:['school','talking to a friend','a storybook'],days:['classroom','planning the week','a calendar'],subjects:['school','studying English','a dictionary'],jobs:['library','reading about jobs','a book'],transport:['bus station','waiting for a bus','a ticket'],months:['house','making a birthday card','a card'],appearance:['art room','drawing a friend','a pencil'],health:['school','talking to a teacher','a notebook'],travel:['classroom','planning a trip','a map'],stories:['library','reading a story','a storybook'],seasons:['classroom','learning about seasons','a picture'],position:['library','finding a book','a library card']
+};
+function readingFor(lesson,index){
+ const [place,action,object]=readingContexts[lesson.key],location=place==='grandmother’s house'?'at grandmother’s house':['classroom','art room','kitchen','living room','bedroom','house','library','park'].includes(place)?`in the ${place}`:`at the ${place}`,name=['Mai','Nam','Linh','Ben'][lesson.unit%4],age=lesson.grade+5;
+ const facts=[['Who is the passage about?',name,`${name} is a pupil.`],['How old is the pupil?',String(age),`${name} is ${age} years old.`],['Where is the pupil?',location,`${name} is ${location}.`],['What is the pupil doing?',action,`${name} is ${action}.`],['What does the pupil have?',object,`${name} has ${object}.`],['Who is with the pupil?','a friend',`A friend is with ${name}.`],['What day is it?','Saturday','It is Saturday.'],['What does the friend do?','helps the pupil',`The friend helps the pupil.`]];
+ let passage=facts.map(f=>f[2]).join(' ');
+ if(lesson.grade===1)passage=facts[index][2];
+ if(lesson.grade===2)passage=facts[index][2]+' '+facts[(index+1)%facts.length][2];
+ if(lesson.grade>=4)passage+=` They work together and take turns. When something is difficult, they ask a question and listen carefully. They check their work before finishing. Learning with a friend makes the activity more enjoyable.`;
+ if(lesson.grade>=5)passage+=` Yesterday, they visited the school library and chose useful books. Tomorrow, they will share what they have learned with their classmates. They hope that everyone will have a chance to ask questions and give ideas.`;
+ const [prompt,answer]=facts[index];return exercise(prompt,answer,'Tìm câu nêu đúng thông tin được hỏi trong đoạn đọc.',facts.filter((_,i)=>i!==index).slice(index%4,index%4+2).map(f=>f[1]),{seed:index,language:'en',skill:'reading',passage,speak:passage,boardPrompt:lesson.title});
+}
+export function buildEnglish(lesson){
+ const bank=lists[lesson.key].split(';').map(pair=>pair.split(':'));
+ return Array.from({length:10},(_,i)=>{
+  const [word,meaning]=bank[(i+lesson.step*3)%bank.length],others=bank.filter(pair=>pair[0]!==word),seed=i+lesson.step;
+  if(i>=8){const row=dialogues[lesson.grade][(lesson.unit*3+lesson.step*2+i)%dialogues[lesson.grade].length];return exercise(`Chọn đáp án phù hợp: “${row[0]}”`,row[1],'Chú ý câu hỏi đang hỏi tên, tuổi, thời gian hay hoạt động.',row[2],{seed,language:'en',skill:'communication',speak:row[0]});}
+  if(lesson.step===0)return exercise(`“${word}” có nghĩa là gì?`,meaning,`Đọc từ ${word} rồi chọn nghĩa trong chủ đề ${lesson.title.toLowerCase()}.`,others.slice(0,2).map(pair=>pair[1]),{seed,language:'en',skill:'vocabulary',speak:word});
+  if(lesson.step===1)return exercise(`Từ tiếng Anh nào có nghĩa là “${meaning}”?`,word,'Đọc các lựa chọn và tìm từ đúng nghĩa.',others.slice(0,2).map(pair=>pair[0]),{seed,language:'en',skill:'word-recognition',speak:word});
+  if(lesson.step===2){const missing=Math.min(word.length-1,Math.max(0,Math.floor(word.length/2))),letter=word[missing];return exercise(`Điền kí tự còn thiếu: ${word.slice(0,missing)}_${word.slice(missing+1)} (${meaning})`,letter,'Quan sát cách viết của từ đã học. Có thể đọc gợi ý nghĩa tiếng Việt.',[letter==='a'?'e':'a',letter==='o'?'u':'o'],{seed,language:'en',skill:'spelling',speak:word});}
+  return readingFor(lesson,i);
+ });
+}

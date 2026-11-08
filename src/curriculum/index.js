@@ -1,0 +1,61 @@
+import {mathLessons,createMathProgress,MATH_VERSION,migrateMathProgress} from '../math-curriculum.js';
+import {mathCourses,buildPrimaryMath} from './math-primary.js';
+import {vietnameseCourses,buildVietnamese} from './vietnamese.js';
+import {englishCourses,buildEnglish} from './english.js';
+import {knowledgeCourses,buildKnowledge} from './knowledge.js';
+import {VERSION} from './common.js';
+export const STUDY_VERSION=VERSION;
+export const subjectCatalog={
+ math:{name:'Toán',icon:'＋',description:'Số, phép tính, hình học và đo lường',title:'Cùng học Toán',example:'Làm từng bước và kiểm tra lại.'},
+ vietnamese:{name:'Tiếng Việt',icon:'Aa',description:'Đọc, viết, từ và câu, nói và nghe',title:'Vui học Tiếng Việt',example:'Đọc kỹ và tìm căn cứ.'},
+ english:{name:'Tiếng Anh',icon:'ABC',description:'Từ vựng, giao tiếp, đọc và viết',title:'Let’s learn English',example:'Read, listen and practise.'},
+ nature:{name:'Tự nhiên & Xã hội',icon:'☀',description:'Gia đình, cộng đồng, sinh vật và Trái Đất',title:'Khám phá quanh em',example:'Quan sát và cùng khám phá.'},
+ science:{name:'Khoa học',icon:'⚗',description:'Chất, năng lượng, sinh vật và môi trường',title:'Cùng tìm hiểu khoa học',example:'Đặt câu hỏi rồi tìm bằng chứng.'},
+ history:{name:'Lịch sử & Địa lí',icon:'◎',description:'Đất nước, lịch sử, địa lí và thế giới',title:'Tìm hiểu lịch sử và địa lí',example:'Đọc tư liệu và bản đồ phù hợp.'},
+ informatics:{name:'Tin học',icon:'⌨',description:'Thiết bị, thông tin, sản phẩm số và lập trình',title:'Cùng học Tin học',example:'Làm đúng bước và dùng thiết bị an toàn.'},
+ technology:{name:'Công nghệ',icon:'⚙',description:'Sản phẩm, cây trồng, thiết kế và lắp ghép',title:'Khám phá công nghệ',example:'Đọc yêu cầu, làm và kiểm tra.'}
+};
+const offered={1:['math','vietnamese','english','nature'],2:['math','vietnamese','english','nature'],3:['math','vietnamese','english','nature','informatics','technology'],4:['math','vietnamese','english','science','history','informatics','technology'],5:['math','vietnamese','english','science','history','informatics','technology']};
+export const validGrade=value=>Number.isInteger(value)&&value>=1&&value<=5;
+export const subjectsForGrade=grade=>Object.fromEntries((offered[grade]||[]).map(id=>[id,{...subjectCatalog[id],description:subjectCatalog[id].description+(id==='english'&&grade<=2?' · Tự chọn':'')}]));
+export function course(grade,subject){
+ if(!offered[grade]?.includes(subject))return null;
+ const lessons=subject==='math'?(grade===1?mathLessons:mathCourses[grade]):subject==='vietnamese'?vietnameseCourses[grade]:subject==='english'?englishCourses[grade]:knowledgeCourses[`${grade}:${subject}`];
+ return {grade,subject,title:`${subjectCatalog[subject].name} ${grade}`,version:grade===1&&subject==='math'?MATH_VERSION:VERSION,lessons};
+}
+export function lessonInfo(grade,subject,level){const selected=course(grade,subject);if(!selected)return null;return selected.lessons[Math.max(0,Math.min(selected.lessons.length-1,Math.trunc(Number(level)||1)-1))];}
+export function buildCourseLesson(grade,subject,level){
+ const selected=course(grade,subject),lesson=lessonInfo(grade,subject,level);if(!selected)throw new Error('Môn học không có trong khối lớp này.');
+ if(grade===1&&subject==='math')return createMathProgress(level).tasks;
+ return subject==='math'?buildPrimaryMath(lesson):subject==='vietnamese'?buildVietnamese(lesson):subject==='english'?buildEnglish(lesson):buildKnowledge(lesson);
+}
+export function createCourseProgress(grade,subject,level=1){
+ if(grade===1&&subject==='math')return createMathProgress(level);
+ const selected=course(grade,subject),lesson=lessonInfo(grade,subject,level);
+ return {level:lesson.level,lessonId:lesson.id,curriculumVersion:selected.version,tasks:buildCourseLesson(grade,subject,lesson.level)};
+}
+export function upgradeStudyState(state){
+ let changed=false;
+ if(!validGrade(state.grade)){state.grade=1;changed=true;}
+ if(!state.otherGrades||typeof state.otherGrades!=='object'){state.otherGrades={};changed=true;}
+ state.subjects??={};
+ if(state.grade===1&&migrateMathProgress(state.subjects))changed=true;
+ for(const [subject,previous] of Object.entries(state.subjects)){
+  const selected=course(state.grade,subject);if(!selected)continue;
+  if(previous?.curriculumVersion===selected.version)continue;
+  const next=createCourseProgress(state.grade,subject);if(previous)next.legacyProgress=previous;state.subjects[subject]=next;changed=true;
+ }
+ if(!course(state.grade,state.subject)){state.subject='math';changed=true;}
+ if(!state.subjects[state.subject]){state.subjects[state.subject]=createCourseProgress(state.grade,state.subject);changed=true;}
+ if(state.studyVersion!==VERSION){state.studyVersion=VERSION;changed=true;}
+ return changed;
+}
+export function selectGrade(state,grade){
+ if(!validGrade(grade))throw new Error('Khối lớp không hợp lệ.');
+ if(grade!==state.grade){
+  state.otherGrades??={};state.otherGrades[state.grade]={subject:state.subject,subjects:state.subjects};
+  const target=state.otherGrades[grade];state.grade=grade;state.subject=target?.subject||'math';state.subjects=target?.subjects||{};delete state.otherGrades[grade];
+ }
+ upgradeStudyState(state);
+}
+export function coverageSummary(){return Object.entries(offered).flatMap(([g,ids])=>ids.map(id=>{const c=course(Number(g),id);return {grade:Number(g),subject:id,title:c.title,lessons:c.lessons.length,questions:c.lessons.length*10,topics:[...new Set(c.lessons.map(l=>l.chapter||l.title))],practice:c.lessons.some(l=>!!l.activity)};}));}

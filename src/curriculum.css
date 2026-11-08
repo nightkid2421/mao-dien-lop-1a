@@ -1,0 +1,16 @@
+#grade-picker{display:flex;gap:7px;flex-wrap:wrap;margin-top:18px}
+#grade-picker button{border:1px solid #b9cabd;border-radius:10px;padding:9px 12px;background:#edf3e5;color:#315c4c;font:inherit;font-size:13px}
+#grade-picker [aria-pressed=true]{background:#315c4c;color:#fffdf2}
+#reading-material{white-space:pre-line;line-height:1.8;font-size:15px;max-height:260px;overflow:auto;padding:14px;background:#edf3e5;border-radius:12px;margin:14px 0}
+#read-aloud{border:1px solid #c8d8c4;background:#edf3e5;color:#315c4c;border-radius:9px;padding:8px 12px;margin-bottom:8px}
+.course-actions{display:flex;gap:5px;flex-shrink:0}
+#lesson-practice-open{font:inherit;border:0;border-radius:8px;background:#e5efdd;color:#214d41;padding:6px 9px;cursor:pointer}
+#lesson-practice-open[hidden]{display:none}
+#practice-dialog{width:min(620px,94vw);max-height:88vh;overflow:auto;border:1px solid #d5dfcf;border-radius:22px;padding:25px;background:#fffdf2;color:#214d41;font:inherit}
+#practice-dialog::backdrop{background:#173c3066;backdrop-filter:blur(5px)}
+#practice-dialog h2{font-size:24px;line-height:1.4}
+#practice-dialog p,#practice-dialog li{font-size:13px;line-height:1.7}
+#practice-dialog textarea{display:block;width:100%;font:inherit;padding:12px;border:1px solid #b9cabd;border-radius:10px;margin:10px 0}
+#practice-dialog button{border:1px solid #b9cabd;border-radius:10px;padding:10px 14px;background:#e5efdd;color:#214d41;font:inherit;margin:5px}
+.practice-note{background:#edf3e5;padding:10px;border-radius:10px}
+@media(max-width:600px){.lesson-summary{flex-wrap:wrap}.course-actions{margin-left:auto}#reading-material{max-height:210px;font-size:14px}#practice-dialog{padding:18px}}

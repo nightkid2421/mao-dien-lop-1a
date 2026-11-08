@@ -16,6 +16,12 @@ CREATE TABLE IF NOT EXISTS answer_requests (
  player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
  request_id TEXT NOT NULL, result JSONB NOT NULL, PRIMARY KEY(player_id,request_id)
 );
+CREATE TABLE IF NOT EXISTS practice_submissions (
+ player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+ grade INTEGER NOT NULL, subject TEXT NOT NULL, lesson_id TEXT NOT NULL,
+ body TEXT NOT NULL, updated_at BIGINT NOT NULL,
+ PRIMARY KEY(player_id,grade,subject,lesson_id)
+);
 CREATE TABLE IF NOT EXISTS auth_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS presence (
  id TEXT PRIMARY KEY, player_id TEXT, name TEXT NOT NULL, color TEXT NOT NULL,

@@ -51,7 +51,7 @@ test('server gates all ten questions, preserves migration and continues past les
  assert.equal((await call('/auth/register',{username:'math_student',name:'Bé học Toán',password:'test-password-123'})).status,200);
  const legacy={score:55,subject:'math',subjects:{math:{level:18,tasks:[{a:43,b:40,answer:'83',solved:true}]},english:{level:2,tasks:[]}},world:current.state.world};
  await store.query('UPDATE players SET state=$1,revision=42 WHERE id=$2',[JSON.stringify(legacy),current.player.id]);
- await call('/auth/me');assert.equal(current.revision,43);assert.equal(current.state.score,55);assert.equal(current.state.subjects.math.level,1);assert.equal(current.state.subjects.math.legacyProgress.level,18);assert.equal(current.state.subjects.english.level,2);
+ await call('/auth/me');assert.equal(current.revision,43);assert.equal(current.state.score,55);assert.equal(current.state.subjects.math.level,1);assert.equal(current.state.subjects.math.legacyProgress.level,18);assert.equal(current.state.subjects.english.legacyProgress.level,2);
  await call('/auth/me');assert.equal(current.revision,43);
  assert.equal((await call('/answer',{subject:'math',level:1,index:0,answer:'2',curriculumVersion:'old',requestId:'stale-question-00001'})).status,409);
  assert.equal((await call('/answer',{subject:'math',level:1,index:10,answer:'2',requestId:'invalid-index-00001'})).status,409);

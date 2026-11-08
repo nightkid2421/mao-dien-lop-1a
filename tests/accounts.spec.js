@@ -32,19 +32,20 @@ test('separate devices resume an account and see a shared leaderboard',async({br
  await page.route('**/api/answer',route=>route.abort('internetdisconnected'));
  await page.locator('#exercise-answer').fill(exercise.answer);await page.locator('#submit-answer').click();await expect(page.locator('#sync-status')).toContainText('Chưa đồng bộ');await expect(page.locator('#score-badge')).toHaveText('★ 0 điểm · Bài 1');
  await page.unroute('**/api/answer');await page.locator('#submit-answer').click();await expect(page.locator('#score-badge')).toHaveText('★ 1 điểm · Bài 1');await expect(page.locator('.reward-banner')).toBeVisible();await page.locator('#close-answer').click();await expect(page.locator('#sync-status')).toHaveText('☁ Đã lưu trực tuyến');
- for(const index of [1,2]){
+ for(let index=1;index<10;index++){
+  if(index%3===0)await page.locator('#lesson-next').click();
   const ex=await page.evaluate(i=>window.lessonView().tasks[i],index);
   const pos=await page.evaluate(ex=>window.projectPoint(((ex.x+ex.w/2)/2400-.5)*8.2,2.55+(.5-(ex.y+ex.h/2)/840)*2.87,-7.59),ex);
   await page.mouse.click(pos.x,pos.y);await page.locator('#exercise-answer').fill(ex.answer);await page.locator('#submit-answer').click();
   await expect(page.locator('#score-badge')).toHaveText(`★ ${index+1} điểm · Bài 1`);
-  if(index===1)await page.locator('#close-answer').click();
+  await page.locator('#close-answer').click();
  }
- await expect(page.locator('#score-badge')).toHaveText('★ 3 điểm · Bài 2',{timeout:15000});
+ await expect(page.locator('#lesson-advance')).toBeEnabled();await page.locator('#lesson-advance').click();await expect(page.locator('#score-badge')).toHaveText('★ 10 điểm · Bài 2');
  await expect(page.locator('#answer-dialog')).toBeHidden();
 
  await remote.goto(base);await expect(remote.locator('#account-submit')).toBeEnabled();await remote.locator('#account-username').fill('minhanh_test');await remote.locator('#account-password').fill('classroom-test-123');await remote.locator('#account-submit').click();
- await expect(remote.locator('#login')).toBeHidden();await expect(remote.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 40 / 40');await expect(remote.locator('#score-badge')).toHaveText('★ 3 điểm · Bài 2');
- await remote.locator('#ranking-button').click();await expect(remote.locator('.ranking-row.is-me')).toContainText('3 điểm');await expect(remote.locator('.ranking-note').first()).toContainText('Bảng xếp hạng chung');await remote.locator('#close-ranking').click();
+ await expect(remote.locator('#login')).toBeHidden();await expect(remote.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 40 / 40');await expect(remote.locator('#score-badge')).toHaveText('★ 10 điểm · Bài 2');
+ await remote.locator('#ranking-button').click();await expect(remote.locator('.ranking-row.is-me')).toContainText('10 điểm');await expect(remote.locator('.ranking-note').first()).toContainText('Bảng xếp hạng chung');await remote.locator('#close-ranking').click();
  await remote.reload();await expect(remote.locator('#login')).toBeHidden();await expect(remote.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 40 / 40');
  await remote.locator('#profile').click();await remote.locator('#logout-account').click();await expect(remote.locator('#login')).toBeVisible();
  await remote.locator('[data-auth="register"]').click();await remote.locator('#account-username').fill('banmoi_test');await remote.locator('#account-password').fill('classroom-test-456');await remote.locator('#account-name').fill('Bạn mới');await remote.locator('#account-submit').click();await expect(remote.locator('#login')).toBeHidden();

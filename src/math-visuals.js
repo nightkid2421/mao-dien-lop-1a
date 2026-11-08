@@ -35,6 +35,24 @@ export function renderMathVisual(container,task){
   baseTen(container,visual.a);const op=document.createElement('b');op.textContent=visual.operation;container.appendChild(op);baseTen(container,visual.b);return;
  }
  const svg=element('svg',{viewBox:'0 0 360 200',role:'img','aria-label':'Hình minh họa bài Toán'});container.appendChild(svg);
+ if(type==='column'){
+  label(svg,'Đặt tính theo hàng',180,25,16);
+  const a=String(visual.a),b=String(visual.b);svg.append(element('text',{x:280,y:80,'text-anchor':'end','font-family':'monospace','font-size':27,fill:'#214d41'},a));svg.append(element('text',{x:280,y:125,'text-anchor':'end','font-family':'monospace','font-size':27,fill:'#214d41'},b));label(svg,visual.operation,70,120,26);svg.append(element('line',{x1:60,x2:290,y1:140,y2:140,stroke:'#214d41','stroke-width':2}));label(svg,'?',265,177,28);
+ }
+ if(type==='fraction'){
+  const w=300/visual.parts;for(let i=0;i<visual.parts;i++)svg.append(element('rect',{x:30+i*w,y:60,width:w,height:65,fill:i<visual.shaded?'#438870':'#fffdf2',stroke:'#214d41'}));label(svg,'Các phần bằng nhau',180,158,16);
+ }
+ if(['data-table','bar-chart','pictogram','pie-chart'].includes(type)){
+  if(type==='pie-chart'){
+   const total=visual.values.reduce((a,b)=>a+b,0);let start=-Math.PI/2;
+   visual.values.forEach((value,i)=>{const angle=value/total*Math.PI*2,end=start+angle,x1=105+75*Math.cos(start),y1=100+75*Math.sin(start),x2=105+75*Math.cos(end),y2=100+75*Math.sin(end);svg.append(element('path',{d:`M105 100 L${x1} ${y1} A75 75 0 ${angle>Math.PI?1:0} 1 ${x2} ${y2} Z`,fill:colors[i],stroke:'#fff'}));label(svg,`${visual.labels[i]}: ${value}`,270,60+i*42,16);start=end;});
+  }else visual.values.forEach((value,i)=>{
+   label(svg,visual.labels[i],35,40+i*57,14);
+   if(type==='pictogram'){for(let j=0;j<value;j++)svg.append(element('rect',{x:65+j*12,y:25+i*57,width:9,height:15,fill:colors[i]}));label(svg,'Mỗi hình = 1 quyển',180,197,12);}
+   else if(type==='bar-chart')svg.append(element('rect',{x:70,y:24+i*57,width:value*12,height:24,fill:colors[i]}));
+   label(svg,value,310,42+i*57,17);
+  });
+ }
  if(type==='shape')shape(svg,visual.shape,130,45,100);
  if(type==='shapes')visual.shapes.forEach((s,i)=>shape(svg,s,12+(i%4)*82,25+Math.floor(i/4)*86,38));
  if(type==='solid'){
@@ -54,8 +72,8 @@ export function renderMathVisual(container,task){
  if(type==='clock'){
   svg.append(element('circle',{cx:180,cy:100,r:88,fill:'#fffdf2',stroke:'#315c4c','stroke-width':4}));
   for(let n=1;n<=12;n++){const a=n*Math.PI/6;label(svg,n,180+70*Math.sin(a),106-70*Math.cos(a),15);}
-  svg.append(element('line',{x1:180,y1:100,x2:180,y2:40,stroke:'#4e8970','stroke-width':4,'stroke-linecap':'round'}));
-  const angle=visual.hour*Math.PI/6;svg.append(element('line',{x1:180,y1:100,x2:180+44*Math.sin(angle),y2:100-44*Math.cos(angle),stroke:'#b45d45','stroke-width':7,'stroke-linecap':'round'}));
+  const minute=visual.minute||0,minuteAngle=minute*Math.PI/30;svg.append(element('line',{x1:180,y1:100,x2:180+60*Math.sin(minuteAngle),y2:100-60*Math.cos(minuteAngle),stroke:'#4e8970','stroke-width':4,'stroke-linecap':'round'}));
+  const angle=(visual.hour+minute/60)*Math.PI/6;svg.append(element('line',{x1:180,y1:100,x2:180+44*Math.sin(angle),y2:100-44*Math.cos(angle),stroke:'#b45d45','stroke-width':7,'stroke-linecap':'round'}));
   svg.append(element('circle',{cx:180,cy:100,r:5,fill:'#214d41'}));
  }
  if(type==='calendar'){

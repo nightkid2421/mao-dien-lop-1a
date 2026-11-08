@@ -59,13 +59,13 @@ Kiểm thử trình duyệt cần chạy `npx playwright install chromium`. Ki�
 
 Không commit .env, .vercel, data, node_modules, kết quả kiểm thử hoặc bản build. Push main sau khi nối GitHub sẽ kích hoạt deployment mới. GitHub Actions kiểm tra server và build trên mỗi lần push.
 
-Nếu đăng nhập báo chưa kết nối database, kiểm tra database đã nối đúng project/môi trường và redeploy. Hiện chưa có quên mật khẩu/email xác minh hoặc quản trị giáo viên; chưa có phòng 3D nhiều người và khóa ghế dùng chung.
+Nếu đăng nhập báo chưa kết nối database, kiểm tra database đã nối đúng project/môi trường và redeploy. Hiện chưa có quên mật khẩu/email xác minh hoặc quản trị giáo viên; có hiện diện nhiều người, trò chuyện theo khu vực và khóa chỗ chơi dùng chung; chưa có cổng chấm/duyệt bài của giáo viên.
 
 ## Nội dung và điều khiển
 
 WASD, phím mũi tên, nút điện thoại hoặc bấm sân để di chuyển. Chào cô ở cửa lớp 1A để vào lớp. Ngồi xuống hiện bảng chọn môn; bấm câu hỏi để nhập/chọn đáp án. Có nút đổi môn và đứng dậy.
 
-Toán tăng phạm vi 5–100. Ba môn còn lại có 3 mức bài mẫu, sau đó ôn tập mức 3. Nội dung chưa gắn với bộ sách cụ thể. Trường là mô hình minh họa, chưa dựng theo ảnh/bản vẽ. Font tải từ Google Fonts; khi ngoại tuyến dùng font hệ thống.
+Trong hộp chọn môn có khối lớp 1–5. Có 28 lộ trình môn chính, mỗi bài luyện 10 câu, lưu riêng tiến độ theo lớp/môn. Toán 1 giữ 180 bài đã công bố; các môn mẫu cũ được lưu lại trong legacyProgress trước khi bắt đầu lộ trình mới. Số bài luyện không trùng số bài SGK. Xem [phạm vi, nguồn và hạn chế đánh giá](docs/primary-curriculum.md) cùng [bảng bao phủ](docs/primary-coverage.json). Trường là mô hình minh họa, chưa dựng theo ảnh/bản vẽ. Font tải từ Google Fonts; khi ngoại tuyến dùng font hệ thống.
 
 ## Nhạc sân trường
 

@@ -1,8 +1,8 @@
 import express from 'express';
 import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
-import {subjects,buildLesson,answersMatch} from '../src/subjects.js';
-import {MATH_VERSION,createMathProgress,migrateMathProgress,mathLessons} from '../src/math-curriculum.js';
+import {answersMatch} from '../src/subjects.js';
+import {STUDY_VERSION,course,subjectsForGrade,createCourseProgress,upgradeStudyState,selectGrade,validGrade} from '../src/curriculum/index.js';
 import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
 import {isRideSlot,nextRideMotion} from '../src/ride-motion.js';
@@ -11,7 +11,7 @@ import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const seats=Array.from({length:40},(_,i)=>{const col=i%8;return {n:i+1,x:(col-3.5)*1.75+(col<4?-.35:.35),z:-3.6+Math.floor(i/8)*2+.75};});
-const initialState=()=>({score:0,subject:'math',subjects:{math:createMathProgress()},world:restoreWorldState(null,seats)});
+const initialState=()=>({score:0,grade:1,studyVersion:STUDY_VERSION,otherGrades:{},subject:'math',subjects:{math:createCourseProgress(1,'math')},world:restoreWorldState(null,seats)});
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const publicPlayer=row=>({id:row.id,username:row.username,name:row.name,color:row.color});
 const payload=row=>({player:publicPlayer(row),state:row.state,revision:row.revision});
@@ -37,10 +37,10 @@ export function createApp(store){
   if(rows[0].count>limit)throw fail(429,'Em thử quá nhiều lần. Hãy chờ 15 phút rồi thử lại nhé.');
  }
  async function currentCurriculum(row){
-  if(row.state.subjects.math?.curriculumVersion===MATH_VERSION)return row;
+  if(row.state.studyVersion===STUDY_VERSION)return row;
   return store.transaction(async tx=>{
    const locked=(await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[row.id])).rows[0];
-   if(!migrateMathProgress(locked.state.subjects))return locked;
+   if(!upgradeStudyState(locked.state))return locked;
    return (await tx.query('UPDATE players SET state=$1,revision=revision+1 WHERE id=$2 RETURNING *',[JSON.stringify(locked.state),row.id])).rows[0];
   });
  }
@@ -65,7 +65,7 @@ export function createApp(store){
    const cached=await tx.query('SELECT result FROM answer_requests WHERE player_id=$1 AND request_id=$2',[row.id,requestId]);if(cached.rows[0])return {...payload(row),result:cached.rows[0].result};
   }
   if(!Number.isInteger(req.body.revision)||req.body.revision!==row.revision){const error=fail(409,'Trạng thái đã thay đổi trên máy khác. Đã tải bản mới nhất, em thử lại nhé.');error.latest=payload(row);throw error;}
-  const result=await change(row);
+  const result=await change(row,tx);
   const updated=await tx.query('UPDATE players SET state=$1,color=$2,revision=revision+1 WHERE id=$3 RETURNING *',[JSON.stringify(row.state),row.color,row.id]);
   if(req.path==='/api/answer')await tx.query('INSERT INTO answer_requests(player_id,request_id,result) VALUES($1,$2,$3)',[row.id,requestId,JSON.stringify(result)]);
   return {...payload(updated.rows[0]),...(result?{result}:{})};
@@ -75,19 +75,33 @@ export function createApp(store){
   if(req.body.world)row.state.world=restoreWorldState(req.body.world,seats);
   if(/^#[a-f0-9]{6}$/i.test(req.body.color))row.color=req.body.color;
  })));
- app.post('/api/subject',async(req,res)=>res.json(await mutate(req,row=>{const subject=req.body.subject;if(!Object.hasOwn(subjects,subject))throw fail(400,'Môn học không hợp lệ.');row.state.subject=subject;row.state.subjects[subject]??={level:1,tasks:buildLesson(subject,1)};})));
+ app.post('/api/subject',async(req,res)=>res.json(await mutate(req,row=>{const subject=req.body.subject;if(!Object.hasOwn(subjectsForGrade(row.state.grade),subject))throw fail(400,'Môn học không hợp lệ.');row.state.subject=subject;row.state.subjects[subject]??=createCourseProgress(row.state.grade,subject);})));
  app.post('/api/answer',async(req,res)=>{
   if(typeof req.body.requestId!=='string'||!/^[a-zA-Z0-9-]{16,80}$/.test(req.body.requestId))throw fail(400,'Thiếu mã câu trả lời.');
   if(typeof req.body.answer!=='string'||!req.body.answer.trim()||req.body.answer.length>80)throw fail(400,'Em hãy nhập đáp án hợp lệ.');
   res.json(await mutate(req,row=>{
    const subject=row.state.subject,lesson=row.state.subjects[subject];const index=req.body.index;
-   if((subject==='math'&&req.body.curriculumVersion!==MATH_VERSION)||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
+   if((req.body.grade===undefined?!(row.state.grade===1&&subject==='math'):req.body.grade!==row.state.grade)||req.body.curriculumVersion!==lesson.curriculumVersion||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
    const exercise=lesson.tasks[index];if(exercise.solved)return {correct:true,delta:0,alreadySolved:true,hint:exercise.hint};
    const correct=answersMatch(exercise,req.body.answer);const delta=correct?1:-1;row.state.score+=delta;if(correct)exercise.solved=true;return {correct,delta,hint:exercise.hint,complete:lesson.tasks.every(t=>t.solved)};
   }));
  });
- app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{const subject=row.state.subject,lesson=row.state.subjects[subject];if(!lesson.tasks.every(t=>t.solved))throw fail(400,`Em hoàn thành đủ ${lesson.tasks.length} câu trước nhé.`);if(subject==='math'){if(req.body.curriculumVersion!==MATH_VERSION)throw fail(409,'Em tải lại bài Toán mới nhé.');if(lesson.level>=mathLessons.length)return {courseComplete:true};const next=createMathProgress(lesson.level+1);Object.assign(lesson,next);}else{lesson.level++;lesson.tasks=buildLesson(subject,lesson.level);}})));
- app.get('/api/leaderboard',async(req,res)=>{const me=await session(req);const {rows}=await store.query(`SELECT id,name,color,(state->>'score')::integer AS score,state->>'subject' AS subject,
+ app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{
+  const {grade,subject,subjects}=row.state,lesson=subjects[subject],selected=course(grade,subject);
+  if((req.body.grade===undefined?!(grade===1&&subject==='math'):req.body.grade!==grade)||req.body.curriculumVersion!==lesson.curriculumVersion)throw fail(409,'Em tải lại bài đang học nhé.');
+  if(!lesson.tasks.every(t=>t.solved))throw fail(400,`Em hoàn thành đủ ${lesson.tasks.length} câu trước nhé.`);
+  if(lesson.level>=selected.lessons.length)return {courseComplete:true};
+  delete lesson.practiceResponse;Object.assign(lesson,createCourseProgress(grade,subject,lesson.level+1));
+ })));
+ app.post('/api/grade',async(req,res)=>res.json(await mutate(req,row=>{if(!validGrade(req.body.grade))throw fail(400,'Em chọn khối lớp từ 1 đến 5 nhé.');selectGrade(row.state,req.body.grade);})));
+ app.post('/api/practice',async(req,res)=>res.json(await mutate(req,async(row,tx)=>{
+  const {grade,subject}=row.state,lesson=row.state.subjects[subject];
+  if(req.body.grade!==grade||req.body.subject!==subject||req.body.lessonId!==lesson.lessonId)throw fail(409,'Bài thực hành đã thay đổi. Em mở lại nhé.');
+  if(typeof req.body.text!=='string'||req.body.text.length>4000)throw fail(400,'Bài ghi chép tối đa 4000 kí tự.');
+  lesson.practiceResponse={text:req.body.text.trim(),status:'submitted',updatedAt:Date.now()};await tx.query('INSERT INTO practice_submissions(player_id,grade,subject,lesson_id,body,updated_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(player_id,grade,subject,lesson_id) DO UPDATE SET body=EXCLUDED.body,updated_at=EXCLUDED.updated_at',[row.id,grade,subject,lesson.lessonId,lesson.practiceResponse.text,lesson.practiceResponse.updatedAt]);return {saved:true};
+ })));
+ app.get('/api/practice',async(req,res)=>{const row=await session(req),{rows}=await store.query('SELECT grade,subject,lesson_id,body,updated_at FROM practice_submissions WHERE player_id=$1 AND grade=$2 AND subject=$3 ORDER BY updated_at DESC LIMIT 30',[row.id,row.state.grade,row.state.subject]);res.json({entries:rows});});
+ app.get('/api/leaderboard',async(req,res)=>{const me=await session(req);const {rows}=await store.query(`SELECT id,name,color,(state->>'score')::integer AS score,state->>'subject' AS subject,COALESCE((state->>'grade')::integer,1) AS grade,
     (state->'subjects'->(state->>'subject')->>'level')::integer AS level FROM players ORDER BY (state->>'score')::integer DESC,name ASC,id ASC LIMIT 200`);
   const mine=await store.query(`SELECT COUNT(*)::integer+1 AS rank FROM players WHERE (state->>'score')::integer>$1`,[me.state.score]);
   res.json({players:rows,myRank:mine.rows[0].rank,myScore:me.state.score,total:Number((await store.query('SELECT COUNT(*)::integer AS total FROM players')).rows[0].total)});
@@ -98,7 +112,7 @@ export function createApp(store){
   if(!clientId)throw fail(400,'clientId không hợp lệ.');
   const chatTokenHash=presenceTokenHash(req.body?.chatToken);
   const token=cookieToken(req);let user=null;
-  if(token){const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
+  if(token){const {rows}=await store.query('SELECT p.id,p.name,p.color FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
   const mode=req.body?.mode==='class'?'class':'yard';
   const activity=getPlaygroundSlot(req.body?.activitySlot);
   const activitySlot=mode==='yard' ? activity?.id??null : null;
