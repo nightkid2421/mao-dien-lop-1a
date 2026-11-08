@@ -1,5 +1,6 @@
+import {buildMathLesson} from './math-curriculum.js';
 export const subjects={
-  math:{name:'Toán',icon:'＋',description:'Đếm số và phép cộng',title:'Cùng học phép cộng',example:'Cộng là thêm vào.'},
+  math:{name:'Toán',icon:'＋',description:'Cộng, trừ từng bước · Lớp 1',title:'Cùng học phép cộng',example:'Cộng là thêm vào.'},
   vietnamese:{name:'Tiếng Việt',icon:'Aa',description:'Chữ cái, tiếng và từ',title:'Vui học Tiếng Việt',example:'Đọc kỹ, chọn từ đúng.'},
   english:{name:'Tiếng Anh',icon:'ABC',description:'Từ vựng đầu tiên của em',title:'Hello! Cùng học tiếng Anh',example:'Hello nghĩa là xin chào.'},
   nature:{name:'Tự nhiên & Xã hội',icon:'☀',description:'Cơ thể, gia đình và thiên nhiên',title:'Khám phá quanh em',example:'Quan sát và cùng khám phá.'}
@@ -20,14 +21,7 @@ nature:[
 [['Gặp đèn đỏ, em phải làm gì?','dừng lại',['đi tiếp','dừng lại','chạy nhanh'],'Đèn đỏ báo hiệu chưa được đi.'],['Thấy ổ điện, em nên làm gì?','không chạm vào',['chọc tay vào','không chạm vào','đổ nước vào'],'Điện nguy hiểm, hãy giữ khoảng cách.'],['Rác cần được bỏ vào đâu?','thùng rác',['sân trường','thùng rác','gốc cây'],'Bỏ đúng nơi để giữ trường sạch đẹp.']]]
 };
 export function buildLesson(subject,level){
- if(subject==='math'){
-  const limit=Math.min(100,level*5),pool=[];
-  if(level===1)return [{a:2,b:1},{a:3,b:2},{a:4,b:1}].map(mathTask);
-  for(let sum=Math.max(3,limit-4);sum<=limit;sum++)for(let a=1;a<sum;a++)pool.push({a,b:sum-a});
-  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
-  return pool.slice(0,3).map(mathTask);
- }
+ if(subject==='math')return buildMathLesson(level);
  const stages=banks[subject];return stages[Math.min(level-1,2)].map(([prompt,answer,options,hint])=>({prompt,answer,options:[...options],hint,solved:false}));
 }
-function mathTask({a,b}){return {a,b,prompt:`${a} + ${b} = ?`,answer:String(a+b),hint:`Hãy bắt đầu từ ${a}, đếm thêm ${b} bước.`,solved:false};}
 export const normalizeAnswer=value=>String(value).normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');

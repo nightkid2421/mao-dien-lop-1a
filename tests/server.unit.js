@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createStore} from '../server/store.js';
+import {MATH_VERSION} from '../src/math-curriculum.js';
 import {createApp} from '../server/app.js';
 
 test('accounts synchronize across clients; server owns scores, sessions and revisions',async t=>{
@@ -22,17 +23,17 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  let current=(await request('/auth/me',{cookie:b})).data;
  assert.equal(current.player.color,'#659c87');assert.equal(current.state.world.seated,true);assert.equal(current.state.world.position[0],6.475);
  const stale=await request('/state',{cookie:b,method:'PUT',body:{revision:0,world:{mode:'yard'}}});assert.equal(stale.status,409);assert.equal(stale.data.latest.revision,1);
- const submit=async(index,answer,requestId)=>request('/answer',{cookie:b,method:'POST',body:{revision:current.revision,subject:current.state.subject,level:current.state.subjects[current.state.subject].level,index,answer,requestId}});
+ const submit=async(index,answer,requestId)=>request('/answer',{cookie:b,method:'POST',body:{revision:current.revision,subject:current.state.subject,level:current.state.subjects[current.state.subject].level,curriculumVersion:MATH_VERSION,index,answer,requestId}});
  let result=await submit(0,'99','incorrect-request-0001');assert.equal(result.data.result.delta,-1);current=result.data;
  const repeat=await submit(0,'99','incorrect-request-0001');assert.equal(repeat.data.state.score,-1);assert.equal(repeat.data.revision,current.revision);
- for(let index=0;index<3;index++){result=await submit(index,current.state.subjects.math.tasks[index].answer,'correct-request-000'+index);assert.equal(result.status,200);current=result.data;}
- assert.equal(current.state.score,2);
+ for(let index=0;index<10;index++){result=await submit(index,current.state.subjects.math.tasks[index].answer,'correct-request-000'+index);assert.equal(result.status,200);current=result.data;}
+ assert.equal(current.state.score,9);
  result=await submit(0,'3','correct-request-again');assert.equal(result.data.result.delta,0);current=result.data;
- const advanced=await request('/next-lesson',{cookie:b,method:'POST',body:{revision:current.revision}});assert.equal(advanced.data.state.subjects.math.level,2);assert.equal(advanced.data.state.score,2);current=advanced.data;
+ const advanced=await request('/next-lesson',{cookie:b,method:'POST',body:{revision:current.revision,curriculumVersion:MATH_VERSION}});assert.equal(advanced.data.state.subjects.math.level,2);assert.equal(advanced.data.state.score,9);current=advanced.data;
  const switched=await request('/subject',{cookie:b,method:'POST',body:{revision:current.revision,subject:'english'}});assert.equal(switched.data.state.subject,'english');assert.equal(switched.data.state.subjects.math.level,2);
- const refreshed=(await request('/auth/me',{cookie:a})).data;assert.equal(refreshed.state.subject,'english');assert.equal(refreshed.state.score,2);
+ const refreshed=(await request('/auth/me',{cookie:a})).data;assert.equal(refreshed.state.subject,'english');assert.equal(refreshed.state.score,9);
  await request('/auth/register',{method:'POST',body:{username:'student_b',password:'test-password-456',name:'Minh Anh'}});
- const ranking=await request('/leaderboard',{cookie:a});assert.equal(ranking.data.total,2);assert.equal(ranking.data.players[0].id,registered.data.player.id);assert.equal(ranking.data.players[0].score,2);assert.equal(ranking.data.players[0].username,undefined);
+ const ranking=await request('/leaderboard',{cookie:a});assert.equal(ranking.data.total,2);assert.equal(ranking.data.players[0].id,registered.data.player.id);assert.equal(ranking.data.players[0].score,9);assert.equal(ranking.data.players[0].username,undefined);
  assert.equal((await request('/state',{cookie:a,method:'PUT',origin:'https://evil.example',body:{revision:99}})).status,403);
  await request('/auth/logout',{cookie:a,method:'POST',body:{}});
  assert.equal((await request('/auth/me',{cookie:a})).status,401);

@@ -20,13 +20,13 @@ test('restores safe positions and validates seat and destination data',()=>{
 test('every subject has answerable exercises at each stage',()=>{
   for(const subject of Object.keys(subjects))for(const level of [1,2,3,4,20]){
     const tasks=buildLesson(subject,level);
-    assert.equal(tasks.length,3);
-    assert.equal(new Set(tasks.map(t=>t.prompt)).size,3);
+    assert.equal(tasks.length,subject==='math'?10:3);
+    if(subject!=='math')assert.equal(new Set(tasks.map(t=>t.prompt)).size,3);
     for(const task of tasks){
       assert.ok(task.prompt&&task.hint&&task.answer);
       assert.equal(task.solved,false);
       if(task.options)assert.ok(task.options.includes(task.answer));
-      else assert.equal(Number(task.answer),task.a+task.b);
+      else assert.equal(Number(task.answer),task.operation==='−'?task.a-task.b:task.a+task.b);
     }
   }
   assert.equal(normalizeAnswer('  MÈO '),normalizeAnswer('mèo'));

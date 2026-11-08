@@ -2,6 +2,7 @@ import express from 'express';
 import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {subjects,buildLesson,normalizeAnswer} from '../src/subjects.js';
+import {MATH_VERSION,createMathProgress,migrateMathProgress,mathLessons} from '../src/math-curriculum.js';
 import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
 import {isRideSlot,nextRideMotion} from '../src/ride-motion.js';
@@ -10,7 +11,7 @@ import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const seats=Array.from({length:40},(_,i)=>{const col=i%8;return {n:i+1,x:(col-3.5)*1.75+(col<4?-.35:.35),z:-3.6+Math.floor(i/8)*2+.75};});
-const initialState=()=>({score:0,subject:'math',subjects:{math:{level:1,tasks:buildLesson('math',1)}},world:restoreWorldState(null,seats)});
+const initialState=()=>({score:0,subject:'math',subjects:{math:createMathProgress()},world:restoreWorldState(null,seats)});
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const publicPlayer=row=>({id:row.id,username:row.username,name:row.name,color:row.color});
 const payload=row=>({player:publicPlayer(row),state:row.state,revision:row.revision});
@@ -35,8 +36,16 @@ export function createApp(store){
    expires_at=CASE WHEN auth_limits.expires_at<$3 THEN $2 ELSE auth_limits.expires_at END RETURNING count`,[key,now+900000,now]);
   if(rows[0].count>limit)throw fail(429,'Em thử quá nhiều lần. Hãy chờ 15 phút rồi thử lại nhé.');
  }
- async function session(req){const token=cookieToken(req);if(!token)throw fail(401,'Em hãy đăng nhập tài khoản để tiếp tục.');const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);if(!rows[0])throw fail(401,'Phiên đăng nhập đã hết hạn. Em đăng nhập lại nhé.');return rows[0];}
- async function signIn(row,res){const token=randomBytes(32).toString('hex');await store.query('INSERT INTO sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)',[hash(token),row.id,Date.now()+cookieOptions.maxAge]);res.cookie(cookieName,token,cookieOptions);res.json(payload(row));}
+ async function currentCurriculum(row){
+  if(row.state.subjects.math?.curriculumVersion===MATH_VERSION)return row;
+  return store.transaction(async tx=>{
+   const locked=(await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[row.id])).rows[0];
+   if(!migrateMathProgress(locked.state.subjects))return locked;
+   return (await tx.query('UPDATE players SET state=$1,revision=revision+1 WHERE id=$2 RETURNING *',[JSON.stringify(locked.state),row.id])).rows[0];
+  });
+ }
+ async function session(req){const token=cookieToken(req);if(!token)throw fail(401,'Em hãy đăng nhập tài khoản để tiếp tục.');const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);if(!rows[0])throw fail(401,'Phiên đăng nhập đã hết hạn. Em đăng nhập lại nhé.');return currentCurriculum(rows[0]);}
+ async function signIn(row,res){row=await currentCurriculum(row);const token=randomBytes(32).toString('hex');await store.query('INSERT INTO sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)',[hash(token),row.id,Date.now()+cookieOptions.maxAge]);res.cookie(cookieName,token,cookieOptions);res.json(payload(row));}
  function credentials(body){const username=typeof body?.username==='string'?body.username.trim().toLowerCase():'';const password=body?.password;if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)throw fail(400,'Tên đăng nhập gồm 3–24 chữ không dấu, số hoặc _. Mật khẩu từ 8–128 ký tự.');return {username,password};}
  app.get('/api/health',async(_req,res)=>{await store.query('SELECT 1');res.json({ok:true});});
  app.post('/api/auth/register',async(req,res)=>{
@@ -72,12 +81,12 @@ export function createApp(store){
   if(typeof req.body.answer!=='string'||!req.body.answer.trim()||req.body.answer.length>80)throw fail(400,'Em hãy nhập đáp án hợp lệ.');
   res.json(await mutate(req,row=>{
    const subject=row.state.subject,lesson=row.state.subjects[subject];const index=req.body.index;
-   if(req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=3)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
+   if((subject==='math'&&req.body.curriculumVersion!==MATH_VERSION)||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
    const exercise=lesson.tasks[index];if(exercise.solved)return {correct:true,delta:0,alreadySolved:true,hint:exercise.hint};
    const correct=normalizeAnswer(req.body.answer)===normalizeAnswer(exercise.answer);const delta=correct?1:-1;row.state.score+=delta;if(correct)exercise.solved=true;return {correct,delta,hint:exercise.hint,complete:lesson.tasks.every(t=>t.solved)};
   }));
  });
- app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{const subject=row.state.subject,lesson=row.state.subjects[subject];if(!lesson.tasks.every(t=>t.solved))throw fail(400,'Em hoàn thành cả 3 câu trước nhé.');lesson.level++;lesson.tasks=buildLesson(subject,lesson.level);})));
+ app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{const subject=row.state.subject,lesson=row.state.subjects[subject];if(!lesson.tasks.every(t=>t.solved))throw fail(400,`Em hoàn thành đủ ${lesson.tasks.length} câu trước nhé.`);if(subject==='math'){if(req.body.curriculumVersion!==MATH_VERSION)throw fail(409,'Em tải lại bài Toán mới nhé.');if(lesson.level>=mathLessons.length)return {courseComplete:true};const next=createMathProgress(lesson.level+1);Object.assign(lesson,next);}else{lesson.level++;lesson.tasks=buildLesson(subject,lesson.level);}})));
  app.get('/api/leaderboard',async(req,res)=>{const me=await session(req);const {rows}=await store.query(`SELECT id,name,color,(state->>'score')::integer AS score,state->>'subject' AS subject,
     (state->'subjects'->(state->>'subject')->>'level')::integer AS level FROM players ORDER BY (state->>'score')::integer DESC,name ASC,id ASC LIMIT 200`);
   const mine=await store.query(`SELECT COUNT(*)::integer+1 AS rank FROM players WHERE (state->>'score')::integer>$1`,[me.state.score]);

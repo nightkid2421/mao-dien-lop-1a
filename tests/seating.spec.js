@@ -1,11 +1,22 @@
 import { test, expect } from '@playwright/test';
+import {createStore} from '../server/store.js';
+import {createApp} from '../server/app.js';
+import {spawn} from 'node:child_process';
+import {once} from 'node:events';
+let store,api,vite;
+test.beforeAll(async()=>{
+ store=await createStore({url:'',localPath:':memory:'});api=createApp(store).listen(3003,'127.0.0.1');await once(api,'listening');
+ vite=spawn(process.execPath,['node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','5175','--strictPort'],{env:{...process.env,API_TARGET:'http://127.0.0.1:3003'},stdio:'ignore'});
+ await expect.poll(async()=>{try{return (await fetch('http://localhost:5175/api/health')).status;}catch{return 0;}},{timeout:20000}).toBe(200);
+});
+test.afterAll(async()=>{vite?.kill();await new Promise(resolve=>api.close(resolve));await store.close();});
 
 test('clicking desk and chair surfaces selects the correct seat and completes sitting', async ({ page }) => {
   test.setTimeout(140000);
   // Observe world coordinates without exposing test helpers in the shipped app.
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,') + `
+    await route.fulfill({ response, body: (await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false').replace('renderer.setPixelRatio(Math.min(devicePixelRatio,2))','renderer.setPixelRatio(.6)').replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}').replace('new YardMusic({','new YardMusic({autoPlay:false,') + `
       window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
       window.lessonState=()=>({subject:currentSubject,level:lessonLevel,score,exercises:exercises.map(ex=>({...ex}))});
       window.rewardAudioState=()=>audioContext?.state;
@@ -14,7 +25,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
       window.seatPoint=(n,part)=>{const s=seats[n-1];return window.projectPoint(s.x,part==='desk'?1.025:.56,part==='desk'?s.z-.75:s.z);};
     ` });
   });
-  await page.goto('http://localhost:5173');
+  await page.goto('http://localhost:5175');
   await expect(page.locator('#account-submit')).toBeEnabled();
   await page.locator('#play-local').click();
   await page.locator('#player-name').fill('Bạn thử nghiệm');
@@ -40,7 +51,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   expect(camera.position[2]).toBeLessThan(3);
   expect(camera.fov).toBeCloseTo(38, 0);
   expect(camera.playerVisible).toBe(false);
-  await page.screenshot({path:'test-results/student-view.png'});
+  await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame)).toBe(false);await page.screenshot({path:'test-results/student-view.png'});
   const exercisePoint=await page.evaluate(()=>window.projectPoint((1785/2400-.5)*8.2,2.55+(.5-430/840)*2.87,-7.59));
   await page.mouse.click(exercisePoint.x,exercisePoint.y);
   await expect(page.locator('#answer-dialog')).toBeVisible();
@@ -48,7 +59,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await page.locator('#submit-answer').click();
   await expect(page.locator('#score-badge')).toHaveText('★ -1 điểm · Bài 1');
   await expect(page.locator('#teacher-feedback')).toContainText('đếm thêm 1 bước');
-  await page.locator('#exercise-answer').fill('3');
+  await page.locator('#exercise-answer').fill(await page.evaluate(()=>window.lessonState().exercises[0].answer));
   await page.locator('#submit-answer').click();
   await expect(page.locator('#score-badge')).toHaveText('★ 0 điểm · Bài 1');
   await expect(page.locator('#teacher-feedback')).toContainText('Cô khen em');
@@ -65,21 +76,24 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await expect(page.locator('#submit-answer')).toBeDisabled();
   await expect(page.locator('#score-badge')).toHaveText('★ 0 điểm · Bài 1');
   await page.locator('#close-answer').click();
-  for(const index of [1,2]){
+  for(let index=1;index<10;index++){
+    if(index%3===0)await page.locator('#lesson-next').click();
     const ex=await page.evaluate(i=>window.lessonState().exercises[i],index);
     const point=await page.evaluate(ex=>window.projectPoint(((ex.x+ex.w/2)/2400-.5)*8.2,2.55+(.5-(ex.y+ex.h/2)/840)*2.87,-7.59),ex);
     await page.mouse.click(point.x,point.y);
     await page.locator('#exercise-answer').fill(String(ex.a+ex.b));
     await page.locator('#submit-answer').click();
-    if(index===1)await page.locator('#close-answer').click();
+    await page.locator('#close-answer').click();
+    if(index===2){await expect(page.locator('#lesson-advance')).toBeDisabled();expect((await page.evaluate(()=>window.lessonState())).level).toBe(1);}
   }
-  await expect(page.locator('#teacher-feedback')).toContainText('đúng cả 3 bài');
+  await expect(page.locator('#lesson-page')).toContainText('Đúng 10/10');
+  await page.locator('#lesson-advance').click();
   await expect.poll(()=>page.evaluate(()=>window.lessonState().level)).toBe(2);
   await expect(page.locator('#answer-dialog')).toBeHidden();
-  await expect(page.locator('#score-badge')).toHaveText('★ 2 điểm · Bài 2');
+  await expect(page.locator('#score-badge')).toHaveText('★ 9 điểm · Bài 2');
   const next=await page.evaluate(()=>window.lessonState());
-  expect(next.exercises.every(ex=>!ex.solved&&ex.a+ex.b>=6&&ex.a+ex.b<=10)).toBe(true);
-  expect(new Set(next.exercises.map(ex=>`${ex.a}+${ex.b}`)).size).toBe(3);
+  expect(next.exercises.every(ex=>!ex.solved&&ex.a+ex.b<=4)).toBe(true);
+  expect(next.exercises).toHaveLength(10);
   for(const subject of ['vietnamese','english','nature']){
     await page.locator('#change-subject').click();
     await page.locator(`[data-subject="${subject}"]`).click();
@@ -96,11 +110,11 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   expect((await page.evaluate(()=>window.lessonState())).exercises[0].solved).toBe(true);
   await page.locator('#change-subject').click();
   await page.locator('[data-subject="math"]').click();
-  await expect(page.locator('#score-badge')).toHaveText('★ 5 điểm · Bài 2');
+  await expect(page.locator('#score-badge')).toHaveText('★ 12 điểm · Bài 2');
   await page.reload();
   await expect(page.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 40 / 40');
   await expect(page.locator('#subject-dialog')).toBeHidden();
-  await expect(page.locator('#score-badge')).toHaveText('★ 5 điểm · Bài 2');
+  await expect(page.locator('#score-badge')).toHaveText('★ 12 điểm · Bài 2');
   expect((await page.evaluate(()=>window.worldState())).seated).toBe(true);
   await page.locator('#change-subject').click();
   await page.locator('[data-subject="vietnamese"]').click();
@@ -119,11 +133,11 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await expect(page.locator('#back')).toBeHidden();
   await page.locator('#ranking-button').click();
   await expect(page.locator('.ranking-row.is-me')).toContainText('Bạn thử nghiệm (em)');
-  await expect(page.locator('.ranking-row.is-me')).toContainText('5 điểm');
+  await expect(page.locator('.ranking-row.is-me')).toContainText('12 điểm');
   await expect(page.locator('.ranking-row.is-me')).toContainText('Đang học bài 2');
   await page.reload();
   await page.locator('#ranking-button').click();
-  await expect(page.locator('.ranking-row.is-me')).toContainText('5 điểm');
+  await expect(page.locator('.ranking-row.is-me')).toContainText('12 điểm');
   await page.locator('#close-ranking').click();
   await page.locator('#profile').click();
   await page.locator('#player-name').fill('Bạn mới');
@@ -142,7 +156,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   const restored=await page.evaluate(()=>window.worldState());
   expect(restored.mode).toBe('yard');expect(restored.position[0]).toBeCloseTo(4.4);
   expect(restored.position[2]).toBeCloseTo(-4);
-  expect((await page.evaluate(()=>window.lessonState())).score).toBe(5);
+  expect((await page.evaluate(()=>window.lessonState())).score).toBe(12);
 
 
 });

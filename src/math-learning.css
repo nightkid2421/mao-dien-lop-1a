@@ -1,0 +1,16 @@
+#lesson-navigation{display:none;position:fixed;z-index:12;left:50%;bottom:160px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:10px 14px;border-radius:18px;background:#fffdf2f5;color:#214d41;box-shadow:0 4px 20px #18392c24;text-align:center;font-size:13px}
+body.studying #lesson-navigation:not([hidden]){display:block}
+#lesson-focus{font-weight:700;margin-bottom:6px}
+.lesson-pages{display:flex;align-items:center;justify-content:center;gap:8px}
+.lesson-pages button{padding:8px 12px;border:1px solid #b9cabd;border-radius:10px;background:#e5efdd;color:#214d41;font:inherit;cursor:pointer}
+.lesson-pages button:disabled{opacity:.5;cursor:default}
+#lesson-page{min-width:170px;font-variant-numeric:tabular-nums}
+#math-counters{display:flex;align-items:center;justify-content:center;gap:16px;margin:16px 0;flex-wrap:wrap}
+.counter-group{display:inline-grid;grid-template-columns:repeat(5,14px);gap:6px;align-items:center}
+.counter-group i{display:block;width:14px;height:14px;border-radius:50%;background:#4e8970}
+.counter-group .counter-removed{background:#e7c3aa;position:relative}
+.counter-removed:after{content:'';position:absolute;height:2px;background:#a94633;width:18px;left:-2px;top:6px;transform:rotate(-45deg)}
+@media(max-width:600px){#lesson-navigation{bottom:152px;padding:8px;font-size:11px}.lesson-pages{gap:5px}.lesson-pages button{padding:8px}#lesson-page{min-width:136px}}
+
+.studying.math-learning #change-subject{bottom:100px;left:calc(50% - 90px)}
+.studying.math-learning #leave-seat{left:calc(50% + 90px)}
