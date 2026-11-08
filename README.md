@@ -66,3 +66,7 @@ Nếu đăng nhập báo chưa kết nối database, kiểm tra database đã n�
 WASD, phím mũi tên, nút điện thoại hoặc bấm sân để di chuyển. Chào cô ở cửa lớp 1A để vào lớp. Ngồi xuống hiện bảng chọn môn; bấm câu hỏi để nhập/chọn đáp án. Có nút đổi môn và đứng dậy.
 
 Toán tăng phạm vi 5–100. Ba môn còn lại có 3 mức bài mẫu, sau đó ôn tập mức 3. Nội dung chưa gắn với bộ sách cụ thể. Trường là mô hình minh họa, chưa dựng theo ảnh/bản vẽ. Font tải từ Google Fonts; khi ngoại tuyến dùng font hệ thống.
+
+## Nhạc sân trường
+
+Ba bản nhạc không lời tự soạn (Nắng sân trường, Bước chân nhỏ, Bạn mới) được tổng hợp bằng Web Audio, âm lượng nhỏ và tiết tấu chậm. Nhạc bắt đầu sau thao tác đầu tiên khi ở sân trường, dừng khi vào lớp, mở màn hình chọn hồ sơ hoặc chuyển tab. Nút âm thanh bật/tắt cả nhạc nền và tiếng thưởng; lựa chọn được lưu trên thiết bị. Không tải nhạc hoặc gửi yêu cầu đến dịch vụ bên ngoài.
