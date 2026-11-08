@@ -4,6 +4,8 @@ Trò chơi web 3D: đi qua cổng trường, vào lớp, chọn một trong 40 c
 
 ## Vị trí Google AdSense
 
+Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn). Đăng ký website `class.id.vn` trong AdSense; mã publisher và slot dùng chung, không phụ thuộc tên miền.
+
 Ô bên phải sử dụng đơn vị hiển thị cố định 250 × 250, publisher `ca-pub-3118526872076971`, slot `7904495340`. Mã nằm trong `src/adsense.js`; thẻ xác minh có trong `index.html`, tệp ủy quyền có tại `/ads.txt`, và thông tin quyền riêng tư tại `/privacy.html`.
 
 - Chỉ hiện trên màn hình từ 1180 × 700 trở lên; ô quảng cáo nằm tại vị trí thẻ “Hành trình của em” cũ (rộng 283 px, cách phải 36 px, cách trên 145 px), không thu hẹp canvas hoặc thay đổi camera. Điện thoại không tải quảng cáo.
