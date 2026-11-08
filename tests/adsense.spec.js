@@ -32,7 +32,7 @@ async function prepare(page,{fail=false}={}){
   return{errors,scriptCount:()=>scripts};
 }
 
-test('ad replaces the journey card, keeps the full-screen game viewport and uses desktop-only child-restricted units',async({page})=>{
+test('ad replaces the journey card, keeps the full-screen game viewport and uses child-restricted units on large screens',async({page})=>{
   await page.setViewportSize({width:1280,height:900});
   const state=await prepare(page);
   await expect(page.locator('.quest,#progress,#step1')).toHaveCount(0);
@@ -99,8 +99,27 @@ test('ad blocker leaves the game usable without retrying or surfacing script err
 });
 
 
-test('a large touch device makes no Google ad request',async({browser})=>{
-  const context=await browser.newContext({viewport:{width:1280,height:900},hasTouch:true,isMobile:true});
+for(const size of [{width:768,height:1024},{width:1024,height:768}]){
+  test(`tablet ${size.width}×${size.height} shows both ad slots without horizontal overflow`,async({browser})=>{
+    const context=await browser.newContext({viewport:size,hasTouch:true,isMobile:true});
+    try{
+      const page=await context.newPage();const state=await prepare(page);
+      await expect(page.locator('#school-ad')).toBeVisible();
+      await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
+      const bottom=page.locator('#school-ad-bottom');await bottom.scrollIntoViewIfNeeded();
+      await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
+      const box=await bottom.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(size.width);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
+      await page.setViewportSize({width:size.height,height:size.width});
+      await expect(page.locator('#school-ad')).toBeVisible();
+      expect(state.scriptCount()).toBe(1);expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(2);
+      expect(state.errors).toEqual([]);
+    }finally{await context.close();}
+  });
+}
+
+test('a landscape phone makes no Google ad request',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:932,height:430},hasTouch:true,isMobile:true});
   try{
     const page=await context.newPage();const state=await prepare(page);
     await expect(page.locator('#school-ad')).toBeHidden();

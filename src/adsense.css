@@ -6,7 +6,7 @@
 .ad-privacy{position:fixed;left:48px;bottom:10px;font:10px "Be Vietnam Pro",Arial,sans-serif;color:#76866e;text-decoration:none;z-index:3}
 .ad-privacy:hover{text-decoration:underline}
 @media(max-width:600px){.ad-privacy{left:18px}}
-@media(max-width:1179px),(max-height:699px){.ad-panel{display:none!important}}
+@media(max-width:767px),(max-height:599px){.ad-panel{display:none!important}}
 
 /* The second unit follows the full-height game; it never overlays the controls. */
 .ads-layout{overflow-y:auto}
@@ -17,3 +17,5 @@
 .ad-bottom{position:relative;inset:auto;width:760px;margin:24px 0 28px 36px}
 #ad-content-bottom{width:728px;min-height:90px;line-height:0}
 .ad-bottom .ad-placeholder{width:728px;height:90px}
+
+@media(min-width:768px) and (max-width:799px){.ad-bottom{margin-inline:4px}}

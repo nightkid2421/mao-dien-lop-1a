@@ -10,7 +10,7 @@ export class AdSensePanel {
       {panel:document.getElementById('school-ad'),host:document.getElementById('ad-content'),slot:adsenseConfig.slot,width:250,height:250},
       {panel:document.getElementById('school-ad-bottom'),host:document.getElementById('ad-content-bottom'),slot:adsenseConfig.bottomSlot,width:728,height:90}
     ];
-    this.media=matchMedia('(min-width: 1180px) and (min-height: 700px) and (hover: hover) and (pointer: fine)');
+    this.media=matchMedia('(min-width: 768px) and (min-height: 600px)');
     this.observer=new IntersectionObserver(entries=>{
       if(this.eligible&&entries.some(entry=>entry.isIntersecting))this.load(this.units[1]);
     });
