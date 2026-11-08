@@ -26,6 +26,7 @@ export function refineAvatar(group,teacher=false){
   const ear=new THREE.Mesh(sharedSphere(.045,12,8),skin);ear.position.set(side*.2,-.01,0);ear.scale.set(.6,1,.7);head.add(ear);
   const hand=new THREE.Mesh(sharedSphere(.064,12,8),skin);hand.position.set(0,-.26,0);hand.scale.set(.8,1.15,.8);group.children[side<0?7:8].add(hand);
  }
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.075,.08,.10,12),skin);neck.position.set(0,-.21,0);head.add(neck);
  const nose=new THREE.Mesh(sharedSphere(.024,12,8),skin);nose.position.set(0,-.025,.201);head.add(nose);
  if(teacher){const bun=new THREE.Mesh(sharedSphere(.1,16,10),hair.material);bun.position.set(0,-.05,-.16);hair.add(bun);}
 }
@@ -51,9 +52,11 @@ export function applyStudentAppearance(group,value,accent='#ed9b57'){
   const skirt=new THREE.Mesh(new THREE.CylinderGeometry(.21,.34,.35,24),navy);skirt.position.y=.54;skirt.castShadow=true;details.add(skirt);
   const collar=new THREE.Mesh(new THREE.TorusGeometry(.115,.025,6,20,Math.PI),new THREE.MeshStandardMaterial({color:'#d0d9de',roughness:.9}));collar.rotation.x=Math.PI/2;collar.position.set(0,1.13,.03);details.add(collar);
   const badge=new THREE.Mesh(new THREE.CircleGeometry(.035,12),new THREE.MeshStandardMaterial({color:'#2b657a',roughness:.7}));badge.position.set(-.115,.96,.188);details.add(badge);
-  for(const leg of [left,right]){const sock=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.13,10),new THREE.MeshStandardMaterial({color:'#eeeede',roughness:1}));sock.position.y=-.12;leg.add(sock);}
+  const hips=new THREE.Mesh(new THREE.CylinderGeometry(.21,.22,.20,20),navy);hips.position.y=.51;hips.castShadow=true;details.add(hips);
+  for(const leg of [left,right]){const sock=new THREE.Mesh(new THREE.CylinderGeometry(.085,.085,.13,10),new THREE.MeshStandardMaterial({color:'#eeeede',roughness:1}));sock.name='student-sock';sock.position.y=-.12;leg.add(sock);}
  }
- details.children[0].visible=avatar.outfit==='skirt';
+ details.children[0].visible=avatar.outfit==='skirt';details.children[3].visible=avatar.outfit==='pants';
+ for(const leg of [left,right])leg.getObjectByName('student-sock').visible=avatar.outfit==='skirt';
  if(hair.userData.style!==avatar.hair){
   for(const child of [...hair.children])hair.remove(child);
   let geometry=hairstyles.get(avatar.hair);
