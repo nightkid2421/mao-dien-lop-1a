@@ -1,18 +1,14 @@
 {
-  "edition": "primary-core-v1",
-  "scope": "Các môn học chính lớp 1–5, luyện tập bổ trợ theo CTGDPT 2018 và chủ đề Kết nối tri thức",
-  "courses": 28,
-  "totalLessons": 1825,
-  "questionSlots": 18250,
-  "distinctExercises": 12939,
-  "assessment": "Bài thực hành là bài nộp của học sinh; chưa có nhận xét hay xác nhận đạt tự động.",
+  "edition": "primary-school-v1",
+  "scope": "Lộ trình luyện tập bổ trợ các môn lớp 1–5; đối chiếu CTGDPT 2018 và các mạch Kết nối tri thức",
+  "courses": 53,
+  "totalLessons": 2645,
+  "questionSlots": 26450,
+  "distinctExercises": 14274,
+  "assessment": "Câu hỏi tự động kiểm tra kiến thức; bài hát, vẽ, vận động và hoạt động thực tế cần người lớn quan sát, không tự công nhận đạt.",
   "deferred": [
-    "Đạo đức",
-    "Âm nhạc",
-    "Mĩ thuật",
-    "Giáo dục thể chất",
-    "Hoạt động trải nghiệm",
-    "Nội dung giáo dục địa phương theo từng trường"
+    "Nội dung giáo dục địa phương theo từng trường",
+    "Thẩm định chuyên môn của giáo viên và cổng nhận xét/chấm thực hành"
   ],
   "catalog": [
     {
@@ -94,6 +90,97 @@
         "Cây và con vật",
         "Cơ thể và giữ sức khỏe",
         "Bầu trời và thời tiết"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 1,
+      "subject": "ethics",
+      "title": "Đạo đức 1",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Yêu thương gia đình",
+        "Quan tâm người thân",
+        "Tự chăm sóc bản thân",
+        "Sinh hoạt nền nếp",
+        "Nội quy trường lớp",
+        "Tự giác việc của mình",
+        "Thật thà và nhận lỗi",
+        "Phòng tránh tai nạn"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 1,
+      "subject": "music",
+      "title": "Âm nhạc 1",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Giọng hát và câu hát",
+        "Lắng nghe âm thanh",
+        "Nhịp đều và gõ đệm",
+        "Làm quen tên nốt",
+        "Nhạc cụ và âm sắc",
+        "Giai điệu ngắn",
+        "Hát, nghe và câu chuyện âm nhạc",
+        "Cùng biểu diễn và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 1,
+      "subject": "art",
+      "title": "Mĩ thuật 1",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Chấm và nét quanh em",
+        "Hình và màu quen thuộc",
+        "Gia đình, bạn bè trong tranh",
+        "Cây, con vật và cảnh vật",
+        "Xé, dán, nặn đơn giản",
+        "Trang trí đồ dùng",
+        "Cùng trưng bày và kể chuyện",
+        "Ôn tập và sáng tạo"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 1,
+      "subject": "pe",
+      "title": "Giáo dục thể chất 1",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Sân tập và dụng cụ",
+        "Đội hình, hàng lối",
+        "Tư thế tay và chân",
+        "Bài tập thể dục cơ bản",
+        "Đi, chạy và giữ thăng bằng",
+        "Trò chơi phối hợp",
+        "Làm quen thể thao tự chọn",
+        "Vận động vui và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 1,
+      "subject": "experience",
+      "title": "Hoạt động trải nghiệm 1",
+      "lessons": 36,
+      "questions": 360,
+      "topics": [
+        "Em và bạn mới",
+        "Tự chăm sóc và an toàn",
+        "Gia đình yêu thương",
+        "Lớp học thân thiện",
+        "Việc làm vì hàng xóm",
+        "Góc học tập gọn gàng",
+        "Thiên nhiên quê em",
+        "Môi trường sạch đẹp",
+        "Hồ sơ trải nghiệm đầu tiên"
       ],
       "practice": true
     },
@@ -191,6 +278,97 @@
         "Môi trường sống của sinh vật",
         "Cơ quan vận động, hô hấp, bài tiết",
         "Các mùa và thiên tai"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 2,
+      "subject": "ethics",
+      "title": "Đạo đức 2",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Quê hương em",
+        "Kính trọng thầy cô, yêu quý bạn",
+        "Quý trọng thời gian",
+        "Nhận lỗi và sửa lỗi",
+        "Giữ gìn đồ dùng",
+        "Thể hiện cảm xúc",
+        "Tìm kiếm sự hỗ trợ",
+        "Quy định nơi công cộng"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 2,
+      "subject": "music",
+      "title": "Âm nhạc 2",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Giọng hát và câu hát",
+        "Lắng nghe âm thanh",
+        "Nhịp đều và gõ đệm",
+        "Làm quen tên nốt",
+        "Nhạc cụ và âm sắc",
+        "Giai điệu ngắn",
+        "Hát, nghe và câu chuyện âm nhạc",
+        "Cùng biểu diễn và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 2,
+      "subject": "art",
+      "title": "Mĩ thuật 2",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Nét, hình và nhịp lặp",
+        "Màu trong cuộc sống",
+        "Em và mái trường",
+        "Thiên nhiên quanh em",
+        "Khối và vật liệu",
+        "Đồ dùng được trang trí",
+        "Câu chuyện qua tranh",
+        "Trưng bày cuối năm"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 2,
+      "subject": "pe",
+      "title": "Giáo dục thể chất 2",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Vệ sinh và an toàn cá nhân",
+        "Tập hợp, chuyển hướng",
+        "Tư thế và phối hợp cơ thể",
+        "Bài tập thể dục theo nhịp",
+        "Di chuyển và giữ thăng bằng",
+        "Tung, bắt và phối hợp",
+        "Thể thao tự chọn theo trường",
+        "Thói quen tập luyện"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 2,
+      "subject": "experience",
+      "title": "Hoạt động trải nghiệm 2",
+      "lessons": 36,
+      "questions": 360,
+      "topics": [
+        "Hình ảnh thân thiện của em",
+        "Sắp xếp và tự bảo vệ",
+        "Quan tâm gia đình",
+        "Tình bạn và ứng xử",
+        "Cùng tham gia việc chung",
+        "Cảnh quan địa phương",
+        "Giữ vệ sinh môi trường",
+        "Công việc của người thân",
+        "Nhìn lại một năm"
       ],
       "practice": true
     },
@@ -331,6 +509,97 @@
         "Vật liệu, dụng cụ và làm đồ dùng",
         "Bộ phận và thao tác với đèn, quạt",
         "Thu phát thông tin và làm sản phẩm"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 3,
+      "subject": "ethics",
+      "title": "Đạo đức 3",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Em yêu Tổ quốc Việt Nam",
+        "Quan tâm hàng xóm",
+        "Ham học hỏi",
+        "Giữ lời hứa",
+        "Hoàn thành nhiệm vụ",
+        "Khám phá bản thân",
+        "Xử lí bất hòa",
+        "An toàn giao thông"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 3,
+      "subject": "music",
+      "title": "Âm nhạc 3",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Giọng hát và câu hát",
+        "Lắng nghe âm thanh",
+        "Nhịp đều và gõ đệm",
+        "Khuông nhạc và tên nốt",
+        "Nhạc cụ và âm sắc",
+        "Giai điệu ngắn",
+        "Hát, nghe và câu chuyện âm nhạc",
+        "Cùng biểu diễn và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 3,
+      "subject": "art",
+      "title": "Mĩ thuật 3",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Yếu tố tạo hình",
+        "Màu cơ bản và màu thứ cấp",
+        "Nhịp điệu và điểm nhấn",
+        "Con người và thiên nhiên",
+        "Chất cảm và tạo khối",
+        "Sản phẩm ứng dụng",
+        "Di sản và tác phẩm",
+        "Sáng tạo cùng nhóm"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 3,
+      "subject": "pe",
+      "title": "Giáo dục thể chất 3",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Môi trường tập luyện",
+        "Đội hình và đi đều",
+        "Bài tập thể dục",
+        "Đi, chạy, nhảy phù hợp",
+        "Phối hợp tay chân và dụng cụ",
+        "Trò chơi vận động nhóm",
+        "Thể thao tự chọn",
+        "Tự nhận xét tiến bộ"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 3,
+      "subject": "experience",
+      "title": "Hoạt động trải nghiệm 3",
+      "lessons": 36,
+      "questions": 360,
+      "topics": [
+        "Nét riêng và sở thích",
+        "Thời gian biểu và nhu cầu mua sắm",
+        "Gia đình gắn bó",
+        "Tình bạn, thầy cô và nhiệm vụ",
+        "Quan tâm cộng đồng",
+        "Bảo tồn cảnh quan",
+        "Giảm ô nhiễm quanh em",
+        "Phẩm chất trong nghề em thích",
+        "Hồ sơ tiến bộ"
       ],
       "practice": true
     },
@@ -484,6 +753,97 @@
       "practice": true
     },
     {
+      "grade": 4,
+      "subject": "ethics",
+      "title": "Đạo đức 4",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Biết ơn người lao động",
+        "Cảm thông và giúp đỡ",
+        "Yêu lao động",
+        "Tôn trọng tài sản người khác",
+        "Bảo vệ của công",
+        "Duy trì tình bạn",
+        "Quý trọng đồng tiền",
+        "Quyền và bổn phận trẻ em"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 4,
+      "subject": "music",
+      "title": "Âm nhạc 4",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Giọng hát và câu hát",
+        "Lắng nghe âm thanh",
+        "Nhịp đều và gõ đệm",
+        "Khuông nhạc và tên nốt",
+        "Nhạc cụ và âm sắc",
+        "Giai điệu ngắn",
+        "Kí hiệu và đọc nhạc",
+        "Cùng biểu diễn và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 4,
+      "subject": "art",
+      "title": "Mĩ thuật 4",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Quan sát và phát triển ý tưởng",
+        "Màu nóng, màu lạnh, sắc độ",
+        "Cân bằng và tương phản",
+        "Chuyển động trong tranh",
+        "Khối và không gian",
+        "Trang trí, thiết kế sản phẩm",
+        "Mĩ thuật và quê hương",
+        "Trưng bày, chia sẻ, cải tiến"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 4,
+      "subject": "pe",
+      "title": "Giáo dục thể chất 4",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Khởi động, tập và hồi phục",
+        "Đội hình đội ngũ",
+        "Thể dục kết hợp đạo cụ",
+        "Di chuyển và phối hợp",
+        "Ném, bắt và kiểm soát",
+        "Hợp tác, xử lí tình huống",
+        "Thể thao tự chọn",
+        "Lập lịch vận động phù hợp"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 4,
+      "subject": "experience",
+      "title": "Hoạt động trải nghiệm 4",
+      "lessons": 36,
+      "questions": 360,
+      "topics": [
+        "Tự hào về bản thân",
+        "Sinh hoạt khoa học và an toàn",
+        "Gia đình và tiết kiệm",
+        "Duy trì quan hệ ở trường",
+        "Văn hóa nơi công cộng",
+        "Cảnh quan quê hương",
+        "Dự án môi trường nhỏ",
+        "Nghề truyền thống địa phương",
+        "Hồ sơ trải nghiệm"
+      ],
+      "practice": true
+    },
+    {
       "grade": 5,
       "subject": "math",
       "title": "Toán 5",
@@ -633,6 +993,98 @@
         "Mô hình điện gió và điện mặt trời"
       ],
       "practice": true
+    },
+    {
+      "grade": 5,
+      "subject": "ethics",
+      "title": "Đạo đức 5",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Biết ơn người có công",
+        "Tôn trọng sự khác biệt",
+        "Vượt qua khó khăn",
+        "Bảo vệ cái đúng, cái tốt",
+        "Bảo vệ môi trường sống",
+        "Kế hoạch cá nhân",
+        "Phòng tránh xâm hại",
+        "Sử dụng tiền hợp lí"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 5,
+      "subject": "music",
+      "title": "Âm nhạc 5",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Giọng hát và câu hát",
+        "Lắng nghe âm thanh",
+        "Nhịp đều và gõ đệm",
+        "Khuông nhạc và tên nốt",
+        "Nhạc cụ và âm sắc",
+        "Giai điệu ngắn",
+        "Phách, ô nhịp và chấm dôi",
+        "Cùng biểu diễn và nhìn lại"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 5,
+      "subject": "art",
+      "title": "Mĩ thuật 5",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Chủ đề và thông điệp",
+        "Màu sắc có chủ đích",
+        "Tỉ lệ, nhịp điệu và nhấn mạnh",
+        "Gần xa và không gian",
+        "Kết hợp chất liệu",
+        "Sản phẩm mĩ thuật ứng dụng",
+        "Tìm hiểu tác phẩm và di sản",
+        "Dự án và hồ sơ sáng tạo"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 5,
+      "subject": "pe",
+      "title": "Giáo dục thể chất 5",
+      "lessons": 32,
+      "questions": 320,
+      "topics": [
+        "Dinh dưỡng, nghỉ và an toàn",
+        "Phối hợp đội hình",
+        "Thể dục với đạo cụ",
+        "Kĩ năng vận động kết hợp",
+        "Phối hợp và xử lí tình huống",
+        "Tổ chức trò chơi nhóm",
+        "Thể thao tự chọn",
+        "Nhật ký tiến bộ vận động"
+      ],
+      "practice": true
+    },
+    {
+      "grade": 5,
+      "subject": "experience",
+      "title": "Hoạt động trải nghiệm 5",
+      "lessons": 36,
+      "questions": 360,
+      "topics": [
+        "Sự thay đổi và cảm xúc",
+        "Tự chủ, an toàn và kế hoạch",
+        "Trách nhiệm và chi tiêu gia đình",
+        "Giữ tình bạn, tình thầy trò",
+        "Hoạt động xã hội và truyền thống",
+        "Bảo tồn cảnh quan, môi trường",
+        "Dự án và gian hàng do trường tổ chức",
+        "Nghề mơ ước và an toàn nghề",
+        "Chuẩn bị môi trường học tập mới"
+      ],
+      "practice": true
     }
-  ]
+  ],
+  "distinctDefinition": "Khác nhau theo lớp, đề, đáp án, ngữ liệu, hình hoặc mẫu âm; các vòng luyện tập có lặp lại có chủ đích."
 }

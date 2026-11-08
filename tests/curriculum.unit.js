@@ -7,10 +7,10 @@ import {answersMatch} from '../src/subjects.js';
 import {createApp} from '../server/app.js';
 import {createStore} from '../server/store.js';
 
-test('28 grade courses have finite, answerable ten-question lessons without sample loops',()=>{
- const summary=coverageSummary();assert.equal(summary.length,28);let total=0;
- assert.deepEqual(Object.keys(subjectsForGrade(1)),['math','vietnamese','english','nature']);
- assert.deepEqual(Object.keys(subjectsForGrade(5)),['math','vietnamese','english','science','history','informatics','technology']);
+test('53 grade courses have finite, answerable ten-question lessons with stable IDs',()=>{
+ const summary=coverageSummary();assert.equal(summary.length,53);let total=0;
+ assert.deepEqual(Object.keys(subjectsForGrade(1)),['math','vietnamese','english','nature','ethics','music','art','pe','experience']);
+ assert.deepEqual(Object.keys(subjectsForGrade(5)),['math','vietnamese','english','science','history','informatics','technology','ethics','music','art','pe','experience']);
  for(const c of summary){
   const selected=course(c.grade,c.subject);assert.equal(new Set(selected.lessons.map(l=>l.id)).size,selected.lessons.length);
   for(const lesson of selected.lessons){

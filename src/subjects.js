@@ -7,7 +7,7 @@ export function answersMatch(task,raw){
  const canonical=value=>{
   let text=(task.caseSensitive||task.skill==='capitals'&&task.caseSensitive!==false)?String(value).normalize('NFC').trim().replace(/\s+/g,' '):normalizeAnswer(value);
   if(task.language==='en'){text=text.replace(/[’‘]/g,"'");if(['communication','reading'].includes(task.skill))text=text.replace(/[.!?]+$/,'').replace(/\bi'm\b/g,'i am').replace(/\bit's\b/g,'it is').replace(/\bcan't\b/g,'cannot').replace(/\bdon't\b/g,'do not').replace(/\bwon't\b/g,'will not');}
-  if(task.skill?.startsWith('decimal')||task.skill==='circle')text=text.replace(',', '.');
+  if(task.skill?.startsWith('decimal')||task.skill==='circle'||task.skill==='music-rhythm')text=text.replace(',', '.');
   if(task.skill?.startsWith('fraction'))text=text.replace(/\s*\/\s*/g,'/');
   if(task.skill?.startsWith('fraction')&&/^\d+\/\d+$/.test(text)){const [n,d]=text.split('/').map(Number);if(d){let a=n,b=d;while(b){const r=a%b;a=b;b=r;}text=task.requireReduced&&a!==1?'not-reduced:'+text:String(n/d);}}
   if(task.skill==='ordering')text=text.replace(/\s*,\s*/g,',');

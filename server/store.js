@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS practice_submissions (
  body TEXT NOT NULL, updated_at BIGINT NOT NULL,
  PRIMARY KEY(player_id,grade,subject,lesson_id)
 );
+ALTER TABLE practice_submissions ADD COLUMN IF NOT EXISTS artifact JSONB;
 CREATE TABLE IF NOT EXISTS auth_limits (key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at BIGINT NOT NULL);
 CREATE TABLE IF NOT EXISTS presence (
  id TEXT PRIMARY KEY, player_id TEXT, name TEXT NOT NULL, color TEXT NOT NULL,

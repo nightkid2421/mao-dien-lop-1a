@@ -3,6 +3,7 @@ import {mathCourses,buildPrimaryMath} from './math-primary.js';
 import {vietnameseCourses,buildVietnamese} from './vietnamese.js';
 import {englishCourses,buildEnglish} from './english.js';
 import {knowledgeCourses,buildKnowledge} from './knowledge.js';
+import {developmentalCourses,buildDevelopmental,DEVELOPMENT_VERSION} from './developmental.js';
 import {VERSION} from './common.js';
 export const STUDY_VERSION=VERSION;
 export const subjectCatalog={
@@ -13,21 +14,28 @@ export const subjectCatalog={
  science:{name:'Khoa học',icon:'⚗',description:'Chất, năng lượng, sinh vật và môi trường',title:'Cùng tìm hiểu khoa học',example:'Đặt câu hỏi rồi tìm bằng chứng.'},
  history:{name:'Lịch sử & Địa lí',icon:'◎',description:'Đất nước, lịch sử, địa lí và thế giới',title:'Tìm hiểu lịch sử và địa lí',example:'Đọc tư liệu và bản đồ phù hợp.'},
  informatics:{name:'Tin học',icon:'⌨',description:'Thiết bị, thông tin, sản phẩm số và lập trình',title:'Cùng học Tin học',example:'Làm đúng bước và dùng thiết bị an toàn.'},
+ ethics:{name:'Đạo đức',icon:'♡',description:'Ứng xử, trách nhiệm và tình huống cuộc sống',title:'Cùng sống tốt',example:'Suy nghĩ, lựa chọn và thực hành.'},
+ music:{name:'Âm nhạc',icon:'♫',description:'Hát, nghe, tiết tấu, đọc nhạc và nhạc cụ',title:'Vui cùng âm nhạc',example:'Nghe và luyện từng mẫu ngắn.'},
+ art:{name:'Mĩ thuật',icon:'◈',description:'Quan sát, sáng tạo, ứng dụng và chia sẻ',title:'Sáng tạo cùng màu sắc',example:'Quan sát và thể hiện ý tưởng.'},
+ pe:{name:'Giáo dục thể chất',icon:'↗',description:'Vận động, phối hợp, trò chơi và an toàn',title:'Vận động vui khỏe',example:'Thực hành vừa sức cùng người hướng dẫn.'},
+ experience:{name:'Hoạt động trải nghiệm',icon:'✿',description:'Khám phá bản thân, cộng đồng và thiên nhiên',title:'Trải nghiệm và trưởng thành',example:'Lập kế hoạch, thực hiện và nhìn lại.'},
  technology:{name:'Công nghệ',icon:'⚙',description:'Sản phẩm, cây trồng, thiết kế và lắp ghép',title:'Khám phá công nghệ',example:'Đọc yêu cầu, làm và kiểm tra.'}
 };
 const offered={1:['math','vietnamese','english','nature'],2:['math','vietnamese','english','nature'],3:['math','vietnamese','english','nature','informatics','technology'],4:['math','vietnamese','english','science','history','informatics','technology'],5:['math','vietnamese','english','science','history','informatics','technology']};
+for(const ids of Object.values(offered))ids.push('ethics','music','art','pe','experience');
 export const validGrade=value=>Number.isInteger(value)&&value>=1&&value<=5;
 export const subjectsForGrade=grade=>Object.fromEntries((offered[grade]||[]).map(id=>[id,{...subjectCatalog[id],description:subjectCatalog[id].description+(id==='english'&&grade<=2?' · Tự chọn':'')}]));
 export function course(grade,subject){
  if(!offered[grade]?.includes(subject))return null;
- const lessons=subject==='math'?(grade===1?mathLessons:mathCourses[grade]):subject==='vietnamese'?vietnameseCourses[grade]:subject==='english'?englishCourses[grade]:knowledgeCourses[`${grade}:${subject}`];
- return {grade,subject,title:`${subjectCatalog[subject].name} ${grade}`,version:grade===1&&subject==='math'?MATH_VERSION:VERSION,lessons};
+ const development=developmentalCourses[`${grade}:${subject}`];
+ const lessons=development|| (subject==='math'?(grade===1?mathLessons:mathCourses[grade]):subject==='vietnamese'?vietnameseCourses[grade]:subject==='english'?englishCourses[grade]:knowledgeCourses[`${grade}:${subject}`]);
+ return {grade,subject,title:`${subjectCatalog[subject].name} ${grade}`,version:development?DEVELOPMENT_VERSION:grade===1&&subject==='math'?MATH_VERSION:VERSION,lessons};
 }
 export function lessonInfo(grade,subject,level){const selected=course(grade,subject);if(!selected)return null;return selected.lessons[Math.max(0,Math.min(selected.lessons.length-1,Math.trunc(Number(level)||1)-1))];}
 export function buildCourseLesson(grade,subject,level){
  const selected=course(grade,subject),lesson=lessonInfo(grade,subject,level);if(!selected)throw new Error('Môn học không có trong khối lớp này.');
  if(grade===1&&subject==='math')return createMathProgress(level).tasks;
- return subject==='math'?buildPrimaryMath(lesson):subject==='vietnamese'?buildVietnamese(lesson):subject==='english'?buildEnglish(lesson):buildKnowledge(lesson);
+ return developmentalCourses[`${grade}:${subject}`]?buildDevelopmental(lesson):subject==='math'?buildPrimaryMath(lesson):subject==='vietnamese'?buildVietnamese(lesson):subject==='english'?buildEnglish(lesson):buildKnowledge(lesson);
 }
 export function createCourseProgress(grade,subject,level=1){
  if(grade===1&&subject==='math')return createMathProgress(level);

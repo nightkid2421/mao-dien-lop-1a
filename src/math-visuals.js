@@ -34,7 +34,17 @@ export function renderMathVisual(container,task){
  if(type==='place-equation'){
   baseTen(container,visual.a);const op=document.createElement('b');op.textContent=visual.operation;container.appendChild(op);baseTen(container,visual.b);return;
  }
- const svg=element('svg',{viewBox:'0 0 360 200',role:'img','aria-label':'Hình minh họa bài Toán'});container.appendChild(svg);
+ const svg=element('svg',{viewBox:'0 0 360 200',role:'img','aria-label':type==='music-staff'?'Khuông nhạc khóa Sol':type==='rhythm'?'Mẫu trường độ':type==='colour-swatch'?'Mảng màu để quan sát':'Hình minh họa bài Toán'});container.appendChild(svg);
+ if(type==='colour-swatch'){svg.append(element('rect',{x:85,y:30,width:190,height:140,rx:12,fill:visual.color,stroke:'#214d41'}));}
+ if(type==='rhythm'){
+  visual.beats.forEach((beat,i)=>{const x=180+(i-(visual.beats.length-1)/2)*80;svg.append(element('rect',{x:x-30,y:55,width:60,height:70,rx:8,fill:visual.rest?'#e8edde':'#438870'}));label(svg,visual.rest?'Nghỉ':String(beat).replace('.',',')+' phách',x,155,15);if(!visual.rest)svg.append(element('ellipse',{cx:x-4,cy:101,rx:10,ry:7,fill:beat>=2?'#fffdf2':'#214d41',stroke:'#214d41','stroke-width':2}));if(!visual.rest){svg.append(element('line',{x1:x+5,x2:x+5,y1:100,y2:71,stroke:'#214d41','stroke-width':2}));if(beat===.5)svg.append(element('path',{d:`M${x+5} 71 Q${x+26} 85 ${x+12} 94`,fill:'none',stroke:'#214d41','stroke-width':3}));if(beat===1.5||beat===3)svg.append(element('circle',{cx:x+19,cy:98,r:3,fill:'#214d41'}));}});
+ }
+ if(type==='music-staff'){
+  for(let line=0;line<5;line++)svg.append(element('line',{x1:35,x2:330,y1:60+line*20,y2:60+line*20,stroke:'#315c4c','stroke-width':1}));
+  label(svg,'Khóa Sol',50,27,14);label(svg,'𝄞',55,131,68);
+  const pitchNames={60:'Đô',62:'Rê',64:'Mi',65:'Fa',67:'Sol',69:'La',71:'Si'},positions={60:160,62:150,64:140,65:130,67:120,69:110,71:100};
+  visual.notes.forEach((pitch,i)=>{const x=155+i*75,y=positions[pitch];if(y===undefined)return;const color=i===visual.index?'#bd5c42':'#315c4c';if(pitch===60)svg.append(element('line',{x1:x-20,x2:x+20,y1:160,y2:160,stroke:color,'stroke-width':2}));svg.append(element('ellipse',{cx:x,cy:y,rx:12,ry:8,fill:color,transform:`rotate(-15 ${x} ${y})`}));svg.append(element('line',{x1:x+10,x2:x+10,y1:y,y2:y-42,stroke:color,'stroke-width':2}));if(visual.showLabels)label(svg,pitchNames[pitch],x,193,17);else if(i===visual.index)label(svg,'?',x,193,19);});
+ }
  if(type==='column'){
   label(svg,'Đặt tính theo hàng',180,25,16);
   const a=String(visual.a),b=String(visual.b);svg.append(element('text',{x:280,y:80,'text-anchor':'end','font-family':'monospace','font-size':27,fill:'#214d41'},a));svg.append(element('text',{x:280,y:125,'text-anchor':'end','font-family':'monospace','font-size':27,fill:'#214d41'},b));label(svg,visual.operation,70,120,26);svg.append(element('line',{x1:60,x2:290,y1:140,y2:140,stroke:'#214d41','stroke-width':2}));label(svg,'?',265,177,28);

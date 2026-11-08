@@ -42,7 +42,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   }
   await expect(page.locator('#location-text')).toHaveText('Lớp 1A · Chỗ ngồi 40 / 40', { timeout: 20000 });
   await expect(page.locator('#subject-dialog')).toBeVisible();
-  await expect(page.locator('[data-subject]')).toHaveCount(4);
+  await expect(page.locator('[data-subject]')).toHaveCount(9);
   await page.locator('[data-subject="math"]').click();
   await expect(page.locator('#leave-seat')).toBeVisible();
   await expect.poll(async () => page.evaluate(() => window.cameraState().position[1])).toBeLessThan(2.7);

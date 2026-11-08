@@ -39,7 +39,7 @@ Các bài do dự án tự biên soạn, đối chiếu các mạch CTGDPT 2018,
 
 Tiếng Anh 1–2 được ghi rõ là tự chọn. Tự nhiên và Xã hội cung cấp ở lớp 1–3; Khoa học và Lịch sử–Địa lí ở lớp 4–5; Tin học và Công nghệ từ lớp 3.
 
-Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm và nội dung địa phương của từng trường chưa thuộc đợt ưu tiên môn chính này. Vì vậy bản triển khai này **chưa đồng nghĩa hoàn thiện 100% mọi môn của trường tiểu học**. Nội dung học thuật cũng cần tiếp tục được giáo viên thẩm định trước khi dùng như một khóa học chính khóa độc lập.
+Đợt bổ sung tiếp theo đã thêm 25 lộ trình Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất và Hoạt động trải nghiệm lớp 1–5: xem [phạm vi và cách thực hành](developmental-curriculum.md). Tổng hiện có 53 lộ trình, 2.645 bài luyện và 26.450 lượt câu hỏi trong bảng bao phủ. Nội dung địa phương cần cấu hình theo trường; học liệu cần được giáo viên thẩm định trước khi dùng như khóa học chính khóa độc lập.
 
 ## Các mạch và cách luyện
 

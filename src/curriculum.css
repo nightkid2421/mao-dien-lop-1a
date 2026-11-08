@@ -14,3 +14,19 @@
 #practice-dialog button{border:1px solid #b9cabd;border-radius:10px;padding:10px 14px;background:#e5efdd;color:#214d41;font:inherit;margin:5px}
 .practice-note{background:#edf3e5;padding:10px;border-radius:10px}
 @media(max-width:600px){.lesson-summary{flex-wrap:wrap}.course-actions{margin-left:auto}#reading-material{max-height:210px;font-size:14px}#practice-dialog{padding:18px}}
+#listen-sample{border:1px solid #c8d8c4;background:#edf3e5;color:#315c4c;border-radius:9px;padding:9px 12px;margin:8px 5px 8px 0;cursor:pointer}
+#listen-sample[hidden],#drawing-pad[hidden]{display:none}
+#sample-status{font-size:12px;color:#315c4c}
+#drawing-canvas,.drawing-preview{display:block;width:100%;height:auto;aspect-ratio:5/3;background:white;border:1px solid #a8c0af;border-radius:8px;margin:10px 0}
+#drawing-canvas{touch-action:none;cursor:crosshair}
+#drawing-pad input,#drawing-pad select{vertical-align:middle}
+#drawing-pad p{font-size:12px}
+#drawing-status{font-size:12px}
+#subject-dialog{max-height:88vh;overflow:auto}
+#answer-dialog[data-developmental=true]{width:min(560px,94vw);max-height:92vh;overflow:auto;padding:24px}
+#answer-dialog[data-developmental=true] h2{font-size:26px;margin:16px 0}
+#answer-dialog[data-developmental=true] #reading-material{font-size:13px;line-height:1.6;max-height:110px;margin:10px 0}
+#answer-dialog[data-developmental=true] #math-counters svg{max-height:140px}
+#answer-dialog[data-developmental=true] #teacher-feedback{min-height:0;padding:10px;margin:12px 0}
+#answer-dialog[data-developmental=true] .answer-actions{margin:12px 0}
+#practice-instructions{white-space:pre-line}

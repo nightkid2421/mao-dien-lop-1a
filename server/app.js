@@ -1,4 +1,5 @@
 import express from 'express';
+import {validateDrawing} from '../src/practice-artifact.js';
 import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {answersMatch} from '../src/subjects.js';
@@ -98,9 +99,11 @@ export function createApp(store){
   const {grade,subject}=row.state,lesson=row.state.subjects[subject];
   if(req.body.grade!==grade||req.body.subject!==subject||req.body.lessonId!==lesson.lessonId)throw fail(409,'Bài thực hành đã thay đổi. Em mở lại nhé.');
   if(typeof req.body.text!=='string'||req.body.text.length>4000)throw fail(400,'Bài ghi chép tối đa 4000 kí tự.');
-  lesson.practiceResponse={text:req.body.text.trim(),status:'submitted',updatedAt:Date.now()};await tx.query('INSERT INTO practice_submissions(player_id,grade,subject,lesson_id,body,updated_at) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(player_id,grade,subject,lesson_id) DO UPDATE SET body=EXCLUDED.body,updated_at=EXCLUDED.updated_at',[row.id,grade,subject,lesson.lessonId,lesson.practiceResponse.text,lesson.practiceResponse.updatedAt]);return {saved:true};
+  let artifact=null;try{artifact=validateDrawing(req.body.artifact);}catch(error){throw fail(400,error.message);}
+  if(artifact&&subject!=='art')throw fail(400,'Chỉ lưu bản vẽ trong môn Mĩ thuật.');
+  lesson.practiceResponse={...(artifact?{artifact}:{}),text:req.body.text.trim(),status:'submitted',updatedAt:Date.now()};await tx.query('INSERT INTO practice_submissions(player_id,grade,subject,lesson_id,body,updated_at,artifact) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(player_id,grade,subject,lesson_id) DO UPDATE SET body=EXCLUDED.body,updated_at=EXCLUDED.updated_at,artifact=EXCLUDED.artifact',[row.id,grade,subject,lesson.lessonId,lesson.practiceResponse.text,lesson.practiceResponse.updatedAt,artifact?JSON.stringify(artifact):null]);return {saved:true};
  })));
- app.get('/api/practice',async(req,res)=>{const row=await session(req),{rows}=await store.query('SELECT grade,subject,lesson_id,body,updated_at FROM practice_submissions WHERE player_id=$1 AND grade=$2 AND subject=$3 ORDER BY updated_at DESC LIMIT 30',[row.id,row.state.grade,row.state.subject]);res.json({entries:rows});});
+ app.get('/api/practice',async(req,res)=>{const row=await session(req),{rows}=await store.query('SELECT grade,subject,lesson_id,body,updated_at,artifact FROM practice_submissions WHERE player_id=$1 AND grade=$2 AND subject=$3 ORDER BY updated_at DESC LIMIT 30',[row.id,row.state.grade,row.state.subject]);res.json({entries:rows});});
  app.get('/api/leaderboard',async(req,res)=>{const me=await session(req);const {rows}=await store.query(`SELECT id,name,color,(state->>'score')::integer AS score,state->>'subject' AS subject,COALESCE((state->>'grade')::integer,1) AS grade,
     (state->'subjects'->(state->>'subject')->>'level')::integer AS level FROM players ORDER BY (state->>'score')::integer DESC,name ASC,id ASC LIMIT 200`);
   const mine=await store.query(`SELECT COUNT(*)::integer+1 AS rank FROM players WHERE (state->>'score')::integer>$1`,[me.state.score]);
