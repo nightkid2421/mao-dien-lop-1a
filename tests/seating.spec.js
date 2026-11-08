@@ -21,7 +21,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
       window.lessonState=()=>({subject:currentSubject,level:lessonLevel,score,exercises:exercises.map(ex=>({...ex}))});
       window.rewardAudioState=()=>audioContext?.state;
       window.worldState=()=>({mode,seated,seatNumber,position:player.position.toArray(),target:target?.toArray(),color:profile.color});
-      window.cameraState=()=>({position:camera.position.toArray(),fov:camera.fov,playerVisible:player.visible,seat:seatNumber});
+      window.cameraState=()=>({position:camera.position.toArray(),fov:camera.fov,playerVisible:player.visible,seat:seatNumber,classroomTarget:classroomFrame.position});
       window.seatPoint=(n,part)=>{const s=seats[n-1];return window.projectPoint(s.x,part==='desk'?1.025:.56,part==='desk'?s.z-.75:s.z);};
     ` });
   });
@@ -51,6 +51,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   expect(camera.position[2]).toBeLessThan(3);
   expect(camera.fov).toBeCloseTo(38, 0);
   expect(camera.playerVisible).toBe(false);
+  await expect(page.locator('.intro h1')).toBeVisible();
   await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame)).toBe(false);await page.screenshot({path:'test-results/student-view.png'});
   const exercisePoint=await page.evaluate(()=>window.projectPoint((1785/2400-.5)*8.2,2.55+(.5-430/840)*2.87,-7.59));
   await page.mouse.click(exercisePoint.x,exercisePoint.y);
@@ -127,7 +128,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
 
   await page.locator('#leave-seat').click();
   await expect(page.locator('#leave-seat')).toBeHidden();
-  await expect.poll(async () => page.evaluate(() => window.cameraState().position[1])).toBeGreaterThan(23);
+  await expect.poll(async () => page.evaluate(() => Math.abs(window.cameraState().position[1]-window.cameraState().classroomTarget[1]))).toBeLessThan(.1);
   expect(await page.evaluate(() => window.cameraState().playerVisible)).toBe(true);
   await page.locator('#back').click();
   await expect(page.locator('#back')).toBeHidden();

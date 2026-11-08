@@ -21,6 +21,7 @@ import {SpeechBubbles} from './speech-bubbles.js';
 import {YardMusic} from './yard-music.js';
 import './school-heading.css';
 import {AdSensePanel} from './adsense.js';
+import {classroomView} from './classroom-view.js';
 import {gameViewport,screenPoint} from './game-viewport.js';
 
 const $=id=>document.getElementById(id);
@@ -34,7 +35,7 @@ scene.add(new THREE.HemisphereLight(0xfffae8,0x89aa84,2.5));
 const sun=new THREE.DirectionalLight(0xffefd2,3.6);sun.position.set(-16,30,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.bias=-.0008;scene.add(sun);
 const fillLight=new THREE.DirectionalLight(0xbadcf2,0.8);fillLight.position.set(16,15,-12);scene.add(fillLight);
 const yard=new THREE.Group(),room=new THREE.Group();scene.add(yard,room);room.visible=false;
-scene.add(createSkyDome());
+const skyDome=createSkyDome();scene.add(skyDome);
 const clouds=createCloudField(yard);
 const groundDecor=createGroundDecor(yard);
 const particles=createParticles(yard);
@@ -238,6 +239,7 @@ const ray=new THREE.Raycaster(),pointer=new THREE.Vector2(),ground=new THREE.Pla
 const leaveSeat=document.createElement('button');leaveSeat.id='leave-seat';leaveSeat.className='hidden';leaveSeat.textContent='↑ Đứng dậy · chọn chỗ khác';document.body.appendChild(leaveSeat);
 leaveSeat.onclick=()=>{seated=false;seatNumber=null;target=null;updateUI();};
 const cameraFocus=new THREE.Vector3(0,0,0);
+let classroomFrame=classroomView(viewport,ads.eligible);const cameraShift=new THREE.Vector2();
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,3500);}
 playgroundController=new PlaygroundController({
   playground,player,toast,
@@ -332,15 +334,24 @@ let last=performance.now();function animate(now){
   const studying=mode==='class'&&seated;
   const riding=mode==='yard'&&playgroundController.isRide;
   document.body.classList.toggle('school-overview',mode==='yard'&&!riding);
+  const classroomOverview=mode==='class'&&!studying;
+  document.body.classList.toggle('in-classroom',mode==='class');
+  document.body.classList.toggle('classroom-overview',classroomOverview);
   document.body.classList.toggle('playing-ride',riding);
   const onSwing=playgroundController.activitySlot?.startsWith('swing-');
   const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
   const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);
   const boardDistance=Math.max(4.25/(Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*.82),1.55/(Math.tan(THREE.MathUtils.degToRad(19))*.58));
-  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3(0,24,26);
-  const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3(0,2.2,0);
+  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3().fromArray(classroomFrame.position);
+  const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3().fromArray(classroomFrame.focus);
   const blend=1-Math.exp(-dt*3.4);
-  camera.position.lerp(desired,blend);cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();
+  cameraShift.lerp(classroomOverview?new THREE.Vector2(...classroomFrame.offset):new THREE.Vector2(),blend);
+  camera.setViewOffset(viewport.width,viewport.height,cameraShift.x,cameraShift.y,viewport.width,viewport.height);
+  scene.fog.near=classroomOverview?Math.max(45,classroomFrame.distance+15):45;scene.fog.far=classroomOverview?scene.fog.near+60:100;
+  camera.position.lerp(desired,blend);
+  // Keep the sky inside the far plane when the classroom view pulls back on phones.
+  if(mode==='class')skyDome.position.copy(camera.position);else skyDome.position.set(0,0,0);
+  cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();
 
   classroomTeacher.children[8].rotation.z=-.65+Math.sin(now*.002)*.35;
   classroomTeacher.children[8].rotation.x=Math.sin(now*.0016)*.25;
@@ -369,7 +380,7 @@ let last=performance.now();function animate(now){
   destination.scale.setScalar(1+Math.sin(now*.003)*.09);
   renderer.render(scene,camera);
 }camera.position.set(0,21,27);requestAnimationFrame(animate);
-function resizeWorld(){viewport=gameViewport();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();renderer.setSize(viewport.width,viewport.height);}
+function resizeWorld(){viewport=gameViewport();classroomFrame=classroomView(viewport,ads.eligible);camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();renderer.setSize(viewport.width,viewport.height);}
 ads.onLayoutChange=resizeWorld;window.addEventListener('resize',resizeWorld);
 window.addEventListener('scroll',()=>{viewport=gameViewport();},{passive:true});
 
