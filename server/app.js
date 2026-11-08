@@ -1,4 +1,5 @@
 import express from 'express';
+import {normalizeAvatar,validateAvatar} from '../src/avatar-config.js';
 import {validateDrawing} from '../src/practice-artifact.js';
 import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
@@ -14,7 +15,7 @@ const hash=value=>createHash('sha256').update(value).digest('hex');
 const seats=Array.from({length:40},(_,i)=>{const col=i%8;return {n:i+1,x:(col-3.5)*1.75+(col<4?-.35:.35),z:-3.6+Math.floor(i/8)*2+.75};});
 const initialState=()=>({score:0,grade:1,studyVersion:STUDY_VERSION,otherGrades:{},subject:'math',subjects:{math:createCourseProgress(1,'math')},world:restoreWorldState(null,seats)});
 const fail=(status,message)=>Object.assign(new Error(message),{status});
-const publicPlayer=row=>({id:row.id,username:row.username,name:row.name,color:row.color});
+const publicPlayer=row=>({id:row.id,username:row.username,name:row.name,color:row.color,avatar:normalizeAvatar(row.avatar)});
 const payload=row=>({player:publicPlayer(row),state:row.state,revision:row.revision});
 const cookieToken=req=>(req.headers.cookie||'').split(';').map(p=>p.trim()).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
 const cookieOptions={httpOnly:true,sameSite:'strict',secure:process.env.VERCEL==='1'||process.env.COOKIE_SECURE==='true',path:'/',maxAge:30*86400000};
@@ -52,7 +53,8 @@ export function createApp(store){
  app.post('/api/auth/register',async(req,res)=>{
   await rateLimit(req,'register',15);const {username,password}=credentials(req.body);const name=typeof req.body.name==='string'?req.body.name.trim():'';if(typeof name!=='string'||!name||name.length>20)throw fail(400,'Tên nhân vật từ 1–20 ký tự.');
   const salt=randomBytes(16).toString('hex'),passwordHash=(await scrypt(password,salt,64)).toString('hex');const color=/^#[a-f0-9]{6}$/i.test(req.body.color)?req.body.color:'#ed9b57';
-  let row;try{const result=await store.query('INSERT INTO players(id,username,name,password_hash,salt,color,state,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',[randomUUID(),username,name,passwordHash,salt,color,JSON.stringify(initialState()),Date.now()]);row=result.rows[0];}catch(error){if(error.code==='23505')throw fail(409,'Tên đăng nhập này đã có bạn sử dụng. Em chọn tên khác nhé.');throw error;}
+  let avatar;try{avatar=req.body.avatar===undefined?normalizeAvatar(null):validateAvatar(req.body.avatar);}catch(error){throw fail(400,error.message);}
+  let row;try{const result=await store.query('INSERT INTO players(id,username,name,password_hash,salt,color,state,created_at,avatar) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[randomUUID(),username,name,passwordHash,salt,color,JSON.stringify(initialState()),Date.now(),JSON.stringify(avatar)]);row=result.rows[0];}catch(error){if(error.code==='23505')throw fail(409,'Tên đăng nhập này đã có bạn sử dụng. Em chọn tên khác nhé.');throw error;}
   await signIn(row,res);
  });
  app.post('/api/auth/login',async(req,res)=>{await rateLimit(req,'login',40);const {username,password}=credentials(req.body);const {rows}=await store.query('SELECT * FROM players WHERE username=$1',[username]);const row=rows[0];const derived=await scrypt(password,row?.salt||'unknown-account-fixed-salt',64);const expected=row?Buffer.from(row.password_hash,'hex'):Buffer.alloc(64);if(!row||!timingSafeEqual(derived,expected))throw fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');await signIn(row,res);});
@@ -67,7 +69,7 @@ export function createApp(store){
   }
   if(!Number.isInteger(req.body.revision)||req.body.revision!==row.revision){const error=fail(409,'Trạng thái đã thay đổi trên máy khác. Đã tải bản mới nhất, em thử lại nhé.');error.latest=payload(row);throw error;}
   const result=await change(row,tx);
-  const updated=await tx.query('UPDATE players SET state=$1,color=$2,revision=revision+1 WHERE id=$3 RETURNING *',[JSON.stringify(row.state),row.color,row.id]);
+  const updated=await tx.query('UPDATE players SET state=$1,color=$2,avatar=$3,revision=revision+1 WHERE id=$4 RETURNING *',[JSON.stringify(row.state),row.color,JSON.stringify(normalizeAvatar(row.avatar)),row.id]);
   if(req.path==='/api/answer')await tx.query('INSERT INTO answer_requests(player_id,request_id,result) VALUES($1,$2,$3)',[row.id,requestId,JSON.stringify(result)]);
   return {...payload(updated.rows[0]),...(result?{result}:{})};
  });}
@@ -76,6 +78,7 @@ export function createApp(store){
   if(req.body.world)row.state.world=restoreWorldState(req.body.world,seats);
   if(/^#[a-f0-9]{6}$/i.test(req.body.color))row.color=req.body.color;
  })));
+ app.post('/api/avatar',async(req,res)=>res.json(await mutate(req,row=>{try{row.avatar=validateAvatar(req.body.avatar);}catch(error){throw fail(400,error.message);}if(req.body.color!==undefined){if(typeof req.body.color!=='string'||!/^#[a-f0-9]{6}$/i.test(req.body.color))throw fail(400,'Màu cặp không hợp lệ.');row.color=req.body.color;}})));
  app.post('/api/subject',async(req,res)=>res.json(await mutate(req,row=>{const subject=req.body.subject;if(!Object.hasOwn(subjectsForGrade(row.state.grade),subject))throw fail(400,'Môn học không hợp lệ.');row.state.subject=subject;row.state.subjects[subject]??=createCourseProgress(row.state.grade,subject);})));
  app.post('/api/answer',async(req,res)=>{
   if(typeof req.body.requestId!=='string'||!/^[a-zA-Z0-9-]{16,80}$/.test(req.body.requestId))throw fail(400,'Thiếu mã câu trả lời.');
@@ -115,7 +118,7 @@ export function createApp(store){
   if(!clientId)throw fail(400,'clientId không hợp lệ.');
   const chatTokenHash=presenceTokenHash(req.body?.chatToken);
   const token=cookieToken(req);let user=null;
-  if(token){const {rows}=await store.query('SELECT p.id,p.name,p.color FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
+  if(token){const {rows}=await store.query('SELECT p.id,p.name,p.color,p.avatar FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);user=rows[0]||null;}
   const mode=req.body?.mode==='class'?'class':'yard';
   const activity=getPlaygroundSlot(req.body?.activitySlot);
   const activitySlot=mode==='yard' ? activity?.id??null : null;
@@ -128,21 +131,22 @@ export function createApp(store){
   const playerId=user?.id||null;
   const name=user?.name||(typeof req.body?.name==='string'&&req.body.name.trim()?req.body.name.trim().slice(0,24):'Bạn nhỏ');
   const color=user?.color||(/^#[a-f0-9]{6}$/i.test(req.body?.color)?req.body.color:'#ed9b57');
+  const avatar=normalizeAvatar(user?.avatar??req.body?.avatar);
   const now=Date.now(),cutoff=now-6000;
   await store.query('DELETE FROM presence WHERE updated_at < $1',[cutoff]);
   const previous=isRideSlot(activitySlot)?(await store.query('SELECT activity_slot,activity_motion FROM presence WHERE id=$1',[clientId])).rows[0]:null;
   let activityMotion=null;
   const upsert=async slot=>{
    activityMotion=nextRideMotion(previous?.activity_motion,previous?.activity_slot,slot,{playing:req.body.activityPlaying,level:req.body.activityLevel},now);
-   const result=await store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,chat_token_hash,activity_motion)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+   const result=await store.query(`INSERT INTO presence(id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,chat_token_hash,activity_motion,avatar)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
     ON CONFLICT(id) DO UPDATE SET
       player_id=EXCLUDED.player_id,name=EXCLUDED.name,color=EXCLUDED.color,mode=EXCLUDED.mode,
       x=EXCLUDED.x,y=EXCLUDED.y,z=EXCLUDED.z,rot=EXCLUDED.rot,seated=EXCLUDED.seated,
       seat_number=EXCLUDED.seat_number,updated_at=EXCLUDED.updated_at,activity_slot=EXCLUDED.activity_slot,
-      chat_token_hash=EXCLUDED.chat_token_hash,activity_motion=EXCLUDED.activity_motion
+      chat_token_hash=EXCLUDED.chat_token_hash,activity_motion=EXCLUDED.activity_motion,avatar=EXCLUDED.avatar
     WHERE presence.chat_token_hash IS NULL OR presence.chat_token_hash=EXCLUDED.chat_token_hash RETURNING id`,
-    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot,chatTokenHash,activityMotion?JSON.stringify(activityMotion):null]);
+    [clientId,playerId,name,color,mode,x,y,z,rot,slot?false:seated,slot?null:seatNumber,now,slot,chatTokenHash,activityMotion?JSON.stringify(activityMotion):null,JSON.stringify(avatar)]);
    if(!result.rows.length)throw fail(403,'Phiên nhiều người chơi không hợp lệ. Em tải lại trang nhé.');
   };
   let acceptedSlot=activitySlot,activityError=null;
@@ -151,9 +155,9 @@ export function createApp(store){
     if(error.code!=='23505'||error.constraint!=='idx_presence_activity_slot')throw error;
     acceptedSlot=null;activityError='occupied';await upsert(null);
   }
-  const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,activity_motion FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
+  const {rows}=await store.query(`SELECT id,player_id,name,color,mode,x,y,z,rot,seated,seat_number,updated_at,activity_slot,activity_motion,avatar FROM presence WHERE id!=$1 AND updated_at>=$2 ORDER BY updated_at DESC LIMIT 60`,[clientId,cutoff]);
   const chat=chatTokenHash?await readRoomChat(store,mode,Date.now(),req.body.chatKnownIds):undefined;
-  res.json({serverReceivedAt,serverTime:Date.now(),self:{activitySlot:acceptedSlot,activityMotion},activityError,chat,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null,activityMotion:r.activity_motion??null}))});
+  res.json({serverReceivedAt,serverTime:Date.now(),self:{activitySlot:acceptedSlot,activityMotion},activityError,chat,others:rows.map(r=>({id:r.id,playerId:r.player_id,name:r.name,color:r.color,avatar:normalizeAvatar(r.avatar),mode:r.mode,x:Number(r.x),y:Number(r.y),z:Number(r.z),rot:Number(r.rot),seated:Boolean(r.seated),seatNumber:r.seat_number?Number(r.seat_number):null,activitySlot:r.activity_slot??null,activityMotion:r.activity_motion??null}))});
  });
  app.post('/api/presence/leave',async(req,res)=>{
   const clientId=typeof req.body?.clientId==='string'?req.body.clientId:null;

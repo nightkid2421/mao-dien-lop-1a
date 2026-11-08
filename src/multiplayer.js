@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {normalizeAvatar,avatarKey} from './avatar-config.js';
 
 export function estimateServerClockOffset(data,sentAt,receivedAt) {
   return Number.isFinite(data.serverReceivedAt)
@@ -7,7 +8,7 @@ export function estimateServerClockOffset(data,sentAt,receivedAt) {
 }
 
 export class MultiplayerManager {
-  constructor({ yard, room, seats, createPerson, tagsContainer, playground }) {
+  constructor({ yard, room, seats, createPerson, tagsContainer, playground, updatePerson }) {
     this.playground = playground;
     this.serverTimeOffset = 0;
     this.clockSamples = [];
@@ -18,6 +19,7 @@ export class MultiplayerManager {
     this.room = room;
     this.seats = seats;
     this.createPerson = createPerson;
+    this.updatePerson = updatePerson;
     this.tagsContainer = tagsContainer;
     this.remotePlayers = new Map();
     this.clientId = this.initClientId();
@@ -125,7 +127,7 @@ export class MultiplayerManager {
       activityPlaying: state.activityPlaying ?? true,
       activityLevel: state.activityLevel ?? 2,
       name: state.name || 'Khách nhỏ',
-      color: state.color || '#ed9b57'
+      color: state.color || '#ed9b57',avatar:normalizeAvatar(state.avatar)
     };
 
     const res = await fetch('/api/presence', {
@@ -171,7 +173,7 @@ export class MultiplayerManager {
       let remote = this.remotePlayers.get(other.id);
       if (!remote) {
         const parent = other.mode === 'class' ? this.room : this.yard;
-        const mesh = this.createPerson(parent, other.x, other.z, other.color);
+        const mesh = this.createPerson(parent, other.x, other.z, other.color,normalizeAvatar(other.avatar));
         mesh.rotation.y = other.rot || 0;
 
         const tag = document.createElement('div');
@@ -192,7 +194,7 @@ export class MultiplayerManager {
           nameSpan,
           mode: other.mode,
           name: other.name,
-          color: other.color,
+          color: other.color,avatar:normalizeAvatar(other.avatar),
           targetPos: new THREE.Vector3(other.x, other.y, other.z),
           targetRot: other.rot || 0,
           walkTime: 0,
@@ -220,11 +222,14 @@ export class MultiplayerManager {
           remote.mode = other.mode;
         }
 
-        if (remote.color !== other.color) {
+        if (remote.color !== other.color||avatarKey(remote.avatar)!==avatarKey(other.avatar)) {
+          remote.avatar=normalizeAvatar(other.avatar);
           remote.color = other.color;
+          if(this.updatePerson)this.updatePerson(remote.mesh,remote.avatar,other.color);else{
           if (remote.mesh.children[0]?.material) remote.mesh.children[0].material.color.set(other.color);
           if (remote.mesh.children[7]?.material) remote.mesh.children[7].material.color.set(other.color);
           if (remote.mesh.children[8]?.material) remote.mesh.children[8].material.color.set(other.color);
+          }
           if (remote.dot) remote.dot.style.background = other.color;
         }
 

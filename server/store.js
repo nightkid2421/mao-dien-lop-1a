@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS players (
  state JSONB NOT NULL, revision INTEGER NOT NULL DEFAULT 0,
  created_at BIGINT NOT NULL
 );
+ALTER TABLE players ADD COLUMN IF NOT EXISTS avatar JSONB NOT NULL DEFAULT '{}';
 CREATE TABLE IF NOT EXISTS sessions (
  token_hash TEXT PRIMARY KEY, player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
  expires_at BIGINT NOT NULL
@@ -32,6 +33,7 @@ CREATE TABLE IF NOT EXISTS presence (
  seat_number INTEGER, updated_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_presence_updated_at ON presence(updated_at);
+ALTER TABLE presence ADD COLUMN IF NOT EXISTS avatar JSONB;
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_slot TEXT;
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS activity_motion JSONB;
 ALTER TABLE presence ADD COLUMN IF NOT EXISTS chat_token_hash TEXT;
