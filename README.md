@@ -6,10 +6,10 @@ Trò chơi web 3D: đi qua cổng trường, vào lớp, chọn một trong 40 c
 
 Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn). Đăng ký website `class.id.vn` trong AdSense; mã publisher và slot dùng chung, không phụ thuộc tên miền.
 
-Ô bên phải sử dụng đơn vị hiển thị cố định 250 × 250, publisher `ca-pub-3118526872076971`, slot `7904495340`. Mã nằm trong `src/adsense.js`; thẻ xác minh có trong `index.html`, tệp ủy quyền có tại `/ads.txt`, và thông tin quyền riêng tư tại `/privacy.html`.
+Ô bên phải sử dụng đơn vị hiển thị cố định 250 × 250, publisher `ca-pub-3118526872076971`, slot `7904495340`. Ô cuối trang sử dụng banner 728 × 90, slot `9245322165`, nằm dưới vùng chơi và chỉ tải khi cuộn tới. Mã nằm trong `src/adsense.js`; thẻ xác minh có trong `index.html`, tệp ủy quyền có tại `/ads.txt`, và thông tin quyền riêng tư tại `/privacy.html`.
 
-- Chỉ hiện trên màn hình từ 1180 × 700 trở lên; ô quảng cáo nằm tại vị trí thẻ “Hành trình của em” cũ (rộng 283 px, cách phải 36 px, cách trên 145 px), không thu hẹp canvas hoặc thay đổi camera. Điện thoại không tải quảng cáo.
-- Chế độ phát triển không gọi Google; kiểm thử sử dụng script giả lập. Production chỉ nạp một script và yêu cầu ô quảng cáo một lần, không làm mới theo nhịp multiplayer hay khi đổi cảnh.
+- Chỉ hiện trên desktop có chuột (hover/pointer fine), màn hình từ 1180 × 700 trở lên; ô quảng cáo nằm tại vị trí thẻ “Hành trình của em” cũ (rộng 283 px, cách phải 36 px, cách trên 145 px), không thu hẹp canvas hoặc thay đổi camera. Điện thoại và máy tính bảng dùng cảm ứng không tải quảng cáo.
+- Chế độ phát triển không gọi Google; kiểm thử sử dụng script giả lập. Production chỉ nạp một script dùng chung và yêu cầu mỗi ô quảng cáo một lần, không làm mới theo nhịp multiplayer hay khi đổi cảnh.
 - Mỗi yêu cầu được gắn `data-tag-for-age-treatment="1"` theo tài liệu Google dành cho nội dung trẻ em. Không đưa dữ liệu tài khoản, học tập hoặc chat vào tham số quảng cáo.
 - Cần website được Google duyệt và tài khoản được phép phục vụ quảng cáo. Lúc tích hợp, tài khoản đang yêu cầu hoàn tất xác minh địa chỉ; việc thêm mã không tự gỡ được hạn chế này và không bảo đảm có doanh thu.
 - Không bật quảng cáo tự động hoặc đặt lời kêu gọi học sinh bấm quảng cáo.

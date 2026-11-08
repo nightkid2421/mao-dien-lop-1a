@@ -32,13 +32,13 @@ async function prepare(page,{fail=false}={}){
   return{errors,scriptCount:()=>scripts};
 }
 
-test('ad replaces the journey card, keeps the full-screen game viewport and uses one child-restricted request',async({page})=>{
+test('ad replaces the journey card, keeps the full-screen game viewport and uses desktop-only child-restricted units',async({page})=>{
   await page.setViewportSize({width:1280,height:900});
   const state=await prepare(page);
   await expect(page.locator('.quest,#progress,#step1')).toHaveCount(0);
   await expect(page.locator('#school-ad')).toBeVisible();
   await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
-  const ad=page.locator('ins.adsbygoogle');
+  const ad=page.locator('#school-ad ins.adsbygoogle');
   await expect(ad).toHaveAttribute('data-ad-client','ca-pub-3118526872076971');
   await expect(ad).toHaveAttribute('data-ad-slot','7904495340');
   await expect(ad).toHaveAttribute('data-tag-for-age-treatment','1');
@@ -54,10 +54,23 @@ test('ad replaces the journey card, keeps the full-screen game viewport and uses
   await expect(page.locator('#interact')).toBeVisible({timeout:20000});await page.locator('#interact').click();
   await expect(page.locator('#location-text')).toContainText('Lớp 1A');
   await page.locator('#back').click();await expect(page.locator('#back')).toBeHidden();
+  const bottom=page.locator('#school-ad-bottom');
+  const bottomBox=await bottom.boundingBox();expect(bottomBox.y).toBeGreaterThanOrEqual(900);
+  await expect(page.locator('#ad-content-bottom ins')).toHaveCount(0);
+  await bottom.scrollIntoViewIfNeeded();
+  await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
+  const banner=page.locator('#ad-content-bottom ins');
+  await expect(banner).toHaveAttribute('data-ad-slot','9245322165');
+  await expect(banner).toHaveAttribute('data-tag-for-age-treatment','1');
+  expect((await banner.boundingBox()).width).toBe(728);expect((await banner.boundingBox()).height).toBe(90);
+  await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(500);
+  await page.screenshot({path:'test-results/adsense-bottom.png'});
   await page.setViewportSize({width:390,height:844});await expect(page.locator('#school-ad')).toBeHidden();
+  await expect(bottom).toBeHidden();
+  await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight)).toBe(true);
   await expect.poll(async()=>(await page.locator('#world canvas').boundingBox()).width).toBe(390);
   await page.setViewportSize({width:1280,height:900});await expect(page.locator('#school-ad')).toBeVisible();
-  expect(state.scriptCount()).toBe(1);expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(1);
+  expect(state.scriptCount()).toBe(1);expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(2);
   await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(500);await page.screenshot({path:'test-results/adsense-layout.png'});
   expect(state.errors).toEqual([]);
 });
@@ -66,6 +79,7 @@ test('mobile makes no Google ad request; ads.txt and verification metadata are p
   await page.setViewportSize({width:390,height:844});
   const state=await prepare(page);
   await expect(page.locator('#school-ad')).toBeHidden();
+  await expect(page.locator('#school-ad-bottom')).toBeHidden();
   expect(state.scriptCount()).toBe(0);
   await expect(page.locator('meta[name="google-adsense-account"]')).toHaveAttribute('content','ca-pub-3118526872076971');
   expect((await(await fetch(base+'/ads.txt')).text()).trim()).toBe('google.com, pub-3118526872076971, DIRECT, f08c47fec0942fa0');
@@ -77,7 +91,18 @@ test('ad blocker leaves the game usable without retrying or surfacing script err
   await page.setViewportSize({width:1280,height:900});
   const state=await prepare(page,{fail:true});
   await expect(page.locator('#school-ad')).toHaveAttribute('data-state','unavailable');
-  await expect(page.locator('.ad-placeholder')).toBeVisible();
+  await expect(page.locator('#school-ad .ad-placeholder')).toBeVisible();
   await expect(page.locator('#choose-playground')).toBeVisible();
   expect(state.scriptCount()).toBe(1);expect(state.errors).toEqual([]);
+});
+
+
+test('a large touch device makes no Google ad request',async({browser})=>{
+  const context=await browser.newContext({viewport:{width:1280,height:900},hasTouch:true,isMobile:true});
+  try{
+    const page=await context.newPage();const state=await prepare(page);
+    await expect(page.locator('#school-ad')).toBeHidden();
+    await expect(page.locator('#school-ad-bottom')).toBeHidden();
+    expect(state.scriptCount()).toBe(0);expect(state.errors).toEqual([]);
+  }finally{await context.close();}
 });

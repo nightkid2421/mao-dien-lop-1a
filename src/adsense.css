@@ -7,3 +7,10 @@
 .ad-privacy:hover{text-decoration:underline}
 @media(max-width:600px){.ad-privacy{left:18px}}
 @media(max-width:1179px),(max-height:699px){.ad-panel{display:none!important}}
+
+/* The second unit follows the full-height game; it never overlays the controls. */
+.ads-layout{overflow-y:auto}
+.ads-layout main{min-height:100dvh}
+.ad-bottom{position:relative;inset:auto;width:760px;margin:24px 0 28px 36px}
+#ad-content-bottom{width:728px;min-height:90px;line-height:0}
+.ad-bottom .ad-placeholder{width:728px;height:90px}
