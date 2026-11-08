@@ -22,7 +22,8 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
       window.rewardAudioState=()=>audioContext?.state;
       window.worldState=()=>({mode,seated,seatNumber,position:player.position.toArray(),target:target?.toArray(),color:profile.color});
       window.cameraState=()=>({position:camera.position.toArray(),fov:camera.fov,playerVisible:player.visible,seat:seatNumber,classroomTarget:classroomFrame.position});
-      window.seatPoint=(n,part)=>{const s=seats[n-1];return window.projectPoint(s.x,part==='desk'?1.025:.56,part==='desk'?s.z-.75:s.z);};
+      // The lower, wider view exposes the chair back; its seat pan sits behind the next desk.
+      window.seatPoint=(n,part)=>{const s=seats[n-1];return window.projectPoint(s.x,part==='desk'?1.025:1.1,part==='desk'?s.z-.75:s.z+.37);};
     ` });
   });
   await page.goto('http://localhost:5175');
@@ -60,12 +61,13 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await page.locator('#submit-answer').click();
   await expect(page.locator('#score-badge')).toHaveText('★ -1 điểm · Bài 1');
   await expect(page.locator('#teacher-feedback')).toContainText('đếm thêm 1 bước');
+  // Capture the brief animation as it appears, even on a busy rendering worker.
+  await page.evaluate(()=>{window.lastReward=null;const observer=new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes){const banner=node.querySelector?.('.reward-banner');if(banner){window.lastReward={text:banner.textContent,confetti:node.querySelectorAll('.confetti').length};observer.disconnect();}}});observer.observe(document.getElementById('answer-dialog'),{childList:true});});
   await page.locator('#exercise-answer').fill(await page.evaluate(()=>window.lessonState().exercises[0].answer));
   await page.locator('#submit-answer').click();
   await expect(page.locator('#score-badge')).toHaveText('★ 0 điểm · Bài 1');
   await expect(page.locator('#teacher-feedback')).toContainText('Cô khen em');
-  await expect(page.locator('.reward-banner')).toHaveText('★ Hoan hô! +1 điểm ★');
-  await expect(page.locator('.confetti')).toHaveCount(65);
+  await expect.poll(()=>page.evaluate(()=>window.lastReward)).toEqual({text:'★ Hoan hô! +1 điểm ★',confetti:65});
   await expect.poll(()=>page.evaluate(()=>window.rewardAudioState())).toBe('running');
   await page.locator('#reward-sound').click();
   await expect(page.locator('#reward-sound')).toHaveAttribute('aria-pressed','false');
