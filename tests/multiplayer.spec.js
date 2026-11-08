@@ -34,7 +34,7 @@ test('multiplayer real-time presence synchronizes multiple students in yard and 
       page.on('pageerror', e => errors.push(e.message));
       await page.route('**/src/main.js*', async route => {
         const response = await route.fetch();
-        let code = (await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
+        let code = (await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,').replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
           .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
         code += `
           window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};

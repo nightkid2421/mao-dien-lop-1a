@@ -22,7 +22,8 @@ function youtubeAPI() {
 }
 
 export class YardMusic {
-  constructor({onFocus=()=>{},onEnable=()=>{}}={}) {
+  constructor({onFocus=()=>{},onEnable=()=>{},autoPlay=true}={}) {
+    this.autoPlay=autoPlay;this.session=null;this.autoPending=false;
     this.onEnable=onEnable;this.enabled=true;this.active=false;this.opened=true;this.visible=false;
     this.intent=false;this.playing=false;this.loading=false;this.ready=false;this.failed=false;this.blocked=false;this.generation=0;
     this.songIndex=0;this.position=0;
@@ -45,10 +46,10 @@ export class YardMusic {
     yardSongs.forEach((song,index)=>{const option=document.createElement('option');option.value=index;option.textContent=`${song.title} · ${song.artist}`;this.select.append(option);});
     this.renderSong();
     this.launcher.onclick=()=>{this.opened=true;this.render();this.sync();};
-    find('music-close').onclick=()=>{this.opened=false;this.intent=false;this.teardown();this.render();this.launcher.focus();};
+    find('music-close').onclick=()=>{this.autoPending=false;this.opened=false;this.intent=false;this.teardown();this.render();this.launcher.focus();};
     this.playButton.onclick=()=>{
       if(this.playing){this.pause();}
-      else{if(this.failed)this.teardown();this.blocked=false;this.intent=true;this.failed=false;this.onEnable();this.render();this.sync();}
+      else{this.autoPending=false;if(this.failed)this.teardown();this.blocked=false;this.intent=true;this.failed=false;this.onEnable();this.render();this.sync();}
     };
     find('music-next').onclick=()=>this.choose((this.songIndex+1)%yardSongs.length);
     this.select.onchange=()=>this.choose(Number(this.select.value));
@@ -62,9 +63,19 @@ export class YardMusic {
     window.addEventListener('pageshow',()=>this.sync());
   }
 
-  update({enabled,active}) {
-    if(this.enabled===enabled&&this.active===active)return;
-    this.enabled=enabled;this.active=active;this.render();this.sync();
+  update({enabled,active,session=null}) {
+    const changedSession=session!==this.session;
+    if(changedSession){
+      this.teardown();this.session=session;this.autoPending=this.autoPlay&&!!session;
+      this.intent=false;this.failed=false;this.songIndex=0;this.position=0;
+      this.opened=true;this.renderSong();
+    }
+    if(!changedSession&&this.enabled===enabled&&this.active===active)return;
+    this.enabled=enabled;this.active=active;
+    if(this.autoPending&&enabled&&active){
+      this.autoPending=false;this.intent=true;this.opened=true;
+    }
+    this.render();this.sync();
   }
 
   allowed() {return this.enabled&&this.active&&this.opened&&this.intent&&this.visible&&!document.hidden;}
@@ -85,6 +96,7 @@ export class YardMusic {
   }
 
   choose(index) {
+    this.autoPending=false;
     const reuse=this.ready&&this.allowed();
     if(!reuse)this.teardown();
     this.songIndex=index;this.position=0;this.intent=true;this.failed=false;this.blocked=false;this.renderSong();this.onEnable();this.render();
@@ -95,7 +107,7 @@ export class YardMusic {
   }
 
   pause() {
-    this.intent=false;this.teardown();this.render();this.status.textContent='Đã tạm dừng.';
+    this.autoPending=false;this.intent=false;this.teardown();this.render();this.status.textContent='Đã tạm dừng.';
   }
 
   sync() {

@@ -5,7 +5,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   // Observe world coordinates without exposing test helpers in the shipped app.
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
-    await route.fulfill({ response, body: (await response.text()) + `
+    await route.fulfill({ response, body: (await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,') + `
       window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
       window.lessonState=()=>({subject:currentSubject,level:lessonLevel,score,exercises:exercises.map(ex=>({...ex}))});
       window.rewardAudioState=()=>audioContext?.state;

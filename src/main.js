@@ -185,7 +185,7 @@ $('login-form').onsubmit=e=>{e.preventDefault();const name=$('player-name').valu
 let audioContext=null,soundOn=true;
 try{soundOn=localStorage.getItem('mao-dien-sound')!=='off';}catch{}
 const yardMusic=new YardMusic({onFocus:()=>Object.keys(keys).forEach(key=>keys[key]=false),onEnable:()=>{if(!soundOn)toggleSound();}});
-function updateYardMusic(){yardMusic.update({enabled:soundOn,active:!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&!document.querySelector('dialog[open]')});}
+function updateYardMusic(){yardMusic.update({session:profile?(profile.id?'account:'+profile.id:'local:'+profile.name):null,enabled:soundOn,active:!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&!document.querySelector('dialog[open]')});}
 const rewardSoundButton=document.createElement('button');rewardSoundButton.type='button';rewardSoundButton.id='reward-sound';answerDialog.appendChild(rewardSoundButton);
 function updateSoundButtons(){for(const button of [$('sound'),rewardSoundButton]){button.textContent=soundOn?'♪':'♫';button.setAttribute('aria-label',soundOn?'Tắt âm thanh':'Bật âm thanh');button.setAttribute('aria-pressed',String(soundOn));button.title=soundOn?'Tắt âm thanh':'Bật âm thanh';}rewardSoundButton.textContent=soundOn?'♪ Âm thanh: bật':'♫ Âm thanh: tắt';}
 function toggleSound(){soundOn=!soundOn;updateYardMusic();try{localStorage.setItem('mao-dien-sound',soundOn?'on':'off');}catch{}if(!soundOn){audioContext?.suspend();window.speechSynthesis?.cancel();}updateSoundButtons();}

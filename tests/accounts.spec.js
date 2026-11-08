@@ -17,7 +17,7 @@ test('separate devices resume an account and see a shared leaderboard',async({br
  test.setTimeout(180000);
  const one=await browser.newContext(),two=await browser.newContext();const page=await one.newPage();const remote=await two.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));remote.on('pageerror',e=>errors.push(e.message));
- await page.route('**/src/main.js*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text())+`
+ await page.route('**/src/main.js*',async route=>{const response=await route.fetch();await route.fulfill({response,body:(await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,')+`
  window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
  window.lessonView=()=>({score,subject:currentSubject,level:lessonLevel,tasks:exercises.map(ex=>({...ex}))});
  `});});

@@ -22,7 +22,7 @@ async function prepare(page,{fail=false}={}){
   });
   await page.route('**/src/main.js*',async route=>{
     const response=await route.fetch();
-    let code=(await response.text()).replace('new AdSensePanel()','new AdSensePanel({serveAds:true})')
+    let code=(await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,').replace('new AdSensePanel()','new AdSensePanel({serveAds:true})')
       .replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
       .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
     code+='\nwindow.projectPoint=(x,y,z)=>screenPoint(new THREE.Vector3(x,y,z).project(camera),gameViewport());';

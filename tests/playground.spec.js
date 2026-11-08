@@ -30,7 +30,7 @@ test('students share playground poses, see occupied seats, stand up and switch a
         const response = await route.fetch();
         // Keep animation, input, matrices and actual network running at full speed.
         // Draw only for screenshots: software WebGL otherwise starves two headless clients.
-        let code = (await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
+        let code = (await response.text()).replace('new YardMusic({','new YardMusic({autoPlay:false,').replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false')
           .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
         code += `
           window.playgroundState=()=>({slot:playgroundController.activitySlot,pending:playgroundController.pendingSlot,confirmed:playgroundController.confirmed,position:player.position.toArray(),remote:[...multiplayer.remotePlayers.values()].map(r=>({name:r.name,slot:r.activitySlot,position:r.mesh.position.toArray()}))});
