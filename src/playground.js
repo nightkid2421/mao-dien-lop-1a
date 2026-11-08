@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {detailedBox,schoolMaterial,batchStaticMeshes} from './graphics-assets.js';
 import {benchLayout, getPlaygroundSlot, rideCenters} from './playground-state.js';
 import {rideAngles} from './ride-motion.js';
 
@@ -10,10 +11,10 @@ export function buildPlayground(parent, makeLabel) {
   const materials = new Map();
   const slots = new Map();
   const hitTargets = [];
-  const cube = new THREE.BoxGeometry(1, 1, 1);
+  const cube = detailedBox(1,1,1);
   const tube = new THREE.CylinderGeometry(1, 1, 1, 10);
   function mesh(geometry, color, x, y, z, sx, sy, sz) {
-    if (!materials.has(color)) materials.set(color, new THREE.MeshStandardMaterial({color, roughness: .8}));
+    if (!materials.has(color)) materials.set(color, schoolMaterial(color,{roughness:.84,surface:['#e3e7dc','#a4afa5','#c5ccc1'].includes(color)?'plaster':undefined}));
     const part = new THREE.Mesh(geometry, materials.get(color));
     part.position.set(x, y, z);
     part.scale.set(sx, sy, sz);
@@ -139,6 +140,7 @@ export function buildPlayground(parent, makeLabel) {
     }
   }
 
+  group.userData.drawCallsSaved=benches.reduce((sum,bench)=>sum+batchStaticMeshes(bench,{keepRaycasts:true}),0);
   group.userData.autoAnimate = true;
   group.userData.update = (seconds, riders = []) => {
     if (!group.userData.autoAnimate) return;

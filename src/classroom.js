@@ -1,13 +1,9 @@
 import * as THREE from 'three';
+import {detailedBox,sharedCylinder,schoolMaterial,addContactShadows,batchStaticMeshes} from './graphics-assets.js';
 
 function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.75,
-    metalness: 0.05,
-    ...matProps
-  });
+  const geo = detailedBox(w,h,d);
+  const mat = schoolMaterial(color,matProps);
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -17,7 +13,7 @@ function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
 }
 
 function createCyl(parent, r, h, color, x, y, z, r2 = r, seg = 16) {
-  const geo = new THREE.CylinderGeometry(r2, r, h, seg);
+  const geo = sharedCylinder(r,h,r2,seg);
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
@@ -60,13 +56,8 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
   const classroomGroup = new THREE.Group();
   room.add(classroomGroup);
 
-  // 1. Room Floor - Warm polished wooden boards with parquet styling
-  createBox(classroomGroup, 18.4, 0.28, 16.4, '#d8c29d', 0, -0.16, 0, { roughness: 0.6 });
-  // Parquet line accents on the floor
-  for (let z = -6; z <= 6; z += 1.5) {
-    const line = createBox(classroomGroup, 18.2, 0.015, 0.04, '#ba9e74', 0, -0.01, z);
-    line.receiveShadow = true;
-  }
+  // 1. Neutral ceramic floor with fine grout and stone grain.
+  createBox(classroomGroup,18.4,.28,16.4,'#dedbd1',0,-.16,0,{surface:'class-floor',roughness:.78});
 
   // 2. Front Wall, Side Walls & Back Wall
   // Front wall (warm cream tone)
@@ -203,7 +194,7 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
       roughness: 0.1,
       metalness: 0.2,
       transparent: true,
-      opacity: 0.7
+      opacity:.45,roughness:.16,metalness:.05
     });
     // Window mullions (Khung chia ô cửa sổ)
     createBox(classroomGroup, 0.12, 0.08, 2.6, '#82a997', -8.76, 2.2, z);
@@ -320,7 +311,7 @@ export function buildStudentSeats(room, seats, seatTargets, boxHelper, labelHelp
       // Interactive Click Target Ground Plate
       const hit = boxHelper(room, 1.35, 0.015, 1.55, '#b5c597', x, 0.015, z + 0.45);
       hit.material.transparent = true;
-      hit.material.opacity = 0.38;
+      hit.material.opacity = 0.08;
       hit.userData.seat = n;
 
       seats.push({ n, x, z: z + 0.75, hit, chair: chairSeat });
@@ -340,4 +331,6 @@ export function buildStudentSeats(room, seats, seatTargets, boxHelper, labelHelp
       }
     }
   }
+  addContactShadows(room,seats.map(s=>[s.x,s.z-.25,1.9,2.2,.006]),.24);
+  room.userData.drawCallsSaved=batchStaticMeshes(room,{keepRaycasts:true,exclude:node=>node.name==='soft-contact-shadows'});
 }

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {sharedSphere,sharedCylinder,batchStaticMeshes} from './graphics-assets.js';
+function mergeParts(group,material){const parts=group.children.filter(p=>p.isMesh),geometries=parts.map(p=>{p.updateMatrix();return p.geometry.clone().applyMatrix4(p.matrix);});const merged=mergeGeometries(geometries,false);group.clear();group.add(new THREE.Mesh(merged,material));for(const g of geometries)g.dispose();}
 
 /* ──────────────────────── SKY DOME ──────────────────────── */
 export function createSkyDome() {
@@ -12,14 +15,14 @@ export function createSkyDome() {
   g.addColorStop(0.15, '#5da8e2');
   g.addColorStop(0.3, '#7ec4ea');
   g.addColorStop(0.5, '#a6d8f0');
-  g.addColorStop(0.65, '#c2e4dc');
-  g.addColorStop(0.8, '#d8ecd2');
-  g.addColorStop(1, '#e2eeda');
+  g.addColorStop(0.65, '#d9e8ed');
+  g.addColorStop(0.8, '#e5ece9');
+  g.addColorStop(1, '#edf0e7');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 4, 512);
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({
-    map: tex, side: THREE.BackSide, fog: false, depthWrite: false
+    map: tex, side: THREE.BackSide, fog: false, depthWrite: false, toneMapped:false
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.renderOrder = -1;
@@ -31,18 +34,19 @@ export function createCloud(x, y, z, scale) {
   const group = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({
     color: '#ffffff', roughness: 1,
-    transparent: true, opacity: 0.78, flatShading: true
+    transparent: true, opacity: 0.82, flatShading: false
   });
   const blobs = [
     [0, 0, 0, 1.6], [-1.4, .15, .3, 1.15], [1.3, .1, -.25, 1.25],
     [-.5, .35, -.3, .95], [.6, .3, .45, 1.0], [.1, .2, -.5, .8]
   ];
   for (const [bx, by, bz, r] of blobs) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 7, 5), mat);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 10), mat);
     m.position.set(bx, by, bz);
     m.scale.y = 0.5;
     group.add(m);
   }
+  mergeParts(group,mat);
   group.position.set(x, y, z);
   group.scale.setScalar(scale);
   group.userData.baseX = x;
@@ -68,6 +72,7 @@ export function createCloudField(parent) {
 
 /* ──────────────────── GROUND DECORATIONS ──────────────────── */
 export function createGroundDecor(parent) {
+  const decor=new THREE.Group();decor.name='school-ground-detail';parent.add(decor);
   const grassMat = new THREE.MeshStandardMaterial({
     color: '#72b050', roughness: 0.9, side: THREE.DoubleSide
   });
@@ -93,7 +98,8 @@ export function createGroundDecor(parent) {
       blade.rotation.x = -0.15 + Math.random() * 0.1;
       tuft.add(blade);
     }
-    parent.add(tuft);
+    mergeParts(tuft,grassMat);
+    decor.add(tuft);
     tufts.push(tuft);
   }
 
@@ -106,25 +112,26 @@ export function createGroundDecor(parent) {
     if (Math.abs(fz - 9) < 3 && Math.abs(fx) < 4) continue;
     const fc = flowerPalette[Math.floor(Math.random() * flowerPalette.length)];
     const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.012, 0.018, 0.2, 4),
+      sharedCylinder(.018,.2,.012,4),
       new THREE.MeshStandardMaterial({ color: '#6a9a55' })
     );
     stem.position.set(fx, 0.1, fz);
-    parent.add(stem);
+    decor.add(stem);
     const petal = new THREE.Mesh(
-      new THREE.SphereGeometry(0.055, 6, 4),
+      sharedSphere(.055,8,6),
       new THREE.MeshStandardMaterial({ color: fc, roughness: 0.6 })
     );
     petal.position.set(fx, 0.22, fz);
     petal.scale.y = 0.45;
-    parent.add(petal);
+    decor.add(petal);
     const center = new THREE.Mesh(
-      new THREE.SphereGeometry(0.025, 4, 3),
+      sharedSphere(.025,6,4),
       new THREE.MeshStandardMaterial({ color: '#ffe066' })
     );
     center.position.set(fx, 0.235, fz);
-    parent.add(center);
+    decor.add(center);
   }
+  decor.userData.drawCallsSaved=batchStaticMeshes(decor,{exclude:node=>tufts.includes(node)});
   return tufts;
 }
 

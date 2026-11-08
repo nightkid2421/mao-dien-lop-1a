@@ -67,6 +67,14 @@ WASD, phím mũi tên, nút điện thoại hoặc bấm sân để di chuyển.
 
 Trong hộp chọn môn có khối lớp 1–5. Có 53 lộ trình gồm các môn chính và Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm cho lớp 1–5; tổng 2.645 bài luyện, mỗi bài 10 câu, lưu riêng tiến độ theo lớp/môn. Toán 1 giữ 180 bài đã công bố; các môn mẫu cũ được lưu lại trong legacyProgress trước khi bắt đầu lộ trình mới. Số bài luyện không trùng số bài SGK. Xem [phạm vi, nguồn và hạn chế đánh giá](docs/primary-curriculum.md) cùng [bảng bao phủ](docs/primary-coverage.json). [Năm môn bổ sung](docs/developmental-curriculum.md) có mẫu nghe tự biên soạn, bảng vẽ lưu riêng và nhật ký; phần thực hành cần người lớn quan sát, lưu bài không cộng điểm hay tự xác nhận đạt. Trường là mô hình minh họa, chưa dựng theo ảnh/bản vẽ. Font tải từ Google Fonts; khi ngoại tuyến dùng font hệ thống.
 
+## Đồ họa 3D
+
+Phong cách bán thực tế: tường sơn có bề mặt, mái ngói có gờ nổi, sân và nền lớp lát gạch, bàn ghế có vân gỗ và cạnh vát nhẹ. Tán cây dùng các lá có khoảng hở, hoa có cánh; nhân vật có khuôn mặt và bàn tay. Vật liệu được sinh trực tiếp bằng Canvas, không cần tải ảnh/vật liệu từ dịch vụ bên ngoài.
+
+Ánh sáng dùng ACES, phản sáng môi trường và bóng PCF. Thiết bị cảm ứng/màn hình nhỏ tự dùng bóng 1024 và giới hạn tỉ lệ điểm ảnh 1,5; máy tính dùng bóng 2048 và tối đa 2. Các chi tiết tĩnh lặp lại dùng instancing; các bề mặt chọn ghế gốc được giữ để kiểm tra va chạm bằng ray chính xác. Xích đu, bập bênh, cờ và nhân vật vẫn chuyển động riêng.
+
+Kiểm thử đồ họa có bản render với bóng và phản sáng thật, kiểm tra số lệnh vẽ và cấu hình máy tính bảng mô phỏng. Số lệnh vẽ được ghi trong log kiểm thử; tốc độ khung hình thực tế còn phụ thuộc thiết bị.
+
 ## Nhạc sân trường
 
 Trình phát YouTube hiển thị video chính thức: Bống Bống Bang Bang và Trạng Tí (Ngo Thanh Van Official), Bắc Kim Thang – Bé MinChu (Kênh Thiếu Nhi - BHMEDIA). ID và nguồn nằm trong `src/yard-music.js`; đã đối chiếu YouTube oEmbed ngày 08/11/2026.

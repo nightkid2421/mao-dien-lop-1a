@@ -1,15 +1,12 @@
 import * as THREE from 'three';
+import {detailedBox,sharedCylinder,sharedSphere,schoolMaterial,addContactShadows,batchStaticMeshes} from './graphics-assets.js';
+import {addLeafCanopy} from './tree-foliage.js';
 import {buildPlayground} from './playground.js';
 
 /* Helper mesh creators */
 function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
-  const geo = new THREE.BoxGeometry(w, h, d);
-  const mat = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 0.75,
-    metalness: 0.05,
-    ...matProps
-  });
+  const geo = detailedBox(w,h,d);
+  const mat = schoolMaterial(color,matProps);
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -19,8 +16,8 @@ function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
 }
 
 function createCyl(parent, r, h, color, x, y, z, r2 = r, seg = 16) {
-  const geo = new THREE.CylinderGeometry(r2, r, h, seg);
-  const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.8 });
+  const geo = sharedCylinder(r,h,r2,seg);
+  const mat = schoolMaterial(color,{roughness:.88});
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z);
   m.castShadow = true;
@@ -70,17 +67,17 @@ export function buildSchoolCampus(yard) {
   yard.add(campusGroup);
 
   // 1. Ground - Multilayered grass base and courtyard paving
-  createBox(campusGroup, 38, 0.4, 30, '#b5c99a', 0, -0.32, 0); // Lush outer lawn
-  createBox(campusGroup, 26, 0.16, 21, '#e4dbc5', 0, -0.08, 0); // Paved school plaza
+  createBox(campusGroup, 38, 0.4, 30, '#80976c', 0, -0.32, 0); // Lush outer lawn
+  createBox(campusGroup, 26, 0.16, 21, '#c9c5b8', 0, -0.08, 0); // Paved school plaza
 
   // Pavement checkerboard pattern with warm stone texture
   for (let x = -11; x <= 11; x += 2) {
     for (let z = -8; z <= 8; z += 2) {
       const tile = createBox(
         campusGroup, 1.94, 0.02, 1.94,
-        (x + z) % 4 === 1 ? '#eedfc5' : '#e6d7bb',
+        (x + z) % 4 === 1 ? '#d3cfc4' : '#c9c5b8',
         x, 0.005, z,
-        { roughness: 0.9 }
+        {surface:'paving',roughness:.92}
       );
       tile.receiveShadow = true;
     }
@@ -103,7 +100,7 @@ export function buildSchoolCampus(yard) {
   // Main building facade (Cream yellow typical of Vietnamese schools)
   const wallCol = '#f7e3af';
   const trimCol = '#e5cc96';
-  const roofRed = '#b94029';
+  const roofRed = '#a84d36';
   const roofRidge = '#8d2d1b';
   const shutterGreen = '#3e7561';
 
@@ -123,8 +120,11 @@ export function buildSchoolCampus(yard) {
 
   // Traditional Sloped Tile Roof (Ngói đỏ)
   // Front pitch
-  const roofFrontGeo = new THREE.BoxGeometry(25.4, 0.3, 3.8);
-  const roofMat = new THREE.MeshStandardMaterial({ color: roofRed, roughness: 0.7 });
+  const roofFrontGeo = new THREE.BoxGeometry(25.4,.3,3.8,192,1,16);
+  const roofPositions=roofFrontGeo.attributes.position;
+  for(let i=0;i<roofPositions.count;i++)if(roofPositions.getY(i)>.1){const u=(roofPositions.getX(i)+12.7)/25.4;roofPositions.setY(i,roofPositions.getY(i)+Math.sin(u*96*Math.PI)**2*.055);}
+  roofFrontGeo.computeVertexNormals();
+  const roofMat = schoolMaterial(roofRed,{surface:'roof',roughness:.88});
   const roofFront = new THREE.Mesh(roofFrontGeo, roofMat);
   roofFront.position.set(0, 6.75, -8.0);
   roofFront.rotation.x = 0.48;
@@ -193,7 +193,7 @@ export function buildSchoolCampus(yard) {
       roughness: 0.1,
       metalness: 0.3,
       transparent: true,
-      opacity: 0.8
+      opacity:0.55,roughness:.16,metalness:.05
     });
     // Window mullions (Mạ song cửa)
     createBox(campusGroup, 0.06, 1.35, 0.12, '#3e7561', winX, 2.05, -6.78);
@@ -206,7 +206,7 @@ export function buildSchoolCampus(yard) {
     const fcols = ['#ff6b8b', '#f9ca24', '#ffbe76', '#eb4d4b', '#6ab04c'];
     for (let f = 0; f < 5; f++) {
       const fl = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 6, 4),
+        sharedSphere(.09,8,6),
         new THREE.MeshStandardMaterial({ color: fcols[(i + f) % fcols.length], roughness: 0.6 })
       );
       fl.position.set(winX - 0.5 + f * 0.25, 1.36, -6.5);
@@ -215,6 +215,7 @@ export function buildSchoolCampus(yard) {
   }
 
   // 3. School Entrance Gate ("CỔNG TRƯỜNG TIỂU HỌC MÃO ĐIỀN")
+  const spearGeometry=new THREE.ConeGeometry(.06,.15,4);
   const gateCol = '#e8cf9c';
   const gateRoofCol = '#b94029';
 
@@ -247,7 +248,7 @@ export function buildSchoolCampus(yard) {
       createBox(campusGroup, 0.07, 1.55, 0.07, '#2f5043', side * rx, 1.3, 9.2);
       // Gold spearhead tip
       const spear = new THREE.Mesh(
-        new THREE.ConeGeometry(0.06, 0.15, 4),
+        spearGeometry,
         new THREE.MeshStandardMaterial({ color: '#dfb758' })
       );
       spear.position.set(side * rx, 2.12, 9.2);
@@ -327,6 +328,8 @@ export function buildSchoolCampus(yard) {
     buildLushTree(campusGroup, tx, tz, ts, type);
   }
 
+  addContactShadows(campusGroup,[[0,-8.5,26,7]],.2);
+  campusGroup.userData.drawCallsSaved=batchStaticMeshes(campusGroup,{exclude:node=>node===playground.group||node.name==='school-playground'||node.userData.isFlag});
   return { campusGroup, flagMesh, playground };
 }
 
@@ -336,6 +339,8 @@ export function buildLushTree(parent, x, z, scale = 1, type = 'phoenix') {
   g.position.set(x, 0, z);
   g.scale.setScalar(scale);
   parent.add(g);
+
+  addContactShadows(g,[[0,0,3.8,3.8]],.28);
 
   // Brick circular tree well around trunk (Bồn cây xây gạch)
   createCyl(g, 1.35, 0.25, '#c27d58', 0, 0.12, 0, 1.35, 20);
@@ -360,8 +365,8 @@ export function buildLushTree(parent, x, z, scale = 1, type = 'phoenix') {
   b2.rotation.z = -0.4;
 
   // Canopy clusters - Multi-layered stylized lush foliage
-  const leafColor = type === 'phoenix' ? '#5b9842' : '#3d8346';
-  const leafHigh = type === 'phoenix' ? '#7bb755' : '#579e57';
+  const leafColor = type === 'phoenix' ? '#4b7845' : '#3d6c48';
+  const leafHigh = type === 'phoenix' ? '#73945b' : '#658659';
 
   const clusters = [
     [0, 3.4, 0, 1.35, leafHigh],
@@ -372,34 +377,23 @@ export function buildLushTree(parent, x, z, scale = 1, type = 'phoenix') {
     [0.55, 3.8, 0.2, 0.95, leafHigh]
   ];
 
-  for (const [cx, cy, cz, cr, col] of clusters) {
-    const m = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(cr, 1),
-      new THREE.MeshStandardMaterial({
-        color: col,
-        roughness: 0.75,
-        flatShading: true
-      })
-    );
-    m.position.set(cx, cy, cz);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    g.add(m);
-  }
+  addLeafCanopy(g,clusters,Math.abs(Math.round(x*317+z*997))+71);
 
-  // If Phoenix Tree (Hoa phượng vĩ rực rỡ màu đỏ cam của học trò)
+  // Small petal clusters sit along the outside of the phoenix canopy.
+  const petals=new THREE.Shape();for(let i=0;i<=60;i++){const angle=i*Math.PI*2/60,r=.72+.28*Math.cos(angle*5),px=Math.cos(angle)*r,py=Math.sin(angle)*r;i?petals.lineTo(px,py):petals.moveTo(px,py);}const blossomGeometry=new THREE.ShapeGeometry(petals);
   if (type === 'phoenix') {
     const flowerColors = ['#f43f24', '#ff5722', '#e63946', '#fb8500'];
     for (let f = 0; f < 14; f++) {
       const fc = flowerColors[f % flowerColors.length];
       const fl = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.18 + Math.random() * 0.12, 0),
+        blossomGeometry,
         new THREE.MeshStandardMaterial({
           color: fc,
           roughness: 0.6,
-          flatShading: true
+          flatShading: false,side:THREE.DoubleSide
         })
       );
+      fl.scale.setScalar(.09+Math.random()*.07);
       const theta = Math.random() * Math.PI * 2;
       const phi = 0.3 + Math.random() * 1.0;
       const rad = 1.2 + Math.random() * 0.5;
@@ -408,6 +402,7 @@ export function buildLushTree(parent, x, z, scale = 1, type = 'phoenix') {
         2.7 + Math.cos(phi) * rad + Math.random() * 0.7,
         Math.sin(phi) * Math.sin(theta) * rad
       );
+      fl.lookAt(fl.position.clone().add(fl.position.clone().sub(new THREE.Vector3(0,3.2,0)).normalize()));
       fl.castShadow = true;
       g.add(fl);
     }

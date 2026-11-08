@@ -20,7 +20,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "dev:api": "node --watch server/index.js",
     "dev:web": "vite --host 0.0.0.0",
-    "test:unit": "node --test --test-concurrency=1 tests/leaderboard.unit.js tests/math.unit.js tests/curriculum.unit.js tests/developmental.unit.js tests/server.unit.js tests/playground.unit.js tests/chat.unit.js tests/speech.unit.js tests/ride.unit.js",
+    "test:unit": "node --test --test-concurrency=1 tests/leaderboard.unit.js tests/math.unit.js tests/curriculum.unit.js tests/developmental.unit.js tests/graphics.unit.js tests/server.unit.js tests/playground.unit.js tests/chat.unit.js tests/speech.unit.js tests/ride.unit.js",
     "test:e2e": "playwright test"
   },
   "engines": {
