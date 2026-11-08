@@ -43,7 +43,10 @@ async function enterClass(page){
 test('official visible videos play only after opening, cycle curated tracks and obey class/mute/visibility',async({page})=>{
   await page.setViewportSize({width:1280,height:900});const state=await prepare(page);
   expect(state.apiRequests()).toBe(0);await expect(page.locator('#music-video iframe')).toHaveCount(0);
-  await page.locator('#music-open').click();await expect(page.locator('#music-status')).toContainText('Đang phát: Bống Bống Bang Bang');
+  await expect(page.locator('#music-panel')).toBeVisible();
+  expect((await page.locator('#music-panel').boundingBox()).height).toBeLessThan(160);
+  expect((await page.locator('#music-panel').boundingBox()).width).toBeLessThanOrEqual(240);
+  await page.locator('#music-play').click();await expect(page.locator('#music-status')).toContainText('Đang phát: Bống Bống Bang Bang');
   const frame=page.locator('#music-video iframe');await expect(frame).toHaveAttribute('src','https://www.youtube-nocookie.com/embed/BwN3NiZt-PU');
   await expect(frame).toHaveAttribute('referrerpolicy','strict-origin-when-cross-origin');
   const size=await frame.boundingBox();expect(size.width).toBeGreaterThanOrEqual(200);expect(size.height).toBeGreaterThanOrEqual(200);
@@ -52,6 +55,8 @@ test('official visible videos play only after opening, cycle curated tracks and 
   await page.evaluate(()=>window.youtubePlayers.at(-1).emit(0));await expect(page.locator('#music-song')).toHaveValue('2');
   await page.evaluate(()=>window.youtubePlayers.at(-1).emit(0));await expect(page.locator('#music-song')).toHaveValue('0');
   await page.locator('#music-play').click();await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(false);
+  await expect(page.locator('#music-video iframe')).toHaveCount(0);
+  expect((await page.locator('#music-panel').boundingBox()).height).toBeLessThan(160);
   await page.locator('#music-play').click();await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(true);
   await enterClass(page);await expect(page.locator('#yard-music')).toBeHidden();await expect(frame).toHaveCount(0);
   await page.locator('#back').click();await expect(frame).toBeVisible();await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(true);
@@ -64,11 +69,14 @@ test('official visible videos play only after opening, cycle curated tracks and 
 });
 
 test('mobile video fits, native pause persists and unavailable videos do not loop',async({page})=>{
-  await page.setViewportSize({width:390,height:844});const state=await prepare(page);await page.locator('#music-open').click();
+  await page.setViewportSize({width:390,height:844});const state=await prepare(page);await page.locator('#music-play').click();
   await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(true);
   const box=await page.locator('#music-panel').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
   const frame=await page.locator('#music-video iframe').boundingBox();expect(frame.width).toBeGreaterThanOrEqual(200);expect(frame.height).toBeGreaterThanOrEqual(200);
   await page.evaluate(()=>window.youtubePlayers.at(-1).emit(2));await expect(page.locator('#music-status')).toHaveText('Đã tạm dừng.');
+  await expect(page.locator('#music-video')).toBeHidden();
+  await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(300);
+  await page.screenshot({path:'test-results/youtube-music-compact.png'});
   await page.locator('#music-next').click();await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(true);
   await page.evaluate(()=>window.youtubePlayers.at(-1).options.events.onError({data:101}));await expect(page.locator('#music-status')).toContainText('Video chưa phát được');
   await expect(page.locator('#music-song')).toHaveValue('1');await expect(page.locator('#music-source')).toHaveAttribute('href','https://www.youtube.com/watch?v=9AF-Zs-opjI');
@@ -78,14 +86,14 @@ test('mobile video fits, native pause persists and unavailable videos do not loo
 });
 
 test('a delayed YouTube API cannot create a player after leaving the yard',async({page})=>{
-  await page.setViewportSize({width:1280,height:900});const state=await prepare(page,{hold:true});await page.locator('#music-open').click();
+  await page.setViewportSize({width:1280,height:900});const state=await prepare(page,{hold:true});await page.locator('#music-play').click();
   await expect.poll(()=>state.apiRequests()).toBe(1);await enterClass(page);state.release();
   await expect.poll(()=>page.evaluate(()=>window.youtubePlayers?.length)).toBe(0);await expect(page.locator('#music-video iframe')).toHaveCount(0);
   expect(state.errors).toEqual([]);
 });
 
 test('blocked YouTube leaves gameplay usable and exposes the official fallback link',async({page})=>{
-  const state=await prepare(page,{fail:true});await page.locator('#music-open').click();
+  const state=await prepare(page,{fail:true});await page.locator('#music-play').click();
   await expect(page.locator('#music-status')).toContainText('Chưa kết nối được YouTube');
   await expect(page.locator('#music-source')).toHaveAttribute('href','https://www.youtube.com/watch?v=BwN3NiZt-PU');
   await page.locator('#music-close').click();await expect(page.locator('#choose-playground')).toBeVisible();expect(state.errors).toEqual([]);

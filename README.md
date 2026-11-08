@@ -71,7 +71,7 @@ Toán tăng phạm vi 5–100. Ba môn còn lại có 3 mức bài mẫu, sau đ
 
 Trình phát YouTube hiển thị video chính thức: Bống Bống Bang Bang và Trạng Tí (Ngo Thanh Van Official), Bắc Kim Thang – Bé MinChu (Kênh Thiếu Nhi - BHMEDIA). ID và nguồn nằm trong `src/yard-music.js`; đã đối chiếu YouTube oEmbed ngày 08/11/2026.
 
-Chỉ kết nối YouTube khi người dùng bấm “Nhạc sân trường”. Video hiện rõ, có điều khiển gốc, chọn bài và bài tiếp; hết bài chuyển sang bài trong danh sách đã chọn. Khung video tối thiểu 200 × 200, dùng `youtube-nocookie.com`, có `origin` và giữ Referer theo `strict-origin-when-cross-origin`. Âm lượng ban đầu 25%; người dùng có thể chỉnh bằng điều khiển YouTube. Không tải hoặc tách MP3.
+Góc điều khiển gọn luôn hiện ở sân trường; chỉ kết nối YouTube khi người dùng bấm phát hoặc chọn bài. Video thu gọn còn cao 200 px và được ẩn khi tạm dừng. Video hiện rõ, có điều khiển gốc, chọn bài và bài tiếp; hết bài chuyển sang bài trong danh sách đã chọn. Khung video tối thiểu 200 × 200, dùng `youtube-nocookie.com`, có `origin` và giữ Referer theo `strict-origin-when-cross-origin`. Âm lượng ban đầu 25%; người dùng có thể chỉnh bằng điều khiển YouTube. Không tải hoặc tách MP3.
 
 Video dừng khi đóng khung nhạc, vào lớp, mở hộp thoại, chuyển tab hoặc khung video bị cuộn khuất quá nửa. Nút âm thanh chung vẫn bật/tắt nhạc và âm thanh phần thưởng; giữ lựa chọn trên thiết bị. Nếu trình duyệt chặn phát tự động, giao diện yêu cầu bấm phát; nếu video bị gỡ/chặn nhúng, có thể chọn bài khác hoặc mở nguồn chính thức.
 

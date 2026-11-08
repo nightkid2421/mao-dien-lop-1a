@@ -2,18 +2,18 @@
 .yard-music[hidden],.yard-music [hidden]{display:none!important}
 .yard-music button{border:1px solid #bdcdb4;border-radius:10px;background:#fffdf4;color:#315e4f;padding:9px 12px;font:inherit;cursor:pointer}
 #music-open{border-radius:24px;box-shadow:0 4px 16px #244c4315}
-#music-panel{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 165px);overflow:auto;background:#fffdf5;border:1px solid #cfdbc6;border-radius:16px;box-shadow:0 12px 32px #244c4326}
-.music-heading{display:flex;align-items:center;justify-content:space-between;padding:10px 12px}
-.music-heading h2{font:600 13px "Be Vietnam Pro",Arial,sans-serif;margin:0;letter-spacing:0}
-.music-heading #music-close{padding:3px 9px;background:transparent;font-size:22px;border:0}
-#music-video{width:100%;height:203px;min-height:203px;background:#17241e}
-#music-video iframe{display:block;width:100%;height:203px;border:0}
-.music-options{padding:12px}
-.music-options label{display:block;font-size:10px;margin-bottom:6px}
-#music-song{width:100%;padding:9px;border:1px solid #bdcdb4;border-radius:8px;background:#fff;color:#315e4f;font:inherit}
-.music-actions{display:flex;gap:8px;margin-top:10px}
-.music-actions button{flex:1}
-#music-status{font-size:10px;line-height:1.6;margin:10px 0 6px}
-#music-source{font-size:10px;line-height:1.6;color:#55764c}
+#music-panel{width:min(240px,calc(100vw - 32px));max-height:calc(100dvh - 165px);overflow:auto;background:#fffdf5;border:1px solid #cfdbc6;border-radius:12px;box-shadow:0 12px 32px #244c4326}
+.music-heading{display:flex;align-items:center;justify-content:space-between;padding:5px 9px}
+.music-heading h2{font:600 11px "Be Vietnam Pro",Arial,sans-serif;margin:0;letter-spacing:0}
+.music-heading #music-close{padding:0 5px;background:transparent;font-size:18px;border:0}
+#music-video{width:100%;height:200px;min-height:200px;background:#17241e}
+#music-video iframe{display:block;width:100%;height:200px;border:0}
+.music-options{padding:7px 9px}
+.music-options label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#music-song{width:100%;padding:6px;border:1px solid #bdcdb4;border-radius:8px;background:#fff;color:#315e4f;font:inherit}
+.music-actions{display:flex;gap:5px;margin-top:5px}
+.music-actions button{flex:1;padding:6px 5px;font-size:10px}
+#music-status{font-size:9px;line-height:1.4;margin:5px 0 3px}
+#music-source{font-size:9px;line-height:1.4;color:#55764c}
 @media(max-width:800px){.yard-music{left:16px;top:116px}#music-panel{max-height:calc(100dvh - 132px)}}
 @media(max-height:520px){.yard-music{top:90px}#music-panel{max-height:calc(100dvh - 106px)}}
