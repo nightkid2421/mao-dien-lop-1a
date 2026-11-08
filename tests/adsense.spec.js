@@ -32,7 +32,7 @@ async function prepare(page,{fail=false}={}){
   return{errors,scriptCount:()=>scripts};
 }
 
-test('ad replaces the journey card, stays outside gameplay and uses one child-restricted request',async({page})=>{
+test('ad replaces the journey card, keeps the full-screen game viewport and uses one child-restricted request',async({page})=>{
   await page.setViewportSize({width:1280,height:900});
   const state=await prepare(page);
   await expect(page.locator('.quest,#progress,#step1')).toHaveCount(0);
@@ -43,8 +43,9 @@ test('ad replaces the journey card, stays outside gameplay and uses one child-re
   await expect(ad).toHaveAttribute('data-ad-slot','7904495340');
   await expect(ad).toHaveAttribute('data-tag-for-age-treatment','1');
   const canvas=await page.locator('#world canvas').boundingBox(),panel=await page.locator('#school-ad').boundingBox();
-  expect(panel.x-canvas.x-canvas.width).toBeGreaterThanOrEqual(150);
-  expect((await ad.boundingBox()).width).toBe(300);expect((await ad.boundingBox()).height).toBe(250);
+  expect(canvas).toMatchObject({x:0,y:0,width:1280,height:900});
+  expect(panel.x).toBe(1280-36-283);expect(panel.y).toBe(145);expect(panel.width).toBe(283);
+  expect((await ad.boundingBox()).width).toBe(250);expect((await ad.boundingBox()).height).toBe(250);
   await page.waitForTimeout(1800);
   const roof=await page.evaluate(()=>window.projectPoint(0,7.8,-9.2));
   const heading=await page.locator('.intro h1').boundingBox();

@@ -254,8 +254,7 @@ let last=performance.now();function animate(now){
   const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
   const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);
   const boardDistance=Math.max(4.25/(Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*.82),1.55/(Math.tan(THREE.MathUtils.degToRad(19))*.58));
-  const yardScale=ads.eligible?Math.max(1,30/(2*Math.tan(THREE.MathUtils.degToRad(19))*camera.aspect*34)):1;
-  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21*yardScale,27*yardScale):new THREE.Vector3(0,24,26);
+  const desired=studying?new THREE.Vector3(0,2.55,-7.59+boardDistance):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3(0,24,26);
   const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3(0,2.2,0);
   const blend=1-Math.exp(-dt*3.4);
   camera.position.lerp(desired,blend);cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();
@@ -284,7 +283,6 @@ let last=performance.now();function animate(now){
   $('name-tag').style.display=profile&&!studying?'block':'none';
   multiplayer.update(dt,camera,mode,viewport);
   speechBubbles.update({camera,localPlayer:player,localId:multiplayer.clientId,remotes:multiplayer.remotePlayers,viewport});
-  if(ads.eligible&&mode==='yard'&&!riding){const roofPoint=screenPoint(new THREE.Vector3(0,7.8,-9.2).project(camera),viewport);document.documentElement.style.setProperty('--ad-heading-top',Math.max(112,roofPoint.y-42)+'px');}
   destination.scale.setScalar(1+Math.sin(now*.003)*.09);
   renderer.render(scene,camera);
 }camera.position.set(0,21,27);requestAnimationFrame(animate);

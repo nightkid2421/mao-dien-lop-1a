@@ -30,7 +30,7 @@ export class AdSensePanel {
     this.requested=true;
     const unit=document.createElement('ins');
     unit.className='adsbygoogle';
-    unit.style.cssText='display:inline-block;width:300px;height:250px';
+    unit.style.cssText='display:inline-block;width:250px;height:250px';
     unit.dataset.adClient=adsenseConfig.client;
     unit.dataset.adSlot=adsenseConfig.slot;
     // Current Google age-treatment tag: 1 = child-restricted treatment.

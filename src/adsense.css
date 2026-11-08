@@ -1,20 +1,9 @@
-:root{--ad-reserved:498px;--game-width:100vw}
-.ad-panel{position:fixed;right:24px;top:145px;width:324px;box-sizing:border-box;padding:11px;background:#fffdf5;border:1px solid #e2e7d9;border-radius:14px;z-index:3}
+.ad-panel{position:fixed;right:36px;top:145px;width:283px;box-sizing:border-box;padding:15px;background:#fffdf5ed;border:1px solid #fff;border-radius:16px;box-shadow:0 12px 45px #39503908;z-index:3}
 .ad-panel[hidden]{display:none!important}
 .ad-panel h2{font:500 10px/1.5 "Be Vietnam Pro",Arial,sans-serif;letter-spacing:1.3px;text-transform:uppercase;color:#87927d;margin:0 0 10px}
-#ad-content{width:300px;min-height:250px;line-height:0}
-.ad-placeholder{width:300px;height:250px;display:grid;place-items:center;background:#f1f3eb;color:#a0aa95;border:1px dashed #d5dfca;border-radius:8px;font:12px "Be Vietnam Pro",Arial,sans-serif;line-height:1.5}
-.ads-layout{--game-width:calc(100vw - var(--ad-reserved))}
-.ads-layout #world{right:var(--ad-reserved)}
-.ads-layout header{right:var(--ad-reserved);padding-inline:24px}
-.ads-layout .controls,.ads-layout .interaction,.ads-layout #leave-seat,.ads-layout #change-subject{left:calc(var(--game-width)/2)}
-.ads-layout .student-chat{right:calc(var(--ad-reserved) + 16px)}
-.ads-layout .sound,.ads-layout #score-badge{right:calc(var(--ad-reserved) + 20px)}
-.ads-layout.school-overview .intro{left:calc(var(--game-width)/2);top:var(--ad-heading-top,116px);max-width:calc(var(--game-width) - 32px)}
-.ads-layout .intro h1{font-size:clamp(18px,1.8vw,24px);white-space:normal;line-height:1.3;letter-spacing:-.4px}
+#ad-content{width:250px;min-height:250px;line-height:0}
+.ad-placeholder{width:250px;height:250px;display:grid;place-items:center;background:#f1f3eb;color:#a0aa95;border:1px dashed #d5dfca;border-radius:8px;font:12px "Be Vietnam Pro",Arial,sans-serif;line-height:1.5}
 .ad-privacy{position:fixed;left:48px;bottom:10px;font:10px "Be Vietnam Pro",Arial,sans-serif;color:#76866e;text-decoration:none;z-index:3}
-.ads-layout .ad-privacy{left:auto;right:24px;bottom:25px}
-.ads-layout footer>span:last-child{display:none}
 .ad-privacy:hover{text-decoration:underline}
 @media(max-width:600px){.ad-privacy{left:18px}}
 @media(max-width:1179px),(max-height:699px){.ad-panel{display:none!important}}
