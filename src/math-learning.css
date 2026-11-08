@@ -14,3 +14,23 @@ body.studying #lesson-navigation:not([hidden]){display:block}
 
 .studying.math-learning #change-subject{bottom:100px;left:calc(50% - 90px)}
 .studying.math-learning #leave-seat{left:calc(50% + 90px)}
+.lesson-summary{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:6px}
+.lesson-summary #lesson-focus{margin:0}
+#math-roadmap-open{flex-shrink:0;border:0;border-radius:8px;background:#e5efdd;color:#214d41;padding:6px 9px;font:inherit;cursor:pointer}
+#math-roadmap{width:min(650px,94vw);max-height:85vh;overflow:auto;border:1px solid #d5dfcf;border-radius:22px;padding:24px;color:#214d41;background:#fffdf2;font:inherit}
+#math-roadmap::backdrop{background:#173c3066;backdrop-filter:blur(5px)}
+#math-roadmap h2{font-size:23px;letter-spacing:-.5px}
+#math-roadmap p{font-size:13px;line-height:1.6}
+#math-roadmap details{border:1px solid #d6e2d3;border-radius:12px;padding:12px;margin:10px 0;font-size:13px}
+#math-roadmap summary{cursor:pointer;font-weight:700;line-height:1.6}
+#math-roadmap li{margin:10px 0;line-height:1.7;padding-left:4px}
+#math-roadmap .current{color:#9a5833;font-weight:700}
+#math-roadmap-close{border:0;border-radius:12px;padding:12px 18px;background:#365f4c;color:#fffdf2;cursor:pointer;font:inherit}
+#math-counters svg{display:block;width:min(360px,100%);max-height:200px}
+.base-ten-model{display:flex;align-items:flex-start;flex-wrap:wrap;gap:5px;max-width:185px}
+.ten-rod{display:grid;grid-template-rows:repeat(10,7px);gap:1px;padding:2px;background:#d4e5d6;border-radius:3px}
+.ten-rod i{width:9px;height:7px;background:#438870}
+.math-activity{font-size:12px;line-height:1.6;color:#6c7767;background:#edf3e5;border-radius:10px;padding:10px}
+@media(max-width:600px){.lesson-pages{flex-wrap:wrap}#math-roadmap{padding:18px}.lesson-summary{text-align:left}#math-roadmap h2{font-size:20px}}
+
+.comparison-group{display:flex;flex-direction:column;gap:12px;align-items:center;padding:12px;border:1px solid #d6e2d3;border-radius:10px}

@@ -1,7 +1,7 @@
 import express from 'express';
 import {randomBytes,randomUUID,scrypt as scryptCallback,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
-import {subjects,buildLesson,normalizeAnswer} from '../src/subjects.js';
+import {subjects,buildLesson,answersMatch} from '../src/subjects.js';
 import {MATH_VERSION,createMathProgress,migrateMathProgress,mathLessons} from '../src/math-curriculum.js';
 import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
@@ -83,7 +83,7 @@ export function createApp(store){
    const subject=row.state.subject,lesson=row.state.subjects[subject];const index=req.body.index;
    if((subject==='math'&&req.body.curriculumVersion!==MATH_VERSION)||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
    const exercise=lesson.tasks[index];if(exercise.solved)return {correct:true,delta:0,alreadySolved:true,hint:exercise.hint};
-   const correct=normalizeAnswer(req.body.answer)===normalizeAnswer(exercise.answer);const delta=correct?1:-1;row.state.score+=delta;if(correct)exercise.solved=true;return {correct,delta,hint:exercise.hint,complete:lesson.tasks.every(t=>t.solved)};
+   const correct=answersMatch(exercise,req.body.answer);const delta=correct?1:-1;row.state.score+=delta;if(correct)exercise.solved=true;return {correct,delta,hint:exercise.hint,complete:lesson.tasks.every(t=>t.solved)};
   }));
  });
  app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{const subject=row.state.subject,lesson=row.state.subjects[subject];if(!lesson.tasks.every(t=>t.solved))throw fail(400,`Em hoàn thành đủ ${lesson.tasks.length} câu trước nhé.`);if(subject==='math'){if(req.body.curriculumVersion!==MATH_VERSION)throw fail(409,'Em tải lại bài Toán mới nhé.');if(lesson.level>=mathLessons.length)return {courseComplete:true};const next=createMathProgress(lesson.level+1);Object.assign(lesson,next);}else{lesson.level++;lesson.tasks=buildLesson(subject,lesson.level);}})));

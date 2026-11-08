@@ -1,0 +1,89 @@
+const NS='http://www.w3.org/2000/svg';
+function element(name,attributes={},text){const node=document.createElementNS(NS,name);for(const [k,v] of Object.entries(attributes))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;return node;}
+const colors=['#438870','#df9a54','#6d95c4','#bf7790'];
+function shape(parent,type,x,y,size=52,color=colors[type%4]){
+ let node;
+ if(type===0)node=element('circle',{cx:x+size/2,cy:y+size/2,r:size/2,fill:color});
+ else if(type===2)node=element('polygon',{points:`${x+size/2},${y} ${x+size},${y+size} ${x},${y+size}`,fill:color});
+ else node=element('rect',{x,y,width:type===3?size*1.5:size,height:size,fill:color,rx:3});
+ parent.append(node);return node;
+}
+function label(svg,text,x,y,size=16){svg.append(element('text',{x,y,'text-anchor':'middle','font-size':size,fill:'#214d41','font-family':'Arial'},text));}
+function baseTen(container,n){
+ const wrapper=document.createElement('div');wrapper.className='base-ten-model';
+ const tens=Math.floor(n/10),units=n%10;
+ for(let i=0;i<tens;i++){const rod=document.createElement('span');rod.className='ten-rod';for(let j=0;j<10;j++)rod.appendChild(document.createElement('i'));wrapper.appendChild(rod);}
+ const group=document.createElement('span');group.className='counter-group';for(let i=0;i<units;i++)group.appendChild(document.createElement('i'));wrapper.appendChild(group);
+ if(!n)wrapper.textContent='0';container.appendChild(wrapper);
+}
+function dots(container,n,removed=0){const group=document.createElement('span');group.className='counter-group';for(let i=0;i<n;i++){const dot=document.createElement('i');if(i>=n-removed)dot.className='counter-removed';group.appendChild(dot);}if(!n)group.textContent='0';container.appendChild(group);}
+export function renderMathVisual(container,task){
+ container.replaceChildren();delete container.dataset.visual;const visual=task.visual;
+ if(!visual){
+  if(!Number.isInteger(task.a)||!Number.isInteger(task.b))return;
+  if(task.operation==='−'){dots(container,task.a,task.b);return;}
+  dots(container,task.a);const op=document.createElement('b');op.textContent=task.operation;container.appendChild(op);dots(container,task.b);return;
+ }
+ const {type}=visual;container.dataset.visual=type;
+ if(type==='base-ten'){baseTen(container,visual.n);return;}
+ if(type==='dots'){dots(container,visual.n);return;}
+ if(type==='groups'){
+  for(const [name,n] of [['Nhóm A',visual.a],['Nhóm B',visual.b]]){const group=document.createElement('div');group.className='comparison-group';const nameTag=document.createElement('b');nameTag.textContent=name;group.appendChild(nameTag);dots(group,n);container.appendChild(group);}return;
+ }
+ if(type==='split'){if(visual.a>20||visual.b>20){baseTen(container,visual.a);const op=document.createElement('b');op.textContent='|';container.appendChild(op);baseTen(container,visual.b);return;}dots(container,visual.a);const line=document.createElement('b');line.textContent='|';container.appendChild(line);dots(container,visual.b);return;}
+ if(type==='place-equation'){
+  baseTen(container,visual.a);const op=document.createElement('b');op.textContent=visual.operation;container.appendChild(op);baseTen(container,visual.b);return;
+ }
+ const svg=element('svg',{viewBox:'0 0 360 200',role:'img','aria-label':'Hình minh họa bài Toán'});container.appendChild(svg);
+ if(type==='shape')shape(svg,visual.shape,130,45,100);
+ if(type==='shapes')visual.shapes.forEach((s,i)=>shape(svg,s,12+(i%4)*82,25+Math.floor(i/4)*86,38));
+ if(type==='solid'){
+  const w=visual.cube?90:160,x=(340-w)/2,y=70,h=90,d=28;
+  svg.append(element('polygon',{points:`${x},${y} ${x+d},${y-d} ${x+w+d},${y-d} ${x+w},${y}`,fill:'#9bc9b1',stroke:'#315c4c'}));
+  svg.append(element('polygon',{points:`${x+w},${y} ${x+w+d},${y-d} ${x+w+d},${y+h-d} ${x+w},${y+h}`,fill:'#5e9c80',stroke:'#315c4c'}));
+  svg.append(element('rect',{x,y,width:w,height:h,fill:'#badbc8',stroke:'#315c4c'}));
+ }
+ if(type==='house'){shape(svg,2,120,8,120);shape(svg,1,120,112,120);svg.setAttribute('viewBox','0 0 360 245');}
+ if(type==='position'){
+  const {mode,side}=visual;
+  if(mode==='middle'){shape(svg,1,40,70,55);shape(svg,1,260,70,55);shape(svg,0,152,72,48,'#c75a4a');}
+  if(mode==='left-right'){shape(svg,1,145,70,60);shape(svg,0,side?55:255,77,46,'#c75a4a');}
+  if(mode==='above-below'){shape(svg,1,155,76,50);shape(svg,0,160,side?8:146,40,'#c75a4a');}
+  if(mode==='front-back'){svg.append(element('path',{d:'M285 155V35 M270 50L285 35L300 50',fill:'none',stroke:'#214d41','stroke-width':3}));label(svg,'Phía trước',285,20,13);shape(svg,1,140,77,50);shape(svg,0,145,side?15:145,40,'#c75a4a');}
+ }
+ if(type==='clock'){
+  svg.append(element('circle',{cx:180,cy:100,r:88,fill:'#fffdf2',stroke:'#315c4c','stroke-width':4}));
+  for(let n=1;n<=12;n++){const a=n*Math.PI/6;label(svg,n,180+70*Math.sin(a),106-70*Math.cos(a),15);}
+  svg.append(element('line',{x1:180,y1:100,x2:180,y2:40,stroke:'#4e8970','stroke-width':4,'stroke-linecap':'round'}));
+  const angle=visual.hour*Math.PI/6;svg.append(element('line',{x1:180,y1:100,x2:180+44*Math.sin(angle),y2:100-44*Math.cos(angle),stroke:'#b45d45','stroke-width':7,'stroke-linecap':'round'}));
+  svg.append(element('circle',{cx:180,cy:100,r:5,fill:'#214d41'}));
+ }
+ if(type==='calendar'){
+  svg.append(element('rect',{x:95,y:5,width:170,height:185,rx:12,fill:'#fffdf2',stroke:'#315c4c'}));
+  svg.append(element('rect',{x:95,y:5,width:170,height:38,rx:10,fill:'#4e8970'}));
+  svg.append(element('text',{x:180,y:29,'text-anchor':'middle',fill:'white','font-size':17},'Tháng 11 / 2026'));
+  label(svg,visual.date,180,125,68);label(svg,visual.day,180,164,21);
+ }
+ if(type==='ruler'){
+  const x=n=>25+n*25;svg.append(element('rect',{x:15,y:110,width:325,height:66,rx:5,fill:'#f5df9c'}));
+  for(let n=0;n<=visual.max;n++){svg.append(element('line',{x1:x(n),x2:x(n),y1:110,y2:128,stroke:'#214d41'}));label(svg,n,x(n),151,13);}
+  svg.append(element('line',{x1:x(visual.start),x2:x(visual.end),y1:78,y2:78,stroke:'#c75a4a','stroke-width':10,'stroke-linecap':'butt'}));
+  for(const n of [visual.start,visual.end])svg.append(element('line',{x1:x(n),x2:x(n),y1:66,y2:110,stroke:'#c75a4a','stroke-dasharray':'3 3'}));label(svg,'Mỗi khoảng vạch: 1 cm',180,192,14);
+ }
+ if(type==='lengths'){
+  svg.append(element('rect',{x:30,y:55,width:visual.a*28,height:24,fill:'#c75a4a'}));svg.append(element('rect',{x:30,y:117,width:visual.b*28,height:24,fill:'#438870'}));
+ }
+ if(type==='units'){
+  const w=300/visual.count;
+  svg.append(element('line',{x1:30,x2:330,y1:60,y2:60,stroke:'#c75a4a','stroke-width':8}));
+  for(let i=0;i<visual.count;i++)svg.append(element('rect',{x:30+i*w+1,y:94,width:w-2,height:20,fill:i%2?'#e7b47b':'#e9ce97',stroke:'#315c4c'}));
+ }
+ if(type==='hundred-chart'){
+  const rows=Math.ceil(visual.max/10);svg.setAttribute('viewBox',`0 0 360 ${rows*30+12}`);svg.style.maxHeight='320px';
+  for(let n=1;n<=visual.max;n++){const x=5+(n-1)%10*35,y=5+Math.floor((n-1)/10)*30;svg.append(element('rect',{x,y,width:34,height:29,fill:n===visual.hidden?'#f1d190':'#edf3e5',stroke:'#aac5b2'}));label(svg,n===visual.hidden?'?':n,x+17,y+20,13);}
+ }
+ if(type==='number-line'){
+  svg.append(element('line',{x1:50,x2:310,y1:85,y2:85,stroke:'#315c4c','stroke-width':3}));
+  for(let n=visual.start;n<=visual.end;n++){const x=50+(n-visual.start)*130;svg.append(element('line',{x1:x,x2:x,y1:75,y2:95,stroke:'#315c4c'}));label(svg,n===visual.hidden?'?':n,x,130,27);}
+ }
+}

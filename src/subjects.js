@@ -25,3 +25,14 @@ export function buildLesson(subject,level){
  const stages=banks[subject];return stages[Math.min(level-1,2)].map(([prompt,answer,options,hint])=>({prompt,answer,options:[...options],hint,solved:false}));
 }
 export const normalizeAnswer=value=>String(value).normalize('NFC').trim().replace(/\s+/g,' ').toLocaleLowerCase('vi');
+
+export function answersMatch(task,raw){
+ const canonical=value=>{
+  let text=normalizeAnswer(value);
+  if(task.skill==='ordering')text=text.replace(/\s*,\s*/g,',');
+  if(task.skill==='model-equation')text=text.replace(/−/g,'-').replace(/\s*([+=-])\s*/g,'$1');
+  if(['ruler','centimetres','measurement-problem','estimation'].includes(task.skill))text=text.replace(/\s*cm$/,'');
+  return text;
+ };
+ return [task.answer,...(task.acceptedAnswers||[])].some(answer=>canonical(raw)===canonical(answer));
+}

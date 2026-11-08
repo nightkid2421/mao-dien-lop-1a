@@ -1,3 +1,4 @@
+import {extensionLessons,buildExtensionLesson} from './math-grade1-topics.js';
 // Original practice aligned with Grade 1 Kết nối tri thức / CTGDPT 2018.
 // These are short practice lessons, not the textbook's numbered lessons.
 export const MATH_VERSION='grade1-foundations-v1';
@@ -7,11 +8,11 @@ export const mathLessons=Array.from({length:40},(_,i)=>{
  const block=Math.floor(i/10),step=i%10,operation=block%2?'−':'+',range=block<2?10:20;
  const cap=range===10?caps[step]:11+step;
  return Object.freeze({level:i+1,id:`g1-${operation==='+'?'add':'sub'}${range}-${String(step+1).padStart(2,'0')}`,operation,range,cap,step,
-  title:`${operation==='+'?'Cộng':'Trừ'} trong phạm vi ${range}`,
+  book:[operation==='+'?10:11,12,13],title:`${operation==='+'?'Cộng':'Trừ'} trong phạm vi ${range}`,
   focus:range===10?focuses[step]:step===9?'Ôn tập đến 20':`Luyện đến ${cap}, không nhớ`,
   example:operation==='+'?'Cộng là thêm vào.':'Trừ là bớt đi.'});
-});
-export const mathLesson=level=>mathLessons[Math.max(0,Math.min(39,Math.trunc(Number(level)||1)-1))];
+}).concat(extensionLessons);
+export const mathLesson=level=>mathLessons[Math.max(0,Math.min(mathLessons.length-1,Math.trunc(Number(level)||1)-1))];
 function pairsFor(lesson){
  const {operation,range,cap,step}=lesson,pairs=[];
  for(let a=0;a<=cap;a++)for(let b=0;b<=cap;b++){
@@ -31,7 +32,9 @@ function pairsFor(lesson){
  return pairs;
 }
 export function buildMathLesson(level){
- const lesson=mathLesson(level),pairs=pairsFor(lesson);
+ const lesson=mathLesson(level);
+ if(lesson.level>40)return buildExtensionLesson(lesson);
+ const pairs=pairsFor(lesson);
  // Spread practice across the available facts; rotate between arithmetic,
  // counting objects and familiar situations, rather than jumping number ranges.
  return Array.from({length:10},(_,i)=>{
