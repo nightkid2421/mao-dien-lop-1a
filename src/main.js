@@ -184,8 +184,8 @@ $('player-name').addEventListener('input',()=>{const remembered=savedPlayers.fin
 $('login-form').onsubmit=e=>{e.preventDefault();const name=$('player-name').value.trim();if(!name){$('player-name').focus();return;}const p={name,color};try{localStorage.setItem('mao-dien-profile',JSON.stringify(p));localStorage.setItem('mao-dien-auth-mode','local');}catch{}applyProfile(p);syncStatus.textContent='Chơi trên máy này';};$('profile').onclick=()=>{if(cloud.account){accountDialog.showModal();return;}authCard.classList.add('hidden');localForm.classList.remove('hidden');$('login').classList.remove('hidden');$('player-name').value=profile?.name||'';};
 let audioContext=null,soundOn=true;
 try{soundOn=localStorage.getItem('mao-dien-sound')!=='off';}catch{}
-const yardMusic=new YardMusic({getContext:()=>audioContext??=new AudioContext()});
-function updateYardMusic(){yardMusic.update({enabled:soundOn,active:!!profile&&mode==='yard'&&$('login').classList.contains('hidden')});}
+const yardMusic=new YardMusic({onFocus:()=>Object.keys(keys).forEach(key=>keys[key]=false),onEnable:()=>{if(!soundOn)toggleSound();}});
+function updateYardMusic(){yardMusic.update({enabled:soundOn,active:!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&!document.querySelector('dialog[open]')});}
 const rewardSoundButton=document.createElement('button');rewardSoundButton.type='button';rewardSoundButton.id='reward-sound';answerDialog.appendChild(rewardSoundButton);
 function updateSoundButtons(){for(const button of [$('sound'),rewardSoundButton]){button.textContent=soundOn?'♪':'♫';button.setAttribute('aria-label',soundOn?'Tắt âm thanh':'Bật âm thanh');button.setAttribute('aria-pressed',String(soundOn));button.title=soundOn?'Tắt âm thanh':'Bật âm thanh';}rewardSoundButton.textContent=soundOn?'♪ Âm thanh: bật':'♫ Âm thanh: tắt';}
 function toggleSound(){soundOn=!soundOn;updateYardMusic();try{localStorage.setItem('mao-dien-sound',soundOn?'on':'off');}catch{}if(!soundOn){audioContext?.suspend();window.speechSynthesis?.cancel();}updateSoundButtons();}

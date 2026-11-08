@@ -1,112 +1,154 @@
-// Original instrumental miniatures: no recordings, lyrics or third-party requests.
-// Pentatonic melodies, a slow pulse and soft sine tones for the schoolyard.
-export const yardSongs=[
-  {title:'Nắng sân trường',bpm:82,melody:[[72,1],[76,1],[79,2],[76,1],[74,1],[72,2],[74,1],[76,1],[81,2],[79,2],[76,2],[79,1],[81,1],[79,2],[76,1],[74,1],[72,2],[76,2],[74,2],[72,4]],bass:[48,53,55,48]},
-  {title:'Bước chân nhỏ',bpm:78,melody:[[74,2],[77,1],[81,1],[79,2],[77,2],[74,1],[72,1],[74,2],[77,2],[79,2],[81,2],[79,1],[77,1],[74,2],[72,2],[69,2],[72,2],[74,4]],bass:[50,55,48,50]},
-  {title:'Bạn mới',bpm:86,melody:[[79,1],[76,1],[74,2],[72,2],[74,2],[76,1],[79,1],[81,2],[79,2],[76,2],[74,1],[76,1],[79,2],[76,2],[74,2],[72,2],[69,2],[72,4]],bass:[48,57,53,55]}
-];
-const frequency=midi=>440*2**((midi-69)/12);
+import './yard-music.css';
 
-export function musicTone(context,output,midi,start,duration,volume=.14) {
-  const envelope=context.createGain();envelope.gain.setValueAtTime(0,start);
-  envelope.gain.linearRampToValueAtTime(volume,start+.04);
-  envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
-  envelope.connect(output);
-  const oscillators=[1,2].map((partial,index)=>{
-    const oscillator=context.createOscillator(),gain=context.createGain();
-    oscillator.type='sine';oscillator.frequency.value=frequency(midi)*partial;
-    gain.gain.value=index===0?1:.12;
-    oscillator.connect(gain);gain.connect(envelope);
-    oscillator.start(start);oscillator.stop(start+duration+.05);
-    oscillator.onended=()=>{oscillator.disconnect();gain.disconnect();};
-    return oscillator;
+// Public official uploads, verified using YouTube oEmbed on 2026-11-08.
+export const yardSongs=Object.freeze([
+  {id:'BwN3NiZt-PU',title:'Bống Bống Bang Bang',artist:'365',channel:'Ngo Thanh Van Official'},
+  {id:'9AF-Zs-opjI',title:'Trạng Tí',artist:'365',channel:'Ngo Thanh Van Official'},
+  {id:'EY2xzvjtKts',title:'Bắc Kim Thang',artist:'Bé MinChu',channel:'Kênh Thiếu Nhi - BHMEDIA'}
+]);
+let apiPromise;
+function youtubeAPI() {
+  if(window.YT?.Player)return Promise.resolve(window.YT);
+  if(apiPromise)return apiPromise;
+  apiPromise=new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='https://www.youtube.com/iframe_api';script.async=true;
+    const previous=window.onYouTubeIframeAPIReady;
+    const timeout=setTimeout(()=>fail(),15000);
+    function fail(){clearTimeout(timeout);script.remove();apiPromise=null;reject(new Error('youtube-unavailable'));}
+    window.onYouTubeIframeAPIReady=()=>{clearTimeout(timeout);previous?.();resolve(window.YT);};
+    script.addEventListener('error',fail,{once:true});document.head.append(script);
   });
-  oscillators[0].addEventListener('ended',()=>envelope.disconnect(),{once:true});
-  return oscillators;
+  return apiPromise;
 }
 
 export class YardMusic {
-  constructor({getContext}) {
-    this.getContext=getContext;this.enabled=true;this.active=false;this.unlocked=false;
-    this.playing=false;this.starting=false;this.revision=0;this.songIndex=0;
-    this.unlock=()=>{this.unlocked=true;this.sync();};
-    document.addEventListener('pointerdown',this.unlock,{capture:true});
-    document.addEventListener('keydown',this.unlock,{capture:true});
-    this.visibility=()=>this.sync();
-    document.addEventListener('visibilitychange',this.visibility);
-    this.hide=()=>this.stop();window.addEventListener('pagehide',this.hide);
-    this.show=()=>this.sync();window.addEventListener('pageshow',this.show);
+  constructor({onFocus=()=>{},onEnable=()=>{}}={}) {
+    this.onEnable=onEnable;this.enabled=true;this.active=false;this.opened=false;this.visible=false;
+    this.intent=false;this.playing=false;this.loading=false;this.ready=false;this.failed=false;this.generation=0;
+    this.songIndex=0;this.position=0;
+    this.root=document.createElement('section');this.root.id='yard-music';this.root.className='yard-music';
+    this.root.setAttribute('aria-label','Nhạc sân trường');this.root.hidden=true;
+    this.root.innerHTML=`<button type="button" id="music-open" aria-expanded="false" aria-controls="music-panel">♫ Nhạc sân trường</button>
+      <div id="music-panel" hidden>
+        <div class="music-heading"><h2>Nhạc sân trường</h2><button type="button" id="music-close" aria-label="Đóng nhạc sân trường">×</button></div>
+        <div id="music-video"></div>
+        <div class="music-options"><label for="music-song">Chọn bài hát</label><select id="music-song"></select>
+          <div class="music-actions"><button type="button" id="music-play">▶ Phát nhạc</button><button type="button" id="music-next">Bài tiếp →</button></div>
+          <p id="music-status" role="status" aria-live="polite">Chọn Phát nhạc để nghe trên YouTube.</p>
+          <a id="music-source" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </div>`;
+    document.body.append(this.root);
+    const find=id=>this.root.querySelector('#'+id);
+    this.launcher=find('music-open');this.panel=find('music-panel');this.frame=find('music-video');
+    this.select=find('music-song');this.playButton=find('music-play');this.status=find('music-status');this.source=find('music-source');
+    yardSongs.forEach((song,index)=>{const option=document.createElement('option');option.value=index;option.textContent=`${song.title} · ${song.artist}`;this.select.append(option);});
+    this.renderSong();
+    this.launcher.onclick=()=>{this.opened=true;this.intent=true;this.failed=false;this.onEnable();this.render();this.sync();};
+    find('music-close').onclick=()=>{this.opened=false;this.intent=false;this.teardown();this.render();this.launcher.focus();};
+    this.playButton.onclick=()=>{
+      if(this.playing){this.intent=false;this.player?.pauseVideo();}
+      else{if(this.failed)this.teardown();this.intent=true;this.failed=false;this.onEnable();this.sync();}
+    };
+    find('music-next').onclick=()=>this.choose((this.songIndex+1)%yardSongs.length);
+    this.select.onchange=()=>this.choose(Number(this.select.value));
+    this.root.addEventListener('pointerdown',onFocus);
+    this.root.addEventListener('focusin',onFocus);
+    this.root.addEventListener('keydown',event=>{event.stopPropagation();if(event.key==='Escape'){find('music-close').click();}});
+    this.observer=new IntersectionObserver(entries=>{this.visible=entries[0].intersectionRatio>.5;this.sync();},{threshold:[0,.5,.51,1]});
+    this.observer.observe(this.frame);
+    document.addEventListener('visibilitychange',()=>this.sync());
+    window.addEventListener('pagehide',()=>this.teardown());
+    window.addEventListener('pageshow',()=>this.sync());
   }
 
   update({enabled,active}) {
     if(this.enabled===enabled&&this.active===active)return;
-    this.enabled=enabled;this.active=active;this.sync();
+    this.enabled=enabled;this.active=active;this.render();this.sync();
+  }
+
+  allowed() {return this.enabled&&this.active&&this.opened&&this.visible&&!document.hidden;}
+
+  render() {
+    this.root.hidden=!this.active;this.panel.hidden=!this.opened;this.launcher.hidden=this.opened;
+    this.launcher.setAttribute('aria-expanded',String(this.opened));
+  }
+
+  renderSong() {
+    const song=yardSongs[this.songIndex];this.select.value=String(this.songIndex);
+    this.source.href=`https://www.youtube.com/watch?v=${song.id}`;
+    this.source.textContent=`YouTube · ${song.channel}`;
+  }
+
+  choose(index) {
+    this.songIndex=index;this.position=0;this.intent=true;this.failed=false;this.renderSong();this.onEnable();
+    if(this.ready&&this.allowed()){
+      this.status.textContent='Đang mở bài hát…';
+      this.player.loadVideoById({videoId:yardSongs[index].id,startSeconds:0});
+    }else{this.teardown();this.sync();}
   }
 
   sync() {
-    const wanted=this.enabled&&this.active&&!document.hidden&&this.unlocked;
-    if(!wanted){if(this.playing||this.starting)this.stop();return;}
-    if(!this.playing&&!this.starting)void this.start();
+    if(!this.allowed()){
+      if(this.player||this.loading)this.teardown();
+      if(!this.enabled)this.status.textContent='Âm thanh đang tắt. Chọn Phát nhạc để bật lại.';
+      return;
+    }
+    if(this.failed)return;
+    if(!this.player&&!this.loading)void this.create();
+    else if(this.ready&&this.intent&&!this.playing)this.player.playVideo();
   }
 
-  async start() {
-    this.starting=true;const revision=++this.revision;
+  async create() {
+    this.loading=true;const generation=++this.generation;
+    this.status.textContent='Đang mở YouTube…';
     try{
-      const context=this.getContext();await context.resume();
-      if(revision!==this.revision)return;
-      if(!this.enabled||!this.active||document.hidden){this.starting=false;return;}
-      this.context=context;this.output=context.createGain();this.output.gain.value=.28;
-      this.output.connect(context.destination);this.voices=new Set();
-      this.playing=true;this.starting=false;this.nextTime=context.currentTime+.06;
-      this.events=[];this.eventIndex=0;this.schedule();
-      this.timer=setInterval(()=>this.schedule(),100);
-    }catch{if(revision===this.revision){this.starting=false;this.unlocked=false;}}
-  }
-
-  arrange() {
-    const song=yardSongs[this.songIndex],beat=60/song.bpm;
-    this.currentTitle=song.title;
-    const events=[];let position=0;
-    for(let repeat=0;repeat<2;repeat++)for(const [note,length] of song.melody){
-      events.push({offset:position*beat,note,duration:Math.min(length*beat*.85,1.8),volume:.14});
-      position+=length;
-    }
-    for(let step=0;step<position;step+=4){
-      const bass=song.bass[Math.floor(step/8)%song.bass.length];
-      events.push({offset:step*beat,note:bass,duration:2.4,volume:.09});
-      if(step%8===0)events.push({offset:step*beat,note:bass+7,duration:2.2,volume:.035});
-    }
-    this.songDuration=(position+4)*beat;
-    this.events=events.sort((a,b)=>a.offset-b.offset);this.eventIndex=0;
-  }
-
-  schedule() {
-    if(!this.playing)return;
-    const context=this.context;
-    if(!this.events.length)this.arrange();
-    while(this.eventIndex<this.events.length&&this.nextTime+this.events[this.eventIndex].offset<context.currentTime+.35){
-      const event=this.events[this.eventIndex++];
-      const start=this.nextTime+event.offset;
-      // Skip stale notes after a stalled browser rather than playing a burst.
-      if(start<context.currentTime)continue;
-      for(const oscillator of musicTone(context,this.output,event.note,start,event.duration,event.volume)){
-        this.voices.add(oscillator);oscillator.addEventListener('ended',()=>this.voices.delete(oscillator),{once:true});
-      }
-    }
-    if(this.eventIndex===this.events.length&&context.currentTime>=this.nextTime+this.songDuration){
-      this.nextTime=Math.max(context.currentTime+.06,this.nextTime+this.songDuration);
-      this.songIndex=(this.songIndex+1)%yardSongs.length;this.arrange();
+      const YT=await youtubeAPI();
+      if(generation!==this.generation)return;
+      if(!this.allowed()){this.loading=false;return;}
+      const host=document.createElement('div');this.frame.replaceChildren(host);
+      this.player=new YT.Player(host,{
+        host:'https://www.youtube-nocookie.com',width:'100%',height:203,
+        videoId:yardSongs[this.songIndex].id,
+        playerVars:{autoplay:0,controls:1,playsinline:1,rel:0,origin:location.origin,start:Math.floor(this.position)},
+        events:{
+          onReady:event=>{
+            if(generation!==this.generation)return;
+            this.loading=false;this.ready=true;
+            event.target.getIframe().title=`YouTube: ${yardSongs[this.songIndex].title}`;
+            event.target.getIframe().setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+            event.target.setVolume(25);
+            this.status.textContent='Nhấn ▶ nếu trình duyệt chưa cho phát nhạc.';
+            if(this.allowed()&&this.intent)event.target.playVideo();
+          },
+          onStateChange:event=>{
+            if(generation!==this.generation)return;
+            if(event.data===1){
+              if(!this.allowed()){this.teardown();return;}
+              this.playing=true;this.intent=true;this.playButton.textContent='Ⅱ Tạm dừng';
+              this.status.textContent=`Đang phát: ${yardSongs[this.songIndex].title}`;
+            }else if(event.data===2){
+              this.playing=false;this.intent=false;this.playButton.textContent='▶ Phát nhạc';this.status.textContent='Đã tạm dừng.';
+            }else if(event.data===0){
+              this.playing=false;
+              if(this.allowed()&&this.intent)this.choose((this.songIndex+1)%yardSongs.length);
+            }
+          },
+          onAutoplayBlocked:()=>{if(generation===this.generation){this.playing=false;this.intent=false;this.playButton.textContent='▶ Phát nhạc';this.status.textContent='Nhấn ▶ trên video hoặc Phát nhạc để bắt đầu.';}},
+          onError:()=>{if(generation===this.generation){this.failed=true;this.playing=false;this.playButton.textContent='↻ Thử lại';this.status.textContent='Video chưa phát được. Em chọn bài khác hoặc mở liên kết YouTube bên dưới nhé.';}}
+        }
+      });
+    }catch{
+      if(generation!==this.generation)return;
+      this.loading=false;this.failed=true;this.status.textContent='Chưa kết nối được YouTube. Chọn Phát nhạc để thử lại.';
     }
   }
 
-  stop() {
-    ++this.revision;this.starting=false;this.playing=false;clearInterval(this.timer);
-    if(this.output){
-      const output=this.output,context=this.context,voices=[...this.voices];
-      output.gain.cancelScheduledValues(context.currentTime);
-      output.gain.setTargetAtTime(0,context.currentTime,.015);
-      for(const oscillator of voices){try{oscillator.stop(context.currentTime+.06);}catch{}}
-      setTimeout(()=>output.disconnect(),100);this.voices.clear();this.output=null;
-    }
+  teardown() {
+    ++this.generation;
+    if(this.ready&&!this.failed){try{this.position=this.player.getCurrentTime()||0;}catch{}}
+    try{this.player?.destroy();}catch{}
+    this.player=null;this.frame.replaceChildren();this.ready=false;this.loading=false;this.playing=false;
+    this.playButton.textContent='▶ Phát nhạc';
   }
 }

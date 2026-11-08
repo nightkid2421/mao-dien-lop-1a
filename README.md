@@ -69,4 +69,10 @@ Toán tăng phạm vi 5–100. Ba môn còn lại có 3 mức bài mẫu, sau đ
 
 ## Nhạc sân trường
 
-Ba bản nhạc không lời tự soạn (Nắng sân trường, Bước chân nhỏ, Bạn mới) được tổng hợp bằng Web Audio, âm lượng nhỏ và tiết tấu chậm. Nhạc bắt đầu sau thao tác đầu tiên khi ở sân trường, dừng khi vào lớp, mở màn hình chọn hồ sơ hoặc chuyển tab. Nút âm thanh bật/tắt cả nhạc nền và tiếng thưởng; lựa chọn được lưu trên thiết bị. Không tải nhạc hoặc gửi yêu cầu đến dịch vụ bên ngoài.
+Trình phát YouTube hiển thị video chính thức: Bống Bống Bang Bang và Trạng Tí (Ngo Thanh Van Official), Bắc Kim Thang – Bé MinChu (Kênh Thiếu Nhi - BHMEDIA). ID và nguồn nằm trong `src/yard-music.js`; đã đối chiếu YouTube oEmbed ngày 08/11/2026.
+
+Chỉ kết nối YouTube khi người dùng bấm “Nhạc sân trường”. Video hiện rõ, có điều khiển gốc, chọn bài và bài tiếp; hết bài chuyển sang bài trong danh sách đã chọn. Khung video tối thiểu 200 × 200, dùng `youtube-nocookie.com`, có `origin` và giữ Referer theo `strict-origin-when-cross-origin`. Âm lượng ban đầu 25%; người dùng có thể chỉnh bằng điều khiển YouTube. Không tải hoặc tách MP3.
+
+Video dừng khi đóng khung nhạc, vào lớp, mở hộp thoại, chuyển tab hoặc khung video bị cuộn khuất quá nửa. Nút âm thanh chung vẫn bật/tắt nhạc và âm thanh phần thưởng; giữ lựa chọn trên thiết bị. Nếu trình duyệt chặn phát tự động, giao diện yêu cầu bấm phát; nếu video bị gỡ/chặn nhúng, có thể chọn bài khác hoặc mở nguồn chính thức.
+
+Website hướng tới trẻ em cần được gắn thẻ tương ứng trong Search Console theo [hướng dẫn Google](https://support.google.com/youtube/answer/171780?hl=vi). Thẻ `google-site-verification` phục vụ xác minh quyền sở hữu để cấu hình này.
