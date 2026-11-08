@@ -11,6 +11,9 @@
 /* The second unit follows the full-height game; it never overlays the controls. */
 .ads-layout{overflow-y:auto}
 .ads-layout main{min-height:100dvh}
+.ads-layout #world{position:absolute;bottom:auto;height:100dvh}
+.ads-layout #school-ad,.ads-layout.school-overview .intro{position:absolute}
+.ads-layout #name-tag{position:fixed}
 .ad-bottom{position:relative;inset:auto;width:760px;margin:24px 0 28px 36px}
 #ad-content-bottom{width:728px;min-height:90px;line-height:0}
 .ad-bottom .ad-placeholder{width:728px;height:90px}

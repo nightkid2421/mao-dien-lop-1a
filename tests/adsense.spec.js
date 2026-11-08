@@ -59,6 +59,8 @@ test('ad replaces the journey card, keeps the full-screen game viewport and uses
   await expect(page.locator('#ad-content-bottom ins')).toHaveCount(0);
   await bottom.scrollIntoViewIfNeeded();
   await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
+  const scrolledCanvas=await page.locator('#world canvas').boundingBox();
+  expect((await bottom.boundingBox()).y).toBeGreaterThanOrEqual(scrolledCanvas.y+scrolledCanvas.height+20);
   const banner=page.locator('#ad-content-bottom ins');
   await expect(banner).toHaveAttribute('data-ad-slot','9245322165');
   await expect(banner).toHaveAttribute('data-tag-for-age-treatment','1');

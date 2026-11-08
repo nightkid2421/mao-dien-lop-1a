@@ -288,6 +288,7 @@ let last=performance.now();function animate(now){
 }camera.position.set(0,21,27);requestAnimationFrame(animate);
 function resizeWorld(){viewport=gameViewport();camera.aspect=viewport.width/viewport.height;camera.updateProjectionMatrix();renderer.setSize(viewport.width,viewport.height);}
 ads.onLayoutChange=resizeWorld;window.addEventListener('resize',resizeWorld);
+window.addEventListener('scroll',()=>{viewport=gameViewport();},{passive:true});
 
 function flushWorld(){if(!profile)return;const fingerprint=JSON.stringify(snapshotWorld());if(fingerprint!==lastWorldFingerprint)saveProgress();}
 setInterval(flushWorld,750);
