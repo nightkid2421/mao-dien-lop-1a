@@ -37,7 +37,7 @@ test('ad replaces the journey card, keeps the full-screen game viewport and uses
   const state=await prepare(page);
   await expect(page.locator('.quest,#progress,#step1')).toHaveCount(0);
   await expect(page.locator('#school-ad')).toBeVisible();
-  await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
   const ad=page.locator('#school-ad ins.adsbygoogle');
   await expect(ad).toHaveAttribute('data-ad-client','ca-pub-3118526872076971');
   await expect(ad).toHaveAttribute('data-ad-slot','7904495340');
@@ -55,17 +55,18 @@ test('ad replaces the journey card, keeps the full-screen game viewport and uses
   await expect(page.locator('#location-text')).toContainText('Lớp 1A');
   await page.locator('#back').click();await expect(page.locator('#back')).toBeHidden();
   const bottom=page.locator('#school-ad-bottom');
-  const bottomBox=await bottom.boundingBox();expect(bottomBox.y).toBeGreaterThanOrEqual(900);
-  await expect(page.locator('#ad-content-bottom ins')).toHaveCount(0);
-  await bottom.scrollIntoViewIfNeeded();
+  const bottomBox=await bottom.boundingBox();
+  expect(bottomBox.x+bottomBox.width/2).toBe(640);expect(bottomBox.y+bottomBox.height).toBe(896);
+  expect(await page.evaluate(()=>document.documentElement.scrollHeight)).toBe(900);
   await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
-  const scrolledCanvas=await page.locator('#world canvas').boundingBox();
-  expect((await bottom.boundingBox()).y).toBeGreaterThanOrEqual(scrolledCanvas.y+scrolledCanvas.height+20);
+  for(const selector of ['.controls','.location','#sound','#playground-controls','.student-chat']){
+    const control=page.locator(selector);if(await control.isVisible()){const box=await control.boundingBox();expect(box.y+box.height<=bottomBox.y-12||box.x+box.width<=bottomBox.x-12||box.x>=bottomBox.x+bottomBox.width+12).toBe(true);}
+  }
   const banner=page.locator('#ad-content-bottom ins');
   await expect(banner).toHaveAttribute('data-ad-slot','9245322165');
   await expect(banner).toHaveAttribute('data-tag-for-age-treatment','1');
   expect((await banner.boundingBox()).width).toBe(728);expect((await banner.boundingBox()).height).toBe(90);
-  await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(500);
+  await page.evaluate(()=>{window.drawTestFrame=true;});await expect.poll(()=>page.evaluate(()=>window.drawTestFrame),{timeout:30000}).toBe(false);
   await page.screenshot({path:'test-results/adsense-bottom.png'});
   await page.setViewportSize({width:390,height:844});await expect(page.locator('#school-ad')).toBeHidden();
   await expect(bottom).toBeHidden();
@@ -73,7 +74,7 @@ test('ad replaces the journey card, keeps the full-screen game viewport and uses
   await expect.poll(async()=>(await page.locator('#world canvas').boundingBox()).width).toBe(390);
   await page.setViewportSize({width:1280,height:900});await expect(page.locator('#school-ad')).toBeVisible();
   expect(state.scriptCount()).toBe(1);expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(2);
-  await page.evaluate(()=>{window.drawTestFrame=true;});await page.waitForTimeout(500);await page.screenshot({path:'test-results/adsense-layout.png'});
+  await page.evaluate(()=>{window.drawTestFrame=true;});await expect.poll(()=>page.evaluate(()=>window.drawTestFrame),{timeout:30000}).toBe(false);await page.screenshot({path:'test-results/adsense-layout.png'});
   expect(state.errors).toEqual([]);
 });
 
@@ -105,10 +106,11 @@ for(const size of [{width:768,height:1024},{width:1024,height:768}]){
     try{
       const page=await context.newPage();const state=await prepare(page);
       await expect(page.locator('#school-ad')).toBeVisible();
-      await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
-      const bottom=page.locator('#school-ad-bottom');await bottom.scrollIntoViewIfNeeded();
       await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
-      const box=await bottom.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(size.width);
+      const bottom=page.locator('#school-ad-bottom');
+      await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(2);
+      const box=await bottom.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(size.width);expect(box.y+box.height).toBe(size.height-4);expect(box.x+box.width/2).toBe(size.width/2);
+      for(const selector of ['.mobile-pad','.location','#sound','.student-chat','.ad-privacy']){const control=page.locator(selector);if(await control.isVisible()){const r=await control.boundingBox();expect(r.y+r.height<=box.y-8||r.x+r.width<=box.x-8||r.x>=box.x+box.width+8).toBe(true);}}
       expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(size.width);
       await page.setViewportSize({width:size.height,height:size.width});
       await expect(page.locator('#school-ad')).toBeVisible();
@@ -126,4 +128,15 @@ test('a landscape phone makes no Google ad request',async({browser})=>{
     await expect(page.locator('#school-ad-bottom')).toBeHidden();
     expect(state.scriptCount()).toBe(0);expect(state.errors).toEqual([]);
   }finally{await context.close();}
+});
+
+test('classroom lesson and subject controls stay above the centered footer banner',async({page})=>{
+  await page.setViewportSize({width:1280,height:900});
+  await page.addInitScript(()=>localStorage.setItem('mao-dien-players',JSON.stringify([{name:'Bạn thử',color:'#ed9b57',score:0,level:1,subject:'math',world:{mode:'class',seated:true,seatNumber:40,chooseSubject:false}}])));
+  const state=await prepare(page);await expect(page.locator('body')).toHaveClass(/studying/);
+  const banner=await page.locator('#school-ad-bottom').boundingBox();
+  for(const selector of ['#change-subject','#leave-seat','#lesson-navigation']){
+    await expect(page.locator(selector)).toBeVisible();const box=await page.locator(selector).boundingBox();expect(box.y+box.height).toBeLessThanOrEqual(banner.y-12);
+  }
+  await page.locator('#change-subject').click();await expect(page.locator('#subject-dialog')).toBeVisible();expect(state.errors).toEqual([]);
 });

@@ -8,14 +8,22 @@
 @media(max-width:600px){.ad-privacy{left:18px}}
 @media(max-width:767px),(max-height:599px){.ad-panel{display:none!important}}
 
-/* The second unit follows the full-height game; it never overlays the controls. */
-.ads-layout{overflow-y:auto}
+/* Reserve only the banner footprint, leaving the scene visible on both sides.
+   The canvas keeps its camera/viewport size and the banner does not follow page scrolling. */
+.ads-layout{--ad-footer-space:122px}
 .ads-layout main{min-height:100dvh}
-.ads-layout #world{position:absolute;bottom:auto;height:100dvh}
-.ads-layout #school-ad,.ads-layout.school-overview .intro{position:absolute}
-.ads-layout #name-tag{position:fixed}
-.ad-bottom{position:relative;inset:auto;width:760px;margin:24px 0 28px 36px}
-#ad-content-bottom{width:728px;min-height:90px;line-height:0}
-.ad-bottom .ad-placeholder{width:728px;height:90px}
-
-@media(min-width:768px) and (max-width:799px){.ad-bottom{margin-inline:4px}}
+.ads-layout #world{clip-path:polygon(0 0,100% 0,100% 100%,calc(50% + 364px) 100%,calc(50% + 364px) calc(100% - var(--ad-footer-space)),calc(50% - 364px) calc(100% - var(--ad-footer-space)),calc(50% - 364px) 100%,0 100%)}
+.ad-bottom{position:absolute;top:auto;right:auto;left:50%;bottom:4px;transform:translateX(-50%);width:728px;height:108px;margin:0;padding:0;border:0;border-radius:4px;background:#fffdf5;box-shadow:none}
+.ad-bottom h2{height:18px;margin:0;padding-left:8px;font-size:9px;line-height:18px}
+#ad-content-bottom{width:728px;height:90px;line-height:0}
+.ad-bottom .ad-placeholder{width:728px;height:90px;border-radius:0}
+.ads-layout .location,.ads-layout .controls{bottom:132px}
+.ads-layout .sound{bottom:136px}
+.ads-layout #playground-controls{bottom:206px}
+.ads-layout #leave-seat,.ads-layout #change-subject{bottom:132px}
+.ads-layout #lesson-navigation{bottom:200px}
+.ads-layout .interaction{bottom:220px}
+@media(max-width:1400px){.ads-layout footer{display:none}}
+@media(max-width:1100px){.ads-layout .student-chat{bottom:132px}.ads-layout .ad-privacy{bottom:124px}}
+@media(min-width:768px) and (max-width:800px){.ads-layout .mobile-pad{bottom:132px}.ads-layout .sound{bottom:250px}.ads-layout .interaction{bottom:280px}.ads-layout #playground-controls{bottom:206px}}
+.ads-layout.studying.math-learning #change-subject{bottom:132px}
