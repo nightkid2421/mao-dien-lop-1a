@@ -266,24 +266,6 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
     classroomGroup.add(dMesh);
   }
 
-  // 9. Ceiling Fans & Pendant Lights
-  for (const fx of [-4, 4]) {
-    for (const fz of [-2, 3]) {
-      // Fan rod
-      createCyl(classroomGroup, 0.035, 1.2, '#555555', fx, 4.4, fz);
-      // Fan motor hub
-      createCyl(classroomGroup, 0.22, 0.14, '#4d7c5b', fx, 3.8, fz);
-      // 3 blades (quạt trần xanh đặc trưng lớp học)
-      for (let b = 0; b < 3; b++) {
-        const angle = (b * Math.PI * 2) / 3;
-        const blade = createBox(classroomGroup, 1.2, 0.02, 0.18, '#5d9c6e', fx, 3.8, fz);
-        blade.position.x = fx + Math.cos(angle) * 0.65;
-        blade.position.z = fz + Math.sin(angle) * 0.65;
-        blade.rotation.y = angle;
-      }
-    }
-  }
-
   return classroomGroup;
 }
 
