@@ -2,19 +2,19 @@
 
 Trò chơi web 3D: đi qua cổng trường, vào lớp, chọn một trong 40 chỗ ngồi và học Toán, Tiếng Việt, Tiếng Anh, Tự nhiên & Xã hội.
 
-## Vị trí Google AdSense
+## Nội dung công khai và Google AdSense
 
-Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn). Đăng ký website `class.id.vn` trong AdSense; mã publisher và slot dùng chung, không phụ thuộc tên miền.
+Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn).
 
-Ô bên phải sử dụng đơn vị hiển thị cố định 250 × 250, publisher `ca-pub-3118526872076971`, slot `7904495340`. Ô cuối trang sử dụng banner 728 × 90, slot `9245322165`, căn giữa vùng chân màn hình, nhìn thấy ngay mà không cần cuộn. Chỉ vùng chữ nhật của banner ở giữa chân trang được dành riêng; cảnh 3D vẫn hiện hai bên, không đổi kích thước canvas hoặc camera. Các nút điều khiển được đặt phía trên, không đè lên quảng cáo. Mã nằm trong `src/adsense.js`; thẻ xác minh có trong `index.html`, tệp ủy quyền có tại `/ads.txt`, và thông tin quyền riêng tư tại `/privacy.html`.
+Bản sửa 10/11/2026 gỡ bộ tải AdSense và hai vị trí quảng cáo khỏi toàn bộ game, gồm đăng nhập, chọn nhân vật, sân trường và bài học. Không chỉ ẩn khung: ứng dụng không chèn SDK, không tạo đơn vị quảng cáo và không gửi yêu cầu AdSense. Thẻ xác minh publisher trong index.html và /ads.txt được giữ; chúng không tự tải quảng cáo. Không bật lại Auto ads từ tài khoản khi chưa kiểm tra nội dung/phạm vi phù hợp.
 
-- Hiện trên máy tính và máy tính bảng, vùng hiển thị từ 768 × 600 trở lên; ô quảng cáo nằm tại vị trí thẻ “Hành trình của em” cũ (rộng 283 px, cách phải 36 px, cách trên 145 px), không thu hẹp canvas hoặc thay đổi camera. Điện thoại có vùng hiển thị nhỏ hơn ngưỡng này không tải quảng cáo, kể cả khi xoay ngang.
-- Chế độ phát triển không gọi Google; kiểm thử sử dụng script giả lập. Production chỉ nạp một script dùng chung và yêu cầu mỗi ô quảng cáo một lần, không làm mới theo nhịp multiplayer hay khi đổi cảnh.
-- Mỗi yêu cầu được gắn `data-tag-for-age-treatment="1"` theo tài liệu Google dành cho nội dung trẻ em. Không đưa dữ liệu tài khoản, học tập hoặc chat vào tham số quảng cáo.
-- Cần website được Google duyệt và tài khoản được phép phục vụ quảng cáo. Lúc tích hợp, tài khoản đang yêu cầu hoàn tất xác minh địa chỉ; việc thêm mã không tự gỡ được hạn chế này và không bảo đảm có doanh thu.
-- Không bật quảng cáo tự động hoặc đặt lời kêu gọi học sinh bấm quảng cáo.
+- `/gioi-thieu.html`: mục đích, phạm vi và giới hạn của học liệu.
+- `/huong-dan.html`: cách vào lớp, chọn môn và lưu tiến độ.
+- `/hoc-lieu.html`: bài mẫu công khai, có đề, gợi ý/đáp án và hoạt động thực hành; không cần đăng nhập hoặc WebGL.
+- `scripts/build-public-learning.mjs` dựng trang mẫu từ dữ liệu bài học thật khi `npm run build`; không sao chép câu hỏi vào một nguồn riêng.
+- Các liên kết công khai hiển thị cả trước đăng nhập. Trang `/privacy.html` mô tả đúng trạng thái không tải quảng cáo.
 
-Tài liệu: [vị trí trên trang trò chơi](https://support.google.com/adsense/answer/2768340?hl=en), [nhãn xử lý nội dung trẻ em](https://support.google.com/adsense/answer/3248194?hl=en).
+Việc sửa mã không tự gỡ lỗi xét duyệt. Chỉ gửi yêu cầu xem xét sau khi kiểm tra bản production. Tài khoản còn cần hoàn tất xác minh địa chỉ riêng; việc sửa website không thay thế bước đó và không bảo đảm Google phê duyệt.
 
 ## Tài khoản và đồng bộ
 

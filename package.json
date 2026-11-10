@@ -16,7 +16,7 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently -k -n api,web npm:dev:api npm:dev:web",
-    "build": "vite build",
+    "build": "node scripts/build-public-learning.mjs && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "dev:api": "node --watch server/index.js",
     "dev:web": "vite --host 0.0.0.0",

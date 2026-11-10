@@ -1,6 +1,5 @@
-/* A dedicated learning view: the board, one banner, and a compact dock below. */
+/* A dedicated learning view: the board and a compact dock below. */
 body.studying.in-classroom .intro,body.studying footer,body.studying .location{display:none}
-.ads-layout.studying #world{clip-path:none}
 body.studying #lesson-navigation{left:var(--study-center,50%);bottom:20px;width:min(980px,var(--study-width,calc(100% - 24px)));max-width:calc(100% - 24px);padding:10px 14px;border:1px solid #d6e2cf;box-shadow:0 6px 24px #18392c15;font-size:12px}
 body.studying .lesson-summary{gap:8px;justify-content:center;margin-bottom:7px}
 body.studying #lesson-focus{font-size:12px;line-height:1.5}
@@ -9,7 +8,6 @@ body.studying .lesson-pages button{padding:6px 10px}
 body.studying #lesson-navigation #change-subject,body.studying #lesson-navigation #leave-seat{position:static;transform:none;left:auto;bottom:auto;margin:0;border-radius:9px;padding:7px 12px;font-size:11px;box-shadow:none}
 body.studying .sound{bottom:84px;right:32px}
 body.studying .student-chat{bottom:18px}
-body.studying .ad-privacy{bottom:4px;left:12px}
 @media(max-width:600px){body.studying #lesson-navigation{padding:8px;font-size:11px}body.studying #lesson-focus{font-size:10px}body.studying .lesson-summary{flex-wrap:wrap}.study-actions{gap:6px}body.studying #lesson-navigation #change-subject,body.studying #lesson-navigation #leave-seat{font-size:10px;padding:7px 8px}body.studying .sound{top:150px;bottom:auto;left:12px;right:auto;width:34px;height:34px}body.studying .student-chat{top:150px;bottom:auto;right:12px;z-index:14}}
 body.studying #score-badge{top:100px;padding:8px 14px;font-size:12px;box-shadow:none}
 @media(max-width:800px){body.studying #score-badge{top:80px;right:18px;font-size:11px}body.studying #sync-status{top:124px}}

@@ -17,11 +17,10 @@ for(const size of [{width:1376,height:742},{width:2048,height:1043},{width:1440,
   await page.setViewportSize(size);const errors=await prepare(page),state=await page.evaluate(()=>window.classroomScreen()),{frame,bounds}=state;
   expect(bounds.left).toBeGreaterThanOrEqual(frame.left-2);expect(bounds.right).toBeLessThanOrEqual(frame.left+frame.width+2);expect(bounds.top).toBeGreaterThanOrEqual(frame.top-2);expect(bounds.bottom).toBeLessThanOrEqual(frame.top+frame.height+2);
   const heading=page.locator('.intro h1');await expect(heading).toBeVisible();await expect(heading).toContainText('Mỗi ngày đến trường');const title=await heading.boundingBox();expect(title.y+title.height).toBeLessThan(bounds.top);
-  if(size.width>=1100)expect(bounds.right-bounds.left).toBeGreaterThan(frame.width*.93);
-  if(size.width===1376)expect(bounds.right-bounds.left).toBeGreaterThan(718*1.2);
-  if(size.width===2048)expect(bounds.right-bounds.left).toBeGreaterThan(1230*1.2);
+  // Without a reserved ad column, short wide screens are limited by height.
+  if(size.width>=1100)expect(Math.max((bounds.right-bounds.left)/frame.width,(bounds.bottom-bounds.top)/frame.height)).toBeGreaterThan(.93);
   if(size.width>=1440)expect((bounds.right-bounds.left)/(state.old.right-state.old.left)).toBeGreaterThan(1.1);
-  for(const point of state.seats){expect(point.x).toBeGreaterThan(0);expect(point.x).toBeLessThan(size.width);expect(point.y).toBeGreaterThan(title.y+title.height);expect(point.y).toBeLessThan(size.height-(size.width>=768?122:70));}
+  for(const point of state.seats){expect(point.x).toBeGreaterThan(0);expect(point.x).toBeLessThan(size.width);expect(point.y).toBeGreaterThan(title.y+title.height);expect(point.y).toBeLessThan(size.height-(size.width>=768?80:70));}
   await expect(page.locator('#toast')).toHaveCSS('opacity','0');
   await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame),{timeout:30000}).toBe(false);await page.screenshot({path:`test-results/classroom-layout-${size.width}.png`});
   const choices=size.width===1376?[...state.seats.map((point,i)=>({point,n:i+1})),...state.chairs.map((point,i)=>({point,n:i+1}))]:[{point:state.seats[39],n:40}];
@@ -30,13 +29,13 @@ for(const size of [{width:1376,height:742},{width:2048,height:1043},{width:1440,
 }
 
 for(const size of [{width:1376,height:742},{width:768,height:1024},{width:390,height:844}]){
- test(`learning board stays clear of ads and controls at ${size.width}×${size.height}`,async({page})=>{
+ test(`learning board stays clear of controls without ads at ${size.width}×${size.height}`,async({page})=>{
   await page.setViewportSize(size);const errors=await prepare(page,{studying:true});
   await expect(page.locator('#school-ad-bottom')).toBeHidden();await expect(page.locator('.intro')).toBeHidden();await expect(page.locator('.location')).toBeHidden();
   const points=await page.evaluate(()=>window.studyScreen()),dock=await page.locator('#lesson-navigation').boundingBox();expect(points.top.x).toBeGreaterThan(8);expect(points.bottom.x).toBeLessThan(size.width-8);expect(points.top.y).toBeGreaterThan(105);expect(points.bottom.y).toBeLessThan(dock.y-8);
-  expect(points.banner.y).toBeGreaterThan(100);if(size.width>=768){await expect(page.locator('#school-ad')).toBeVisible();const side=await page.locator('#school-ad').boundingBox();expect(points.bottom.x).toBeLessThan(side.x-12);const badge=await page.locator('#score-badge').boundingBox();expect(badge.y+badge.height).toBeLessThan(side.y-4);}
+  expect(points.banner.y).toBeGreaterThan(100);await expect(page.locator('#school-ad,#school-ad-bottom')).toHaveCount(0);await expect(page.locator('.public-nav')).toBeHidden();
   await expect(page.locator('#lesson-navigation #change-subject')).toBeVisible();await expect(page.locator('#lesson-navigation #leave-seat')).toBeVisible();
   await expect(page.locator('#toast')).toHaveCSS('opacity','0');await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame),{timeout:30000}).toBe(false);await page.screenshot({path:`test-results/study-layout-${size.width}.png`});
-  const point=await page.evaluate(()=>window.studyTaskPoint());await page.mouse.click(point.x,point.y);await expect(page.locator('#answer-dialog')).toBeVisible();await page.locator('#close-answer').click();await page.locator('#leave-seat').click();await expect(page.locator('.intro')).toBeVisible();if(size.width>=768)await expect(page.locator('#school-ad-bottom')).toBeVisible();expect(errors).toEqual([]);
+  const point=await page.evaluate(()=>window.studyTaskPoint());await page.mouse.click(point.x,point.y);await expect(page.locator('#answer-dialog')).toBeVisible();await page.locator('#close-answer').click();await page.locator('#leave-seat').click();await expect(page.locator('.intro')).toBeVisible();await expect(page.locator('.public-nav')).toBeVisible();expect(errors).toEqual([]);
  });
 }
