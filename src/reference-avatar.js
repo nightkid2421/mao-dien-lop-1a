@@ -3,162 +3,315 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {normalizeAvatar,avatarKey} from './avatar-config.js';
 
-// Schoolchild proportions and clothing follow Vietnamese Primary School designs (Grades 1-5).
+// Pixar/Disney-styled Vietnamese Primary School 3D Avatars (Grades 1-5)
 const cache=new Map();
 const material=(color,roughness=.75)=>new THREE.MeshStandardMaterial({color,roughness});
-const white=material('#f8f8f5',.78),navy=material('#263352',.88),trim=material('#3e4b70',.8);
-const shirtWhite=material('#f8f8f5',.78);
-const shoeWhite=material('#ffffff',.7),shoeNavy=material('#242e47',.7);
-const hairMat=material('#2c201a',.60),pink=material('#f08aa8',.68);
+const white=material('#faf9f6',.78),navy=material('#243150',.88),trim=material('#3b4a6f',.8);
+const shirtWhite=material('#faf9f6',.78);
+const shoeWhite=material('#ffffff',.65),shoeNavy=material('#222e48',.72);
+const hairMat=material('#2b201a',.58),pink=material('#f08aa8',.65);
+
 if(typeof document!=='undefined'){
- const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d');c.fillStyle='#dfd3c3';c.fillRect(0,0,256,256);
- for(let i=0;i<110;i++){const x=i*2.6;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x-5,65,x+8,180,x+2,256);c.strokeStyle=i%3?'#b6a08a':'#f1e2ce';c.lineWidth=.5;c.stroke();}
- const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;hairMat.map=map;
- const bump=map.clone();bump.colorSpace=THREE.NoColorSpace;hairMat.bumpMap=bump;hairMat.bumpScale=.0015;
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d');
+ c.fillStyle='#2b201a';c.fillRect(0,0,256,256);
+ for(let i=0;i<120;i++){
+  const x=i*2.2;c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x-4,60,x+6,180,x+1,256);
+  c.strokeStyle=i%2===0?'#3d2e26':'#1f1713';c.lineWidth=1.2;c.stroke();
+ }
+ const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
+ hairMat.map=map;
 }
-const eyeWhite=new THREE.MeshPhysicalMaterial({color:'#fffdfa',roughness:.20,clearcoat:.6,clearcoatRoughness:.1});
-const iris=material('#4e3424',.24),pupil=material('#18110e',.18),shine=new THREE.MeshBasicMaterial({color:'#ffffff'});
-const lip=material('#b05c49',.85),mouth=material('#70362c',.93),tongue=material('#d8857d',.8),red=material('#d32f2f',.87);
-const skinPalette={light:'#fde2d0',warm:'#f4cca9',tan:'#d49e77',deep:'#9c6d4e'};
+
+const eyeWhite=new THREE.MeshPhysicalMaterial({color:'#ffffff',roughness:.12,clearcoat:.9,clearcoatRoughness:.05});
+const irisMat=material('#4a3120',.20),pupilMat=material('#120d0a',.15),shine=new THREE.MeshBasicMaterial({color:'#ffffff'});
+const lip=material('#b85c49',.82),mouth=material('#662e24',.95),tongue=material('#d8857d',.8),red=material('#d32f2f',.87);
+const skinPalette={light:'#fde6d6',warm:'#f5d0b0',tan:'#d69f78',deep:'#9e6e4f'};
 const gradeRibbonColors={1:'#f08aa8',2:'#f5e8d8',3:'#ba68c8',4:'#e066a3',5:'#e91e63'};
+
 const gradeScales={
- 1:{scale:0.96,head:1.03},
+ 1:{scale:0.96,head:1.02},
  2:{scale:1.00,head:1.00},
  3:{scale:1.04,head:0.98},
  4:{scale:1.08,head:0.96},
- 5:{scale:1.13,head:0.93}
+ 5:{scale:1.13,head:0.94}
 };
 
 function shared(key,create){if(!cache.has(key))cache.set(key,create());return cache.get(key);}
 function lathe(points,segments=28){return new THREE.LatheGeometry(points.map(([r,y])=>new THREE.Vector2(r,y)),segments);}
 function rounded(w,h,d,r=.015){return shared(`box:${w}:${h}:${d}:${r}`,()=>new RoundedBoxGeometry(w,h,d,3,r));}
 function ball(x,y,z,sx,sy,sz){const g=new THREE.SphereGeometry(1,24,16);g.scale(sx,sy,sz);g.translate(x,y,z);return g;}
-function tube(points,radius=.003){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),14,radius,6,false);}
+function tube(points,radius=.003){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),16,radius,8,false);}
 function merged(parts){const normalized=parts.map(p=>p.index?p.toNonIndexed():p);const geo=mergeGeometries(normalized,false);for(const p of new Set([...parts,...normalized]))p.dispose();return geo;}
 function mesh(parent,name,geometry,mat,x=0,y=0,z=0){const m=new THREE.Mesh(geometry,mat);m.name=name;m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m;}
 function whiteColors(geometry){const colors=new Float32Array(geometry.attributes.position.count*3);colors.fill(1);geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));return geometry;}
 function skinParts(parts){const geo=merged(parts);return whiteColors(geo);}
 function polygon(points,depth=.004){const shape=new THREE.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();return new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:.002,bevelThickness:.001,bevelSegments:2,steps:1});}
 
+// Sculpted Pixar/Disney Child Head with chubby cheeks, soft chin and cute button nose
 function childHead(){return shared('child-head',()=>{
- const geo=new THREE.SphereGeometry(1,56,40),p=geo.attributes.position,colors=[];
+ const geo=new THREE.SphereGeometry(1,64,48),p=geo.attributes.position,colors=[];
  for(let i=0;i<p.count;i++){
-  const ux=p.getX(i),uy=p.getY(i),uz=p.getZ(i),lower=Math.max(0,-uy);
-  const x=ux*.213*(1-lower*.13),y=uy*.237;
-  let z=uz*.181;
-  if(uz>0){
-   const eye=Math.exp(-((Math.abs(x)-.085)**2/.0010+(y+.005)**2/.0012));
-   z-=eye*.010;
-   z+=.014*Math.exp(-(x*x/.0005+(y+.061)**2/.0006));
+  const ux=p.getX(i),uy=p.getY(i),uz=p.getZ(i);
+  let x=ux*.224, y=uy*.236, z=uz*.192;
+  
+  if(uz > 0){
+   // Eye socket gentle indentation
+   const eye=Math.exp(-((Math.abs(x)-.082)**2/.0018+(y+.008)**2/.0020));
+   z -= eye*.018;
+
+   // Adorable chubby cheeks
+   const cheek=Math.exp(-((Math.abs(x)-.118)**2/.0025+(y+.052)**2/.0020));
+   x += Math.sign(x)*cheek*.025;
+   y -= cheek*.005;
+   z += cheek*.038;
+
+   // Cute button nose
+   const nose=Math.exp(-(x**2/.00032+(y+.038)**2/.0006));
+   z += nose*.026;
+
+   // Soft rounded child chin
+   const chin=Math.exp(-(x**2/.0012+(y+.142)**2/.0014));
+   z += chin*.018;
+   y -= chin*.004;
   }
+  
+  // Taper lower jaw gently
+  const lower=Math.max(0,-uy);
+  x *= (1 - lower*.10);
   p.setXYZ(i,x,y,z);
-  const blush=uz>0?Math.exp(-((Math.abs(x)-.13)**2/.0012+(y+.073)**2/.0009))*.16:0;
-  colors.push(1,1-blush,1-blush*.92);
+
+  // Soft rosy peach cheek blush
+  const blush = uz > 0 ? Math.exp(-((Math.abs(x)-.115)**2/.0016+(y+.062)**2/.0014))*.26 : 0;
+  colors.push(1, 1 - blush*.85, 1 - blush*.78);
  }
- geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();return geo;
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ geo.computeVertexNormals();
+ return geo;
 });}
 
 function addFace(head,skin){
  const details=shared('face-skin',()=>skinParts([
-  ball(-.210,-.040,-.002,.032,.047,.025),ball(.210,-.040,-.002,.032,.047,.025),
-  ball(0,-.062,.181,.022,.018,.022),ball(0,-.227,-.012,.057,.074,.054)
+  ball(-.212,-.038,-.002,.034,.050,.026),ball(.212,-.038,-.002,.034,.050,.026), // Outer earlobes
+  ball(0,-.040,.192,.022,.017,.022), // Nose tip
+  ball(0,-.218,-.012,.058,.076,.056) // Neck blend
  ]));mesh(head,'reference-face-skin',details,skin);
- const ears=shared('inner-ears',()=>merged([ball(-.224,-.041,.014,.012,.027,.009),ball(.224,-.041,.014,.012,.027,.009)]));
+
+ const ears=shared('inner-ears',()=>merged([ball(-.224,-.039,.012,.013,.028,.010),ball(.224,-.039,.012,.013,.028,.010)]));
  const earMaterial=skin.clone();earMaterial.vertexColors=false;earMaterial.color.offsetHSL(0,-.02,-.06);mesh(head,'reference-inner-ears',ears,earMaterial);
- const eyes=new THREE.Group();eyes.name='reference-eyes';eyes.position.y=-.005;head.add(eyes);
+
+ const eyes=new THREE.Group();eyes.name='reference-eyes';eyes.position.y=-.012;head.add(eyes);
+
+ // Large, expressive Disney/Pixar anime eyes
  for(const [name,mat,rx,ry,rz,z,dy] of [
-  ['sclera',eyeWhite,.043,.049,.017,.165,0],['iris',iris,.029,.034,.003,.182,-.003],['pupils',pupil,.018,.024,.002,.186,-.003]
- ])mesh(eyes,`reference-${name}`,shared(name,()=>merged([-1,1].map(side=>ball(side*.085,dy,z,rx,ry,rz)))),mat);
- mesh(eyes,'reference-eye-glints',shared('eye-glints',()=>merged([-1,1].flatMap(side=>[ball(side*.085-.010,.013,.190,.007,.008,.0015),ball(side*.085+.013,-.017,.190,.003,.0035,.0015)]))),shine);
- const brows=[],lids=[];
+  ['sclera',eyeWhite,.058,.068,.020,.172,0],
+  ['iris',irisMat,.042,.050,.006,.188,-.003],
+  ['pupils',pupilMat,.026,.033,.003,.192,-.003]
+ ])mesh(eyes,`reference-${name}`,shared(name,()=>merged([-1,1].map(side=>ball(side*.082,dy,z,rx,ry,rz)))),mat);
+
+ // Rich catchlights (sparkling eye glints)
+ mesh(eyes,'reference-eye-glints',shared('eye-glints',()=>merged([-1,1].flatMap(side=>[
+  ball(side*.082-.014,.022,.195,.011,.013,.0025), // Big upper catchlight
+  ball(side*.082+.015,-.020,.195,.005,.006,.0020), // Small lower catchlight
+  ball(side*.082-.002,-.024,.194,.004,.004,.0015)  // Subtle spark
+ ]))),shine);
+
+ // Eyelids, Eyelashes, Eyebrows
+ const brows=[],lids=[],lashes=[];
  for(const side of [-1,1]){
-  brows.push(tube([[side*.048,.079,.150],[side*.079,.092,.159],[side*.117,.077,.146]],.005));
-  lids.push(tube([[side*.046,.018,.173],[side*.077,.043,.178],[side*.112,.032,.170],[side*.128,.004,.161]],.002));
+  // Soft arched eyebrows
+  brows.push(tube([[side*.038,.082,.156],[side*.078,.102,.168],[side*.124,.082,.152]],.006));
+  // Double eyelid crease
+  lids.push(tube([[side*.036,.060,.178],[side*.078,.076,.185],[side*.120,.062,.172]],.0025));
+  // Thick cartoon upper eyeliner with winged outer tip
+  lashes.push(tube([[side*.028,.038,.176],[side*.062,.054,.188],[side*.100,.048,.186],[side*.132,.032,.174],[side*.146,.044,.166]],.0048));
  }
- mesh(head,'reference-brows',merged(brows),hairMat);mesh(eyes,'reference-lids',merged(lids),hairMat,0,.005,0);
- const smileShape=new THREE.Shape();smileShape.moveTo(-.036,-.113);smileShape.quadraticCurveTo(0,-.123,.036,-.113);smileShape.quadraticCurveTo(.024,-.140,0,-.140);smileShape.quadraticCurveTo(-.024,-.140,-.036,-.113);
- const smileGeometry=new THREE.ShapeGeometry(smileShape,20);smileGeometry.translate(0,.127,0);const smile=mesh(head,'reference-smile',smileGeometry,mouth,0,-.121,.156);smile.scale.y=.22;
- mesh(head,'reference-lower-lip',tube([[-.03,-.120,.153],[0,-.127,.156],[.03,-.120,.153]],.0018),lip);
+ mesh(head,'reference-brows',merged(brows),hairMat);
+ mesh(eyes,'reference-lids',merged(lids),hairMat,0,.005,0);
+ mesh(eyes,'reference-eyelashes',merged(lashes),hairMat,0,0,0);
+
+ // Cheerful warm Pixar smile with white teeth
+ const smileShape=new THREE.Shape();
+ smileShape.moveTo(-.042,-.108);
+ smileShape.quadraticCurveTo(0,-.120,.042,-.108);
+ smileShape.quadraticCurveTo(.028,-.144,0,-.144);
+ smileShape.quadraticCurveTo(-.028,-.144,-.042,-.108);
+ const smileGeometry=new THREE.ShapeGeometry(smileShape,24);smileGeometry.translate(0,.127,0);
+ const smile=mesh(head,'reference-smile',smileGeometry,mouth,0,-.118,.158);
+ smile.scale.y=.26;
+
+ mesh(head,'reference-lower-lip',tube([[-.034,-.124,.156],[0,-.132,.160],[.034,-.124,.156]],.0025),lip);
+
+ // Neat white upper teeth row
  const teeth=mesh(head,'reference-smile-teeth',shared('smile-teeth',()=>{
-  const s=new THREE.Shape();s.moveTo(-.026,0);s.quadraticCurveTo(0,-.003,.026,0);s.lineTo(.024,.006);s.lineTo(-.024,.006);s.closePath();
-  return new THREE.ShapeGeometry(s,12);
- }),white,0,-.118,.157);
+  const s=new THREE.Shape();
+  s.moveTo(-.032,0);s.quadraticCurveTo(0,-.004,.032,0);s.lineTo(.030,.008);s.lineTo(-.030,.008);s.closePath();
+  return new THREE.ShapeGeometry(s,16);
+ }),white,0,-.114,.159);
  teeth.visible=true;
- mesh(head,'reference-smile-tongue',ball(0,-.137,.159,.015,.0035,.001),tongue).visible=false;
 }
 
+// Thick, stylized volumetric 3D hair lock (curved tapered clump)
 function lock(points,width,depth){
- const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),frames=curve.computeFrenetFrames(18,false),pos=[],uv=[],indices=[];
- for(let i=0;i<=18;i++){
-  const t=i/18,p=curve.getPointAt(t),radius=Math.max(.035,Math.sin((.12+t*.88)*Math.PI)**.65);
-  for(let j=0;j<=10;j++){const a=j/10*Math.PI*2,v=p.clone().addScaledVector(frames.normals[i],Math.cos(a)*width*radius).addScaledVector(frames.binormals[i],Math.sin(a)*depth*radius);pos.push(v.x,v.y,v.z);uv.push(j/10,t);}
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>new THREE.Vector3(...p))),frames=curve.computeFrenetFrames(20,false),pos=[],uv=[],indices=[];
+ for(let i=0;i<=20;i++){
+  const t=i/20,p=curve.getPointAt(t),radius=Math.max(.04,Math.sin((.1+t*.9)*Math.PI)**.65);
+  for(let j=0;j<=12;j++){
+   const a=j/12*Math.PI*2;
+   const v=p.clone().addScaledVector(frames.normals[i],Math.cos(a)*width*radius).addScaledVector(frames.binormals[i],Math.sin(a)*depth*radius);
+   pos.push(v.x,v.y,v.z);uv.push(j/12,t);
+  }
  }
- for(let i=0;i<18;i++)for(let j=0;j<10;j++){const a=i*11+j,b=a+11;indices.push(a,a+1,b,b,a+1,b+1);}
- const root=curve.getPointAt(0),rootIndex=pos.length/3;pos.push(root.x,root.y,root.z);uv.push(.5,0);for(let j=0;j<10;j++)indices.push(rootIndex,j+1,j);
+ for(let i=0;i<20;i++)for(let j=0;j<12;j++){const a=i*13+j,b=a+13;indices.push(a,a+1,b,b,a+1,b+1);}
+ const root=curve.getPointAt(0),rootIndex=pos.length/3;pos.push(root.x,root.y,root.z);uv.push(.5,0);for(let j=0;j<12;j++)indices.push(rootIndex,j+1,j);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();return g;
 }
 
-function hairGeometry(style){return shared(`hair:${style}`,()=>{
- const parts=[];
- const longHair=['pigtails','ponytail','bob','braids'].includes(style);
- if(longHair){
-  for(let i=0;i<8;i++){
-   const t=i/7,x=-.13+t*.25;
-   parts.push(lock([[x*.55,.19,-.015],[x-.015,.223,.065],[x+.008,.15,.145],[x+.020,.082+.028*Math.sin(i*1.7),.168]],.025,.006));
-  }
- }else{
-  for(let i=0;i<9;i++){
-   const t=i/8,x=-.14+t*.26,arch=Math.sin(t*Math.PI);
-   parts.push(lock([[x*.65,.17+arch*.025,-.035],[x-.025,.24+arch*.02,.014],[x+.015,.193+arch*.02,.125],[x+.025,.075+arch*.065+.009*Math.sin(i*2.4),.17]],.034,.007));
-  }
-  for(let i=0;i<3;i++)parts.push(lock([[-.075+i*.025,.19,-.03],[-.09+i*.03,.27-i*.005,.018],[-.01+i*.035,.246-i*.005,.10],[.09+i*.02,.175-i*.015,.13]],.036,.009));
- }
- for(const side of [-1,1])for(let i=0;i<6;i++){
-  const t=i/5;parts.push(lock([[side*.075,.194,-.08],[side*.175,.125,-.08-t*.035],[side*.207,.015,-.035-t*.08],[side*.183,-.10+t*.025,-.045-t*.07]],.025,.006));
- }
- for(let i=0;i<9;i++){const x=-.14+i*.035;parts.push(lock([[x,.19,-.07],[x+.015,.11,-.17],[x-.01,-.035,-.19],[x*.85,-.125+.022*Math.sin(i*2.1),-.135]],.028,.006));}
- if(style==='bob')for(const side of [-1,1])for(let i=0;i<5;i++)parts.push(lock([[side*.15,.07,-.03],[side*.215,-.06,-.065],[side*.21,-.19,-.07],[side*.17,-.22,-.065-i*.012]],.026,.020));
- if(style==='pigtails')for(const side of [-1,1])for(let i=0;i<4;i++){
-  const a=i*Math.PI*2/4;parts.push(lock([[side*.21,-.025,-.035],[side*(.28+Math.cos(a)*.025),-.09,-.055+Math.sin(a)*.035],[side*(.31+Math.cos(a)*.025),-.19,-.06+Math.sin(a)*.035],[side*.25,-.28,-.03]],.033,.013));
- }
- if(style==='ponytail')for(let i=0;i<7;i++){const a=i*Math.PI*2/7;parts.push(lock([[0,.025,-.17],[Math.cos(a)*.04,-.07,-.22+Math.sin(a)*.025],[Math.cos(a)*.035,-.21,-.23+Math.sin(a)*.025],[.015,-.29,-.15]],.028,.018));}
- if(style==='braids')for(const side of [-1,1])for(let i=0;i<3;i++){const points=[];for(let j=0;j<15;j++){const a=j*.9+i*Math.PI*2/3;points.push([side*.217+Math.cos(a)*.014,-.04-j*.017,-.055+Math.sin(a)*.014]);}parts.push(tube(points,.011));}
- return merged(parts);
-});}
-
 function scalp(){return shared('reference-scalp',()=>{
- const g=new THREE.SphereGeometry(1,40,28,0,Math.PI*2,0,Math.PI/2),p=g.attributes.position;
+ const g=new THREE.SphereGeometry(1,48,32,0,Math.PI*2,0,Math.PI/2),p=g.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),phi=Math.atan2(z,-x),t=Math.acos(THREE.MathUtils.clamp(y,-1,1))/(Math.PI/2),front=(Math.sin(phi)+1)*.5;
-  const theta=t*(2.13-.96*front**3);
-  p.setXYZ(i,-.219*Math.cos(phi)*Math.sin(theta),.248*Math.cos(theta),.190*Math.sin(phi)*Math.sin(theta));
+  const theta=t*(2.28-.98*front**2.5);
+  p.setXYZ(i,-.232*Math.cos(phi)*Math.sin(theta),.256*Math.cos(theta),.204*Math.sin(phi)*Math.sin(theta));
  }
  g.computeVertexNormals();return g;
 });}
 
+function hairGeometry(style){return shared(`hair:${style}`,()=>{
+ const parts=[];
+ const isGirl=['pigtails','ponytail','bob','braids'].includes(style);
+
+ if(isGirl){
+  // Full curtain & swept bangs (Tóc mái cong mềm mại phủ trán)
+  for(let i=0;i<10;i++){
+   const t=i/9,x=-.14+t*.28,arch=Math.sin(t*Math.PI);
+   parts.push(lock([
+    [x*.65,.210+arch*.025,-.01],
+    [x*.90,.245+arch*.015,.065],
+    [x*1.05,.175+arch*.012,.155],
+    [x*1.12+Math.sin(i*2.2)*.015,.095+arch*.022,.184]
+   ],.038,.018));
+  }
+  // Face framing side strands (Tóc mai 2 bên má dài qua cằm)
+  for(const side of [-1,1]){
+   parts.push(lock([[side*.14,.17,.08],[side*.19,.09,.12],[side*.21,-.04,.11],[side*.18,-.17,.08],[side*.15,-.23,.05]],.034,.018));
+   parts.push(lock([[side*.17,.15,-.02],[side*.22,.04,.02],[side*.23,-.09,-.01],[side*.20,-.19,-.02]],.032,.016));
+  }
+  // Crown and back locks
+  for(let i=0;i<12;i++){
+   const x=-.16+i*.029;
+   parts.push(lock([[x*.8,.24,-.05],[x,.26,-.14],[x*1.05,.13,-.21],[x*.95,-.07,-.22]],.042,.018));
+  }
+ }else{
+  // Handsome Korean/Pixar textured boy bangs (Tóc mái tỉa lớp tự nhiên)
+  for(let i=0;i<11;i++){
+   const t=i/10,x=-.16+t*.32,arch=Math.sin(t*Math.PI);
+   parts.push(lock([
+    [x*.7,.205+arch*.03,-.02],
+    [x*.95-.02,.255+arch*.02,.05],
+    [x*1.05+.02,.190+arch*.025,.145],
+    [x*1.10+.035,.095+arch*.045+.01*Math.sin(i*2.5),.184]
+   ],.042,.020));
+  }
+  // Crown textured volume tufts
+  for(let i=0;i<5;i++){
+   const x=-.10+i*.05;
+   parts.push(lock([[x*.7,.21,-.02],[x-.03,.29,.02],[x+.02,.27,.10],[x+.04,.20,.14]],.045,.022));
+  }
+  // Sides and nape
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+   const t=i/5;
+   parts.push(lock([[side*.08,.20,-.07],[side*.18,.13,-.08-t*.03],[side*.21,.02,-.04-t*.07],[side*.19,-.09+t*.02,-.05-t*.06]],.036,.016));
+  }
+  for(let i=0;i<10;i++){
+   const x=-.15+i*.033;
+   parts.push(lock([[x,.20,-.06],[x+.01,.12,-.17],[x-.01,-.02,-.20],[x*.9,-.13+.02*Math.sin(i*2),-.15]],.038,.016));
+  }
+ }
+
+ // Style-specific extensions
+ if(style==='pigtails'){
+  // Big voluminous twin pigtails curving gracefully down (Lớp 1 bé gái)
+  for(const side of [-1,1]){
+   for(let i=0;i<5;i++){
+    const a=i*Math.PI*2/5;
+    const offX=Math.cos(a)*.025,offY=Math.sin(a)*.025;
+    parts.push(lock([
+     [side*(.22+offX),-.02+offY,-.04],
+     [side*(.30+offX),-.08+offY,-.06],
+     [side*(.33+offX),-.18+offY,-.06],
+     [side*(.26+offX),-.29+offY,-.03],
+     [side*(.20+offX),-.33+offY,-.01]
+    ],.045,.024));
+   }
+  }
+ }else if(style==='ponytail'){
+  // High voluminous ponytail cascading down in an S-curve (Lớp 2-5 bé gái)
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI*2/8;
+   const rx=Math.cos(a)*.035,ry=Math.sin(a)*.035;
+   parts.push(lock([
+    [rx,.06+ry,-.16],
+    [rx*1.2,-.03+ry,-.23],
+    [rx*1.3,-.16+ry,-.26],
+    [rx*1.1,-.28+ry,-.22],
+    [rx*.6,-.38+ry,-.16]
+   ],.042,.024));
+  }
+ }else if(style==='bob'){
+  for(const side of [-1,1])for(let i=0;i<6;i++){
+   parts.push(lock([[side*.16,.08,-.03],[side*.22,-.05,-.06],[side*.22,-.18,-.07],[side*.18,-.23,-.06-i*.01]],.035,.022));
+  }
+ }else if(style==='braids'){
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const points=[];
+   for(let j=0;j<16;j++){
+    const a=j*.9+i*Math.PI*2/3;
+    points.push([side*.22+Math.cos(a)*.016,-.04-j*.018,-.055+Math.sin(a)*.016]);
+   }
+   parts.push(tube(points,.014));
+  }
+ }
+
+ return merged(parts);
+});}
+
+// Large 3D Pink Ribbon Bows on twin pigtails (Lớp 1 bé gái)
 function bows(){return shared('bows',()=>{
  const parts=[];
  for(const side of [-1,1]){
-  for(const flip of [-1,1]){const g=polygon([[0,0],[flip*.033,.025],[flip*.045,.013],[flip*.038,-.015]],.012);g.rotateZ(side*.3);g.translate(side*.235,-.018,.024);parts.push(g);}
-  parts.push(ball(side*.235,-.018,.035,.012,.014,.012));
+  for(const flip of [-1,1]){
+   const g=polygon([[0,0],[flip*.042,.032],[flip*.058,.016],[flip*.048,-.020]],.015);
+   g.rotateZ(side*.35);
+   g.translate(side*.24,-.018,.01);
+   parts.push(g);
+  }
+  // Bow knot ball
+  parts.push(ball(side*.24,-.018,.025,.015,.018,.015));
+  // Ribbon tails
+  for(const flip of [-.012,.012]){
+   parts.push(tube([[side*.24+flip,-.018,.02],[side*.26+flip,-.08,.01],[side*.27+flip,-.14,-.01]],.004));
+  }
  }
  return merged(parts);
 });}
 
+// Ponytail Ribbon/Scrunchie for Grades 2-5
 function ponytailBow(grade=1){return shared(`ponytail-bow:${grade}`,()=>{
  const parts=[];
- const ring=new THREE.TorusGeometry(.026,.009,8,20);
- ring.rotateX(Math.PI/2);ring.translate(0,.025,-.17);parts.push(ring);
+ const ring=new THREE.TorusGeometry(.032,.011,10,24);
+ ring.rotateX(Math.PI/2);ring.translate(0,.06,-.16);parts.push(ring);
+ 
  if(grade===1||grade===3||grade===5){
-  const scale=grade===5?1.35:1.0;
+  const scale=grade===5?1.45:1.1;
   for(const flip of [-1,1]){
-   const g=polygon([[0,0],[flip*.035*scale,.025*scale],[flip*.046*scale,.012*scale],[flip*.036*scale,-.016*scale]],.012);
-   g.rotateY(Math.PI);g.translate(0,.045,-.18);parts.push(g);
+   const g=polygon([[0,0],[flip*.042*scale,.032*scale],[flip*.058*scale,.016*scale],[flip*.046*scale,-.020*scale]],.015);
+   g.rotateY(Math.PI);g.translate(0,.08,-.18);parts.push(g);
   }
-  parts.push(ball(0,.045,-.19,.012,.015,.012));
+  parts.push(ball(0,.08,-.19,.015*scale,.018*scale,.015*scale));
   if(grade===5){
-   for(const side of [-.012,.012]){
-    parts.push(tube([[side,.045,-.19],[side*1.5,-.06,-.22],[side*2.2,-.17,-.19]],.0035));
+   // Flowing ribbon streamers for Grade 5
+   for(const side of [-.016,.016]){
+    parts.push(tube([[side,.08,-.19],[side*1.6,-.06,-.24],[side*2.4,-.22,-.21]],.0045));
    }
   }
  }
@@ -173,11 +326,13 @@ function addHands(arm,skin,side){
  mesh(arm,'reference-forearm-hand',skinParts(parts),skin);
 }
 
+// 16-pleat knife pleated navy skirt (Chân váy xếp ly xoè)
 function skirt(){return shared('pleated-skirt',()=>{
- const g=new THREE.CylinderGeometry(.148,.239,.285,120,8,true),p=g.attributes.position;
+ const g=new THREE.CylinderGeometry(.148,.246,.285,128,8,true),p=g.attributes.position;
  for(let i=0;i<p.count;i++){
   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(z,x),t=(.1425-y)/.285;
-  const pleat=1+Math.sin(a*16)*(.008+t*.045);p.setXYZ(i,x*pleat,y,z*pleat*.84);
+  const pleat=1+Math.sin(a*16)*(.010+t*.050);
+  p.setXYZ(i,x*pleat,y,z*pleat*.85);
  }
  g.computeVertexNormals();return g;
 });}
@@ -230,27 +385,48 @@ function backpackParts(group){
 export function buildReferenceAvatar(group){
  const [shirt,head,hair,left,right,shoeL,shoeR,armL,armR,scarfMesh,bag,pocket]=group.children;
  group.userData.referenceModel=true;group.userData.blinkPhase=Math.random()*4.7;
- shirt.geometry=shared('reference-shirt',()=>lathe([[.135,-.235],[.145,-.20],[.14,-.05],[.168,.10],[.164,.15],[.123,.19],[.055,.215]],36));shirt.position.set(0,.94,0);shirt.scale.set(1,1,.79);shirt.material=shirtWhite;
- head.geometry=childHead();head.position.set(0,1.40,0);head.scale.set(1,1,1);head.material=new THREE.MeshStandardMaterial({color:skinPalette.warm,vertexColors:true,roughness:.64});addFace(head,head.material);
+ 
+ shirt.geometry=shared('reference-shirt',()=>lathe([[.135,-.235],[.145,-.20],[.14,-.05],[.168,.10],[.164,.15],[.123,.19],[.055,.215]],36));
+ shirt.position.set(0,.94,0);shirt.scale.set(1,1,.79);shirt.material=shirtWhite;
+
+ head.geometry=childHead();head.position.set(0,1.38,0);head.scale.set(1,1,1);
+ head.material=new THREE.MeshStandardMaterial({color:skinPalette.warm,vertexColors:true,roughness:.64});
+ addFace(head,head.material);
+
  hair.geometry=scalp();hair.position.copy(head.position);hair.scale.set(1,1,1);hair.material=hairMat;
+
  for(const [arm,side] of [[armL,-1],[armR,1]]){
-  arm.geometry=shared('reference-sleeve',()=>lathe([[.062,-.045],[.072,-.025],[.076,.035],[.067,.105],[.039,.125],[0,.13]],28));arm.position.set(side*.193,.995,0);arm.scale.set(1,1,.95);arm.rotation.z=side*.12;arm.material=shirtWhite;addHands(arm,head.material,side);
+  arm.geometry=shared('reference-sleeve',()=>lathe([[.062,-.045],[.072,-.025],[.076,.035],[.067,.105],[.039,.125],[0,.13]],28));
+  arm.position.set(side*.193,.995,0);arm.scale.set(1,1,.95);arm.rotation.z=side*.12;arm.material=shirtWhite;
+  addHands(arm,head.material,side);
   mesh(arm,'reference-sleeve-cuff',shared('sleeve-cuff',()=>new THREE.TorusGeometry(.062,.004,6,28)),trim,0,-.038,0).rotation.x=Math.PI/2;
  }
  mesh(armL,'reference-wristwatch',wristwatchGeometry(),material('#1f232b',.4),0,-.315,0).visible=false;
+
  for(const [leg,side] of [[left,-1],[right,1]]){
-  leg.geometry=shared('reference-leg',()=>whiteColors(lathe([[.040,-.16],[.043,-.12],[.056,-.06],[.054,.04],[.066,.16],[.072,.32],[0,.33]],28)));leg.position.set(side*.096,.30,0);leg.scale.set(1,1,.94);leg.material=head.material;
+  leg.geometry=shared('reference-leg',()=>whiteColors(lathe([[.040,-.16],[.043,-.12],[.056,-.06],[.054,.04],[.066,.16],[.072,.32],[0,.33]],28)));
+  leg.position.set(side*.096,.30,0);leg.scale.set(1,1,.94);leg.material=head.material;
   const shorts=mesh(leg,'reference-shorts',shared('shorts-leg',()=>lathe([[.080,.125],[.083,.14],[.080,.27],[.072,.40]],28)),navy);
-  const rearPocket=mesh(shorts,'reference-rear-pocket',shared('rear-pocket',()=>polygon([[-.028,.29],[.028,.29],[.027,.22],[0,.205],[-.027,.22]],.001)),trim,0,0,-.078);rearPocket.rotation.y=Math.PI;
+  const rearPocket=mesh(shorts,'reference-rear-pocket',shared('rear-pocket',()=>polygon([[-.028,.29],[.028,.29],[.027,.22],[0,.205],[-.027,.22]],.001)),trim,0,0,-.078);
+  rearPocket.rotation.y=Math.PI;
   mesh(leg,'reference-shorts-hem',shared('shorts-hem',()=>lathe([[.081,.12],[.084,.125],[.084,.145],[.081,.15]],28)),trim);
   mesh(leg,'reference-sock',shared('school-sock',()=>lathe([[.043,-.155],[.046,-.15],[.052,-.045],[.054,-.035]],28)),white);
  }
+
  for(const [shoe,side] of [[shoeL,-1],[shoeR,1]]){
-  shoe.geometry=shared('sneaker-upper',()=>{const g=new THREE.SphereGeometry(1,32,20),p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i)*.119;p.setXYZ(i,p.getX(i)*.068,Math.max(-.031,p.getY(i)*.055)*(z>.035?.80:1),z);}g.computeVertexNormals();return g;});shoe.position.set(side*.096,.070,.045);shoe.scale.set(1,1,1);shoe.material=white;addShoeDetails(shoe,side);
+  shoe.geometry=shared('sneaker-upper',()=>{
+   const g=new THREE.SphereGeometry(1,32,20),p=g.attributes.position;
+   for(let i=0;i<p.count;i++){const z=p.getZ(i)*.119;p.setXYZ(i,p.getX(i)*.068,Math.max(-.031,p.getY(i)*.055)*(z>.035?.80:1),z);}
+   g.computeVertexNormals();return g;
+  });
+  shoe.position.set(side*.096,.070,.045);shoe.scale.set(1,1,1);shoe.material=white;addShoeDetails(shoe,side);
  }
+
  scarfMesh.geometry=scarf();scarfMesh.position.set(0,1.138,.131);scarfMesh.scale.set(1,1,1);scarfMesh.material=red;
  bag.geometry=rounded(.30,.35,.14,.04);bag.position.set(0,.904,-.175);bag.scale.set(1,1,1);bag.material=material('#3d517a',.8);
- pocket.geometry=rounded(.235,.145,.035,.018);pocket.position.set(0,.841,-.258);pocket.scale.set(1,1,1);pocket.material=material('#465d85',.8);backpackParts(group);
+ pocket.geometry=rounded(.235,.145,.035,.018);pocket.position.set(0,.841,-.258);pocket.scale.set(1,1,1);pocket.material=material('#465d85',.8);
+ backpackParts(group);
+
  const uniform=new THREE.Group();uniform.name='reference-uniform';group.add(uniform);
  mesh(uniform,'reference-skirt',skirt(),navy,0,.556,0);
  mesh(uniform,'reference-short-hips',rounded(.30,.11,.15,.03),navy,0,.660,0);
@@ -308,9 +484,9 @@ export function updateReferenceAvatar(group,value,accent='#3d517a'){
   for(const child of [...hair.children])hair.remove(child);
   mesh(hair,'reference-layered-hair',hairGeometry(avatar.hair),hairMat);
   if(['pigtails','braids'].includes(avatar.hair)){
-   mesh(hair,'reference-pink-bows',bows(),material(bowColor,.68));
+   mesh(hair,'reference-pink-bows',bows(),material(bowColor,.65));
   }else if(avatar.hair==='ponytail'){
-   mesh(hair,'reference-ponytail-bow',ponytailBow(grade),material(bowColor,.68));
+   mesh(hair,'reference-ponytail-bow',ponytailBow(grade),material(bowColor,.65));
   }
   hair.userData.style=avatar.hair;
   hair.userData.grade=grade;

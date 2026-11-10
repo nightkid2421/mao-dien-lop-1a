@@ -57,8 +57,8 @@ export class AvatarEditor{
     sun.position.set(3,5,4);
     this.scene.add(sun);
     this.camera=new THREE.PerspectiveCamera(32,260/320,.1,20);
-    this.camera.position.set(0,0.95,3.8);
-    this.camera.lookAt(0,0.82,0);
+    this.camera.position.set(0,0.98,3.4);
+    this.camera.lookAt(0,0.88,0);
     this.model=this.createPerson();
     this.scene.add(this.model);
   }
