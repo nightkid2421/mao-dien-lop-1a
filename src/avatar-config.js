@@ -1,9 +1,25 @@
 // Appearance choices for a game character, not a declaration of the child's identity.
-export const avatarOptions=Object.freeze({style:['boy','girl'],hair:['short','side-part','bob','ponytail','pigtails','braids'],skin:['light','warm','tan','deep'],outfit:['pants','skirt']});
-export const skinColors={light:'#edc4a5',warm:'#d8aa85',tan:'#bc8a64',deep:'#956749'};
+export const avatarOptions=Object.freeze({
+  style:['boy','girl'],
+  hair:['short','side-part','bob','ponytail','pigtails','braids'],
+  skin:['light','warm','tan','deep'],
+  outfit:['pants','skirt'],
+  grade:[1,2,3,4,5]
+});
+export const skinColors={light:'#fde2d0',warm:'#f4cca9',tan:'#d49e77',deep:'#9c6d4e'};
 export function normalizeAvatar(value){
  const input=value&&typeof value==='object'&&!Array.isArray(value)?value:{},style=input.style==='girl'?'girl':'boy';
- return {style,hair:avatarOptions.hair.includes(input.hair)?input.hair:style==='girl'?'pigtails':'short',skin:avatarOptions.skin.includes(input.skin)?input.skin:'warm',outfit:avatarOptions.outfit.includes(input.outfit)?input.outfit:style==='girl'?'skirt':'pants',scarf:input.scarf!==false};
+ const out={
+   style,
+   hair:avatarOptions.hair.includes(input.hair)?input.hair:style==='girl'?'pigtails':'short',
+   skin:avatarOptions.skin.includes(input.skin)?input.skin:'warm',
+   outfit:avatarOptions.outfit.includes(input.outfit)?input.outfit:style==='girl'?'skirt':'pants',
+   scarf:input.scarf!==false
+ };
+ if(input.grade!==undefined&&avatarOptions.grade.includes(Number(input.grade))){
+   out.grade=Number(input.grade);
+ }
+ return out;
 }
 export function validateAvatar(value){
  if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!Object.hasOwn(avatarOptions,k)&&k!=='scarf'))throw new Error('Lựa chọn nhân vật không hợp lệ.');

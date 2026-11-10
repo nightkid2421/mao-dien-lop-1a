@@ -51,3 +51,28 @@ test('reference schoolchildren keep body anchors, independent appearance and acc
  girl.traverse(m=>{if(m.geometry)for(const v of m.geometry.attributes.position.array)assert.ok(Number.isFinite(v));});
  assert.doesNotThrow(()=>JSON.stringify(girl.toJSON()));
 });
+
+test('grade 1 to 5 progression adjusts proportions, wristwatches and grade-specific accessories',async()=>{
+ const THREE=await import('three');
+ const {buildReferenceAvatar,updateReferenceAvatar}=await import('../src/reference-avatar.js');
+ const {validateAvatar,normalizeAvatar}=await import('../src/avatar-config.js');
+ assert.equal(validateAvatar({grade:1}).grade,1);
+ assert.equal(validateAvatar({grade:5}).grade,5);
+ assert.throws(()=>validateAvatar({grade:0}));
+ assert.throws(()=>validateAvatar({grade:6}));
+ assert.throws(()=>validateAvatar({grade:'bad'}));
+ function create(){const g=new THREE.Group();for(let i=0;i<12;i++)g.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));buildReferenceAvatar(g);return g;}
+ const boy=create();
+ updateReferenceAvatar(boy,{style:'boy',grade:1});
+ assert.equal(boy.children[7].getObjectByName('reference-wristwatch').visible,false);
+ updateReferenceAvatar(boy,{style:'boy',grade:3});
+ assert.equal(boy.children[7].getObjectByName('reference-wristwatch').visible,true);
+ assert.ok(boy.scale.x>1.0);
+ const girl=create();
+ updateReferenceAvatar(girl,{style:'girl',hair:'ponytail',grade:2});
+ assert.ok(girl.getObjectByName('reference-ponytail-bow'));
+ updateReferenceAvatar(girl,{style:'girl',hair:'ponytail',grade:5});
+ assert.ok(girl.getObjectByName('reference-ponytail-bow'));
+ assert.ok(girl.scale.x>1.05);
+});
+
