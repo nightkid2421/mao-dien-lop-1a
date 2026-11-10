@@ -37,3 +37,4 @@ export class EmoteManager {
     this.root.style.display = visible ? 'flex' : 'none';
   }
 }
+
