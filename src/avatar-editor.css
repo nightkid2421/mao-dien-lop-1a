@@ -1,1 +1,489 @@
-.avatar-choice{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}.avatar-choice label{display:grid;gap:5px}.avatar-choice select,#avatar-editor select{font:inherit;color:#254f43;background:#fffdf4;border:1px solid #b8cbbb;border-radius:10px;padding:8px}.avatar-choice button{font-size:13px;padding:10px}#avatar-editor{width:min(680px,calc(100vw - 32px));max-height:90dvh;overflow:auto;border:1px solid #c7d4c7;border-radius:24px;padding:24px;background:#fcfbf3;color:#254f43}#avatar-editor::backdrop{background:#102e2980}#avatar-editor h2{margin:0 0 8px}#avatar-editor p{margin:8px 0 16px}.avatar-studio{display:flex;gap:24px;align-items:center}.avatar-preview{background:radial-gradient(ellipse at 50% 85%,#c2cdc1 0,transparent 40%),linear-gradient(#dfedf0,#f1f1dc);border-radius:20px;flex:0 0 260px;line-height:0}.avatar-preview canvas{max-width:100%;height:auto}.avatar-controls{flex:1;display:grid;gap:12px}.avatar-controls label{display:grid;gap:5px;font-size:14px}.avatar-controls input[type=color]{width:70px;height:34px}.avatar-controls .avatar-check{display:flex;align-items:center}.avatar-turn,.avatar-actions{display:flex;gap:10px;justify-content:center;margin-top:16px}.avatar-actions{justify-content:flex-end}.avatar-error{color:#a33}#avatar-editor button{border:1px solid #b8cbbb;border-radius:12px;background:#e5eddc;color:#254f43;padding:10px 16px;font:inherit;cursor:pointer}#avatar-editor button[type=submit]{background:#315e4e;color:white}#avatar-editor button:disabled{opacity:.6}@media(max-width:600px){.avatar-studio{gap:12px;flex-direction:column}.avatar-preview{flex-basis:auto;width:195px}.avatar-controls{width:100%;grid-template-columns:1fr 1fr}#avatar-editor{padding:16px}.avatar-actions button{padding:10px}.avatar-choice{flex-wrap:wrap}}
+/* Avatar Editor - Primary School Student Uniform Customizer */
+#avatar-editor {
+  width: min(840px, calc(100vw - 28px));
+  max-height: 92dvh;
+  overflow-y: auto;
+  border: 1px solid #d1d5db;
+  border-radius: 24px;
+  padding: 24px 28px;
+  background: #ffffff;
+  color: #1e293b;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+#avatar-editor::backdrop {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(6px);
+}
+
+.avatar-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Header */
+.avatar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #f1f5f9;
+  padding-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.avatar-header-text h2 {
+  margin: 0 0 4px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+.avatar-header-text p {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #64748b;
+}
+
+.grade-banner {
+  background: #243150;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 6px rgba(36, 49, 80, 0.25);
+  white-space: nowrap;
+}
+
+/* Main Studio Layout */
+.avatar-studio {
+  display: grid;
+  grid-template-columns: 290px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+/* 3D Preview Column */
+.avatar-preview-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.avatar-preview {
+  position: relative;
+  background: radial-gradient(ellipse at 50% 88%, #c5ccd6 0%, #e2e8f0 45%, #f1f5f9 100%);
+  border-radius: 20px;
+  height: 350px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.avatar-preview.dragging {
+  cursor: grabbing;
+}
+
+.avatar-preview canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.preview-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #1e293b;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+}
+
+.drag-hint {
+  position: absolute;
+  bottom: 10px;
+  background: rgba(15, 23, 42, 0.6);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+
+/* Angle Preset Buttons */
+.avatar-turn-presets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) auto auto;
+  gap: 5px;
+}
+
+.btn-angle {
+  padding: 7px 4px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.btn-angle:hover {
+  background: #edf2f7;
+  color: #1e293b;
+}
+
+.btn-angle.active {
+  background: #243150;
+  color: #ffffff;
+  border-color: #243150;
+  box-shadow: 0 2px 5px rgba(36, 49, 80, 0.2);
+}
+
+/* Controls Column */
+.avatar-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.control-sub {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.hidden-select {
+  display: none !important;
+}
+
+/* Grade Tabs */
+.grade-selector-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.btn-grade {
+  padding: 9px 4px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-grade .g-num {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #475569;
+}
+
+.btn-grade:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.btn-grade.selected {
+  background: #243150;
+  border-color: #243150;
+  box-shadow: 0 3px 8px rgba(36, 49, 80, 0.25);
+}
+
+.btn-grade.selected .g-num {
+  color: #ffffff;
+}
+
+/* Gender Selector Cards */
+.gender-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.btn-gender {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.gender-icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.gender-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.gender-info strong {
+  font-size: 0.92rem;
+  color: #1e293b;
+}
+
+.gender-info small {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.btn-gender:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.btn-gender.selected {
+  background: #f0f7ff;
+  border-color: #3b82f6;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.18);
+}
+
+.btn-gender.selected .gender-info strong {
+  color: #1d4ed8;
+}
+
+/* Grids */
+.control-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.control-group label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 2px;
+}
+
+.form-select {
+  font: inherit;
+  font-size: 0.86rem;
+  color: #1e293b;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.form-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  background: #ffffff;
+}
+
+/* Backpack Picker */
+.backpack-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.color-chips {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.chip {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.chip:hover {
+  transform: scale(1.12);
+}
+
+.chip.selected {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2.5px #1e293b;
+}
+
+.form-color {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+}
+
+/* Red Scarf Card */
+.avatar-check-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff5f5;
+  border: 1.5px solid #fed7d7;
+  padding: 10px 14px;
+  border-radius: 14px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+}
+
+.avatar-check-card:hover {
+  background: #fee2e2;
+}
+
+.avatar-check-card input[type=checkbox] {
+  width: 18px;
+  height: 18px;
+  accent-color: #dc2626;
+  cursor: pointer;
+}
+
+.scarf-badge {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.scarf-desc {
+  font-size: 0.78rem;
+  color: #7f1d1d;
+  margin-left: auto;
+}
+
+/* Error */
+.avatar-error {
+  color: #dc2626;
+  font-size: 0.84rem;
+  margin: 0;
+  min-height: 1rem;
+}
+
+/* Actions Footer */
+.avatar-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 16px;
+}
+
+.btn-cancel {
+  padding: 10px 20px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.btn-cancel:hover {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+.btn-submit {
+  padding: 10px 24px;
+  background: #243150;
+  border: 1px solid #243150;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(36, 49, 80, 0.25);
+  transition: all 0.15s;
+}
+
+.btn-submit:hover {
+  background: #1a243c;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(36, 49, 80, 0.35);
+}
+
+.btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Responsive */
+@media (max-width: 680px) {
+  #avatar-editor {
+    padding: 18px 16px;
+  }
+
+  .avatar-studio {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .avatar-preview {
+    height: 290px;
+  }
+
+  .grade-selector-tabs {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .control-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .scarf-desc {
+    display: none;
+  }
+}
