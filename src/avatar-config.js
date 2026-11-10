@@ -9,15 +9,17 @@ export const avatarOptions=Object.freeze({
 export const skinColors={light:'#fde2d0',warm:'#f4cca9',tan:'#d49e77',deep:'#9c6d4e'};
 export function normalizeAvatar(value){
  const input=value&&typeof value==='object'&&!Array.isArray(value)?value:{},style=input.style==='girl'?'girl':'boy';
+ const grade=input.grade!==undefined&&avatarOptions.grade.includes(Number(input.grade))?Number(input.grade):undefined;
+ const defaultGirlHair=(grade&&grade>=2)?'ponytail':'pigtails';
  const out={
    style,
-   hair:avatarOptions.hair.includes(input.hair)?input.hair:style==='girl'?'pigtails':'short',
+   hair:avatarOptions.hair.includes(input.hair)?input.hair:style==='girl'?defaultGirlHair:'short',
    skin:avatarOptions.skin.includes(input.skin)?input.skin:'warm',
    outfit:avatarOptions.outfit.includes(input.outfit)?input.outfit:style==='girl'?'skirt':'pants',
    scarf:input.scarf!==false
  };
- if(input.grade!==undefined&&avatarOptions.grade.includes(Number(input.grade))){
-   out.grade=Number(input.grade);
+ if(grade!==undefined){
+   out.grade=grade;
  }
  return out;
 }
