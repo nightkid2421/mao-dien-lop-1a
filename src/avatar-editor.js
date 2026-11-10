@@ -27,13 +27,13 @@ export class AvatarEditor {
     d.id = 'avatar-editor';
     d.innerHTML = `
       <form method="dialog" class="avatar-form">
-        <header class="avatar-header">
+        <div class="avatar-header">
           <div class="avatar-header-text">
             <h2>Thiết kế nhân vật học sinh</h2>
             <p>Đồng phục chuẩn trường Tiểu học Mão Điền theo từng khối lớp</p>
           </div>
           <div class="grade-banner" id="avatar-grade-banner">GRADE 1 / LỚP 1</div>
-        </header>
+        </div>
 
         <div class="avatar-studio">
           <!-- 3D Preview Column -->
@@ -166,10 +166,10 @@ export class AvatarEditor {
 
         <p class="avatar-error" role="alert"></p>
 
-        <footer class="avatar-actions">
+        <div class="avatar-actions">
           <button type="button" class="btn-cancel" data-cancel>Quay lại</button>
           <button type="submit" class="btn-submit">Áp dụng nhân vật này ✓</button>
-        </footer>
+        </div>
       </form>
     `;
 
@@ -405,8 +405,8 @@ export class AvatarEditor {
       this.scene.add(fill);
 
       this.camera = new THREE.PerspectiveCamera(30, 280 / 350, .1, 20);
-      this.camera.position.set(0, 0.96, 3.55);
-      this.camera.lookAt(0, 0.86, 0);
+      this.camera.position.set(0, 0.94, 2.95);
+      this.camera.lookAt(0, 0.90, 0);
 
       this.model = this.createPerson();
       this.scene.add(this.model);

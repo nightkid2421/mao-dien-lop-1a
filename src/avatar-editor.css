@@ -1,7 +1,7 @@
 /* Avatar Editor - Primary School Student Uniform Customizer */
 #avatar-editor {
-  width: min(840px, calc(100vw - 28px));
-  max-height: 92dvh;
+  width: min(840px, calc(100vw - 32px));
+  max-height: 90vh;
   overflow-y: auto;
   border: 1px solid #d1d5db;
   border-radius: 24px;
@@ -9,46 +9,57 @@
   background: #ffffff;
   color: #1e293b;
   box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  margin: auto;
 }
 
 #avatar-editor::backdrop {
   background: rgba(15, 23, 42, 0.65);
   backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
-.avatar-form {
+#avatar-editor * {
+  box-sizing: border-box;
+}
+
+#avatar-editor .avatar-form {
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* Header */
-.avatar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* Header bar - prevent collision with global header */
+#avatar-editor .avatar-header {
+  position: static !important;
+  height: auto !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 0 14px 0 !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  background: transparent !important;
   gap: 16px;
-  border-bottom: 1px solid #f1f5f9;
-  padding-bottom: 14px;
   flex-wrap: wrap;
 }
 
-.avatar-header-text h2 {
+#avatar-editor .avatar-header-text h2 {
   margin: 0 0 4px;
   font-size: 1.35rem;
   font-weight: 700;
   color: #1e293b;
-  letter-spacing: -0.01em;
+  line-height: 1.3;
 }
 
-.avatar-header-text p {
+#avatar-editor .avatar-header-text p {
   margin: 0;
   font-size: 0.88rem;
   color: #64748b;
+  line-height: 1.4;
 }
 
-.grade-banner {
+#avatar-editor .grade-banner {
+  position: static !important;
   background: #243150;
   color: #ffffff;
   font-size: 0.85rem;
@@ -61,50 +72,52 @@
 }
 
 /* Main Studio Layout */
-.avatar-studio {
+#avatar-editor .avatar-studio {
   display: grid;
-  grid-template-columns: 290px 1fr;
+  grid-template-columns: 280px 1fr;
   gap: 24px;
   align-items: start;
 }
 
 /* 3D Preview Column */
-.avatar-preview-col {
+#avatar-editor .avatar-preview-col {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  width: 280px;
 }
 
-.avatar-preview {
+#avatar-editor .avatar-preview {
   position: relative;
+  width: 280px;
+  height: 330px;
+  border-radius: 18px;
   background: radial-gradient(ellipse at 50% 88%, #c5ccd6 0%, #e2e8f0 45%, #f1f5f9 100%);
-  border-radius: 20px;
-  height: 350px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
   box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
   cursor: grab;
   user-select: none;
   touch-action: none;
 }
 
-.avatar-preview.dragging {
+#avatar-editor .avatar-preview.dragging {
   cursor: grabbing;
 }
 
-.avatar-preview canvas {
+#avatar-editor .avatar-preview canvas {
   width: 100% !important;
   height: 100% !important;
   display: block;
 }
 
-.preview-badge {
+#avatar-editor .preview-badge {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  background: rgba(255, 255, 255, 0.9);
+  top: 10px;
+  left: 10px;
+  background: rgba(255, 255, 255, 0.92);
   color: #1e293b;
   font-size: 0.78rem;
   font-weight: 700;
@@ -112,12 +125,15 @@
   border-radius: 9999px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
   pointer-events: none;
+  z-index: 2;
 }
 
-.drag-hint {
+#avatar-editor .drag-hint {
   position: absolute;
   bottom: 10px;
-  background: rgba(15, 23, 42, 0.6);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.65);
   color: #ffffff;
   font-size: 0.72rem;
   font-weight: 500;
@@ -125,17 +141,21 @@
   border-radius: 9999px;
   pointer-events: none;
   backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  white-space: nowrap;
+  z-index: 2;
 }
 
 /* Angle Preset Buttons */
-.avatar-turn-presets {
+#avatar-editor .avatar-turn-presets {
   display: grid;
-  grid-template-columns: repeat(4, 1fr) auto auto;
-  gap: 5px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  width: 280px;
 }
 
-.btn-angle {
-  padding: 7px 4px;
+#avatar-editor .btn-angle {
+  padding: 8px 4px;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
@@ -148,12 +168,12 @@
   white-space: nowrap;
 }
 
-.btn-angle:hover {
+#avatar-editor .btn-angle:hover {
   background: #edf2f7;
   color: #1e293b;
 }
 
-.btn-angle.active {
+#avatar-editor .btn-angle.active {
   background: #243150;
   color: #ffffff;
   border-color: #243150;
@@ -161,19 +181,20 @@
 }
 
 /* Controls Column */
-.avatar-controls {
+#avatar-editor .avatar-controls {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  min-width: 0;
 }
 
-.control-group {
+#avatar-editor .control-group {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.control-label {
+#avatar-editor .control-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -182,25 +203,32 @@
   color: #334155;
 }
 
-.control-sub {
+#avatar-editor .control-sub {
   font-size: 0.78rem;
   font-weight: 500;
   color: #64748b;
 }
 
-.hidden-select {
-  display: none !important;
+#avatar-editor .hidden-select {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  border: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
 }
 
 /* Grade Tabs */
-.grade-selector-tabs {
+#avatar-editor .grade-selector-tabs {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
-.btn-grade {
-  padding: 9px 4px;
+#avatar-editor .btn-grade {
+  padding: 8px 4px;
   background: #f8fafc;
   border: 1.5px solid #e2e8f0;
   border-radius: 12px;
@@ -211,35 +239,35 @@
   justify-content: center;
 }
 
-.btn-grade .g-num {
+#avatar-editor .btn-grade .g-num {
   font-size: 0.88rem;
   font-weight: 700;
   color: #475569;
 }
 
-.btn-grade:hover {
+#avatar-editor .btn-grade:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
 }
 
-.btn-grade.selected {
+#avatar-editor .btn-grade.selected {
   background: #243150;
   border-color: #243150;
   box-shadow: 0 3px 8px rgba(36, 49, 80, 0.25);
 }
 
-.btn-grade.selected .g-num {
+#avatar-editor .btn-grade.selected .g-num {
   color: #ffffff;
 }
 
 /* Gender Selector Cards */
-.gender-selector {
+#avatar-editor .gender-selector {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
-.btn-gender {
+#avatar-editor .btn-gender {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -252,56 +280,56 @@
   transition: all 0.15s ease;
 }
 
-.gender-icon {
+#avatar-editor .gender-icon {
   font-size: 1.6rem;
   line-height: 1;
 }
 
-.gender-info {
+#avatar-editor .gender-info {
   display: flex;
   flex-direction: column;
 }
 
-.gender-info strong {
+#avatar-editor .gender-info strong {
   font-size: 0.92rem;
   color: #1e293b;
 }
 
-.gender-info small {
+#avatar-editor .gender-info small {
   font-size: 0.72rem;
   color: #64748b;
 }
 
-.btn-gender:hover {
+#avatar-editor .btn-gender:hover {
   background: #f1f5f9;
   border-color: #cbd5e1;
 }
 
-.btn-gender.selected {
+#avatar-editor .btn-gender.selected {
   background: #f0f7ff;
   border-color: #3b82f6;
   box-shadow: 0 2px 8px rgba(59, 130, 246, 0.18);
 }
 
-.btn-gender.selected .gender-info strong {
+#avatar-editor .btn-gender.selected .gender-info strong {
   color: #1d4ed8;
 }
 
 /* Grids */
-.control-grid-2 {
+#avatar-editor .control-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
 }
 
-.control-group label {
+#avatar-editor .control-group label {
   font-size: 0.84rem;
   font-weight: 600;
   color: #334155;
   margin-bottom: 2px;
 }
 
-.form-select {
+#avatar-editor .form-select {
   font: inherit;
   font-size: 0.86rem;
   color: #1e293b;
@@ -313,26 +341,26 @@
   transition: border-color 0.15s;
 }
 
-.form-select:focus {
+#avatar-editor .form-select:focus {
   outline: none;
   border-color: #3b82f6;
   background: #ffffff;
 }
 
 /* Backpack Picker */
-.backpack-picker {
+#avatar-editor .backpack-picker {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.color-chips {
+#avatar-editor .color-chips {
   display: flex;
   gap: 6px;
   flex: 1;
 }
 
-.chip {
+#avatar-editor .chip {
   width: 26px;
   height: 26px;
   border-radius: 50%;
@@ -340,18 +368,19 @@
   box-shadow: 0 0 0 1px #cbd5e1;
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s;
+  padding: 0;
 }
 
-.chip:hover {
+#avatar-editor .chip:hover {
   transform: scale(1.12);
 }
 
-.chip.selected {
+#avatar-editor .chip.selected {
   transform: scale(1.15);
   box-shadow: 0 0 0 2.5px #1e293b;
 }
 
-.form-color {
+#avatar-editor .form-color {
   width: 32px;
   height: 32px;
   padding: 0;
@@ -362,7 +391,7 @@
 }
 
 /* Red Scarf Card */
-.avatar-check-card {
+#avatar-editor .avatar-check-card {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -375,31 +404,31 @@
   transition: background 0.15s;
 }
 
-.avatar-check-card:hover {
+#avatar-editor .avatar-check-card:hover {
   background: #fee2e2;
 }
 
-.avatar-check-card input[type=checkbox] {
+#avatar-editor .avatar-check-card input[type=checkbox] {
   width: 18px;
   height: 18px;
   accent-color: #dc2626;
   cursor: pointer;
 }
 
-.scarf-badge {
+#avatar-editor .scarf-badge {
   font-size: 0.88rem;
   font-weight: 700;
   color: #b91c1c;
 }
 
-.scarf-desc {
+#avatar-editor .scarf-desc {
   font-size: 0.78rem;
   color: #7f1d1d;
   margin-left: auto;
 }
 
 /* Error */
-.avatar-error {
+#avatar-editor .avatar-error {
   color: #dc2626;
   font-size: 0.84rem;
   margin: 0;
@@ -407,15 +436,16 @@
 }
 
 /* Actions Footer */
-.avatar-actions {
+#avatar-editor .avatar-actions {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
   border-top: 1px solid #f1f5f9;
   padding-top: 16px;
+  margin-top: 4px;
 }
 
-.btn-cancel {
+#avatar-editor .btn-cancel {
   padding: 10px 20px;
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
@@ -428,12 +458,12 @@
   transition: all 0.15s;
 }
 
-.btn-cancel:hover {
+#avatar-editor .btn-cancel:hover {
   background: #e2e8f0;
   color: #1e293b;
 }
 
-.btn-submit {
+#avatar-editor .btn-submit {
   padding: 10px 24px;
   background: #243150;
   border: 1px solid #243150;
@@ -447,13 +477,13 @@
   transition: all 0.15s;
 }
 
-.btn-submit:hover {
+#avatar-editor .btn-submit:hover {
   background: #1a243c;
   transform: translateY(-1px);
   box-shadow: 0 6px 16px rgba(36, 49, 80, 0.35);
 }
 
-.btn-submit:disabled {
+#avatar-editor .btn-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
@@ -465,25 +495,37 @@
     padding: 18px 16px;
   }
 
-  .avatar-studio {
+  #avatar-editor .avatar-studio {
     grid-template-columns: 1fr;
     gap: 16px;
   }
 
-  .avatar-preview {
-    height: 290px;
+  #avatar-editor .avatar-preview-col {
+    width: 100%;
+    align-items: center;
   }
 
-  .grade-selector-tabs {
+  #avatar-editor .avatar-preview {
+    width: 100%;
+    max-width: 260px;
+    height: 280px;
+  }
+
+  #avatar-editor .avatar-turn-presets {
+    width: 100%;
+    max-width: 260px;
+  }
+
+  #avatar-editor .grade-selector-tabs {
     grid-template-columns: repeat(5, 1fr);
   }
 
-  .control-grid-2 {
+  #avatar-editor .control-grid-2 {
     grid-template-columns: 1fr;
     gap: 10px;
   }
 
-  .scarf-desc {
+  #avatar-editor .scarf-desc {
     display: none;
   }
 }

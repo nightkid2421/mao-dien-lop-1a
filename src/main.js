@@ -151,7 +151,11 @@ multiplayer.start(()=>profile&&$('login').classList.contains('hidden')?({
 const boardCanvas=document.createElement('canvas');boardCanvas.width=2400;boardCanvas.height=840;
 const boardContext=boardCanvas.getContext('2d');
 const exercises=[];
-const taskSlots=[{x:1280,y:350,w:1010,h:160},{x:100,y:560,w:1020,h:160},{x:1280,y:560,w:1010,h:160}];
+const taskSlots=[
+  {x:920,y:235,w:1410,h:155},
+  {x:920,y:415,w:1410,h:155},
+  {x:920,y:595,w:1410,h:155}
+];
 let score=0,activeExercise=null,lessonLevel=1,nextLessonTimer=null,currentSubject='math',subjectProgress={},exercisePage=0,currentGrade=1,otherGradeProgress={};
 const activeCourse=()=>course(currentGrade,currentSubject);
 const currentLesson=()=>lessonInfo(currentGrade,currentSubject,lessonLevel);
@@ -197,15 +201,123 @@ function checkLessonComplete(){
 }
 
 const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;boardTexture.anisotropy=renderer.capabilities.getMaxAnisotropy();
+function roundRectPath(ctx,x,y,w,h,r=16){
+  if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,y,w,h,r);return;}
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+}
 function drawBoard(){
-boardContext.fillStyle='#214d41';boardContext.fillRect(0,0,2400,840);boardContext.textAlign='left';boardContext.textBaseline='middle';
-boardContext.fillStyle='#e9cf87';boardContext.font='500 46px Arial';boardContext.fillText(`${subjects[currentSubject].name.toLocaleUpperCase('vi')} ${currentGrade}  /  BÀI ${String(lessonLevel).padStart(2,'0')}  /  ${(currentLesson().chapter||'LUYỆN TẬP').toLocaleUpperCase('vi')}`,120,95);
-boardContext.fillStyle='#fffbea';boardContext.font='bold 88px Arial';boardContext.fillText(currentLesson().title,120,205,2160);
-boardContext.fillStyle='#6c9180';boardContext.fillRect(120,280,2160,3);
-boardContext.fillStyle='#fffbea';boardContext.font='bold 112px Arial';boardContext.font='bold 53px Arial';boardContext.fillText(currentLesson().example||subjects[currentSubject].example,150,425,990);
-boardContext.fillStyle='#e9cf87';boardContext.font='52px Arial';boardContext.fillText('Ví dụ',150,335);boardContext.fillText('Bấm vào bài để trả lời',1330,335);
-for(const ex of visibleExercises()){boardContext.fillStyle=ex.solved?'#37634a':'#2b5b4c';boardContext.fillRect(ex.x,ex.y,ex.w,ex.h);boardContext.strokeStyle=ex.solved?'#cde3a2':'#87a894';boardContext.lineWidth=3;boardContext.strokeRect(ex.x,ex.y,ex.w,ex.h);boardContext.fillStyle=ex.solved?'#d9efa9':'#fffbea';boardContext.font=currentSubject==='math'&&Number.isInteger(ex.a)?'bold 108px Arial':'bold 53px Arial';const text=ex.solved?(currentSubject==='math'&&Number.isInteger(ex.a)?`${ex.a} ${ex.operation||'+'} ${ex.b} = ${ex.answer}`:ex.answer):(ex.boardPrompt||ex.prompt);const words=text.split(' ');const lines=[''];for(const word of words){const i=lines.length-1;if(boardContext.measureText(lines[i]+' '+word).width>ex.w-140&&lines[i])lines.push(word);else lines[i]+=(lines[i]?' ':'')+word;}lines.forEach((line,i)=>boardContext.fillText(line,ex.x+40,ex.y+ex.h/2+(i-(lines.length-1)/2)*62,ex.w-120));if(ex.solved){boardContext.font='48px Arial';boardContext.fillText('✓',ex.x+ex.w-100,ex.y+ex.h/2);}}
-boardContext.fillStyle='#d8dfca';boardContext.font='38px Arial';boardContext.fillText('Trả lời đúng +1 điểm · Trả lời sai −1 điểm · Mỗi bài chỉ nhận điểm đúng một lần',120,785);boardTexture.needsUpdate=true;updateLessonNavigation();
+  boardContext.textAlign='left';boardContext.textBaseline='middle';
+  // 1. Deep School Blackboard Background with subtle texture
+  boardContext.fillStyle='#173a30';boardContext.fillRect(0,0,2400,840);
+  // Vietnamese Primary School Blackboard Grid (Lưới ô ly mờ)
+  boardContext.strokeStyle='rgba(255,255,255,0.035)';boardContext.lineWidth=1;
+  for(let x=60;x<=2340;x+=50){boardContext.beginPath();boardContext.moveTo(x,30);boardContext.lineTo(x,810);boardContext.stroke();}
+  for(let y=40;y<=800;y+=50){boardContext.beginPath();boardContext.moveTo(40,y);boardContext.lineTo(2360,y);boardContext.stroke();}
+  // Outer frame margin chalk border
+  boardContext.strokeStyle='rgba(254,240,138,0.22)';boardContext.lineWidth=2;
+  roundRectPath(boardContext,24,24,2352,792,18);boardContext.stroke();
+
+  // 2. Header Section (y = 40 to y = 205)
+  // Subject Badge [ 📐 TOÁN 1 ]
+  roundRectPath(boardContext,70,44,220,52,26);
+  boardContext.fillStyle='#eab308';boardContext.fill();
+  boardContext.fillStyle='#13382c';boardContext.font='bold 30px Arial';boardContext.fillText(`${subjects[currentSubject].name.toLocaleUpperCase('vi')} ${currentGrade}`,92,70);
+
+  // Lesson & Chapter breadcrumb
+  boardContext.fillStyle='#fef08a';boardContext.font='bold 34px Arial';
+  boardContext.fillText(`BÀI ${String(lessonLevel).padStart(2,'0')}  •  ${(currentLesson().chapter||'LUYỆN TẬP').toLocaleUpperCase('vi')}`,315,70);
+
+  // Star / Progress indicator on top-right
+  const solvedCount=exercises.filter(ex=>ex.solved).length;
+  roundRectPath(boardContext,1870,44,460,52,26);
+  boardContext.fillStyle='rgba(255,255,255,0.08)';boardContext.fill();
+  boardContext.strokeStyle='rgba(254,240,138,0.3)';boardContext.lineWidth=1.5;boardContext.stroke();
+  boardContext.fillStyle='#fef08a';boardContext.font='bold 28px Arial';
+  boardContext.fillText(`★ Đã hoàn thành: ${solvedCount}/${exercises.length} câu`,1910,70);
+
+  // Lesson Title (Tiêu đề bài học nổi bật)
+  boardContext.fillStyle='#ffffff';boardContext.font='bold 68px Arial';
+  boardContext.fillText(currentLesson().title,70,145,2260);
+
+  // Golden divider line
+  boardContext.strokeStyle='rgba(254,240,138,0.35)';boardContext.lineWidth=2.5;
+  boardContext.beginPath();boardContext.moveTo(70,202);boardContext.lineTo(2330,202);boardContext.stroke();
+
+  // 3. Left Column: Khung Ghi nhớ & Ví dụ (x: 70, y: 235, w: 820, h: 515)
+  roundRectPath(boardContext,70,235,820,515,20);
+  boardContext.fillStyle='rgba(15,44,35,0.72)';boardContext.fill();
+  boardContext.strokeStyle='rgba(254,240,138,0.45)';boardContext.lineWidth=2.5;boardContext.stroke();
+
+  // Left card header tab
+  roundRectPath(boardContext,70,235,820,68,20);
+  boardContext.fillStyle='rgba(254,240,138,0.12)';boardContext.fill();
+  boardContext.fillStyle='#fef08a';boardContext.font='bold 34px Arial';
+  boardContext.fillText('💡 GHI NHỚ & VÍ DỤ',95,270);
+
+  // Left card divider
+  boardContext.strokeStyle='rgba(254,240,138,0.25)';boardContext.lineWidth=1.5;
+  boardContext.beginPath();boardContext.moveTo(70,303);boardContext.lineTo(890,303);boardContext.stroke();
+
+  // Left card example text
+  boardContext.fillStyle='#fffef0';boardContext.font='bold 40px Arial';
+  const exText=currentLesson().example||subjects[currentSubject].example||'Quan sát kỹ hình vẽ và làm từng bước nhé.';
+  const exWords=exText.split(' '),exLines=[''];
+  for(const word of exWords){
+    const i=exLines.length-1;
+    if(boardContext.measureText(exLines[i]+' '+word).width>740&&exLines[i])exLines.push(word);
+    else exLines[i]+=(exLines[i]?' ':'')+word;
+  }
+  exLines.forEach((line,i)=>boardContext.fillText(line,95,355+i*54,740));
+
+  // Friendly encouragement at bottom of left card
+  roundRectPath(boardContext,95,680,770,50,14);
+  boardContext.fillStyle='rgba(255,255,255,0.06)';boardContext.fill();
+  boardContext.fillStyle='#fef08a';boardContext.font='bold 26px Arial';
+  boardContext.fillText('👉 Chạm vào từng bài bên phải để làm bài!',115,705);
+
+  // 4. Right Column: 3 Exercise Cards
+  for(const ex of visibleExercises()){
+    const solved=!!ex.solved;
+    // Card Body
+    roundRectPath(boardContext,ex.x,ex.y,ex.w,ex.h,18);
+    boardContext.fillStyle=solved?'#184e36':'#1f4b3d';boardContext.fill();
+    boardContext.strokeStyle=solved?'#4ade80':'rgba(186,230,201,0.6)';boardContext.lineWidth=solved?3.5:2.5;boardContext.stroke();
+
+    // Left Number Badge [ CÂU X ]
+    roundRectPath(boardContext,ex.x+26,ex.y+38,170,78,16);
+    boardContext.fillStyle=solved?'#22c55e':'#eab308';boardContext.fill();
+    boardContext.fillStyle=solved?'#ffffff':'#13382c';boardContext.font='bold 34px Arial';boardContext.textAlign='center';
+    boardContext.fillText(`CÂU ${ex.id}`,ex.x+111,ex.y+77);
+    boardContext.textAlign='left';
+
+    // Center Equation or Question Prompt
+    boardContext.fillStyle=solved?'#bbf7d0':'#ffffff';
+    const isMathNum=currentSubject==='math'&&Number.isInteger(ex.a);
+    boardContext.font=isMathNum?'bold 74px Arial':'bold 42px Arial';
+    const text=solved?(isMathNum?`${ex.a} ${ex.operation||'+'} ${ex.b} = ${ex.answer}`:ex.answer):(ex.boardPrompt||ex.prompt);
+    const words=text.split(' '),lines=[''];
+    for(const word of words){
+      const i=lines.length-1;
+      if(boardContext.measureText(lines[i]+' '+word).width>(ex.w-640)&&lines[i])lines.push(word);
+      else lines[i]+=(lines[i]?' ':'')+word;
+    }
+    lines.forEach((line,i)=>boardContext.fillText(line,ex.x+225,ex.y+ex.h/2+(i-(lines.length-1)/2)*(isMathNum?68:50),ex.w-640));
+
+    // Right Action / Status Badge
+    roundRectPath(boardContext,ex.x+ex.w-390,ex.y+42,360,70,16);
+    boardContext.fillStyle=solved?'#166534':'rgba(254,240,138,0.12)';boardContext.fill();
+    boardContext.strokeStyle=solved?'#4ade80':'rgba(254,240,138,0.7)';boardContext.lineWidth=2;boardContext.stroke();
+    boardContext.fillStyle=solved?'#86efac':'#fef08a';boardContext.font='bold 30px Arial';boardContext.textAlign='center';
+    boardContext.fillText(solved?'✓ Đúng rồi! (+1đ)':'Chạm để trả lời ✏️',ex.x+ex.w-210,ex.y+77);
+    boardContext.textAlign='left';
+  }
+
+  // 5. Footer Bar (y = 795)
+  boardContext.fillStyle='#cbd5e1';boardContext.font='30px Arial';boardContext.textAlign='center';
+  boardContext.fillText('⭐ Trả lời đúng +1 điểm  •  Trả lời sai −1 điểm  •  Mỗi bài chỉ nhận điểm đúng một lần  •  Cố gắng lên nhé!',1200,795);
+  boardContext.textAlign='left';
+
+  boardTexture.needsUpdate=true;updateLessonNavigation();
 }
 drawBoard();
 const lessonBoard=new THREE.Mesh(new THREE.PlaneGeometry(8.2,2.87),new THREE.MeshBasicMaterial({map:boardTexture,toneMapped:false}));lessonBoard.position.set(0,2.55,-7.59);room.add(lessonBoard);
