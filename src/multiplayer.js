@@ -1,3 +1,4 @@
+import {animateHumanDetails} from './avatar-anatomy.js';
 import * as THREE from 'three';
 import {normalizeAvatar,avatarKey} from './avatar-config.js';
 
@@ -10,6 +11,7 @@ export function estimateServerClockOffset(data,sentAt,receivedAt) {
 export class MultiplayerManager {
   constructor({ yard, room, seats, createPerson, tagsContainer, playground, updatePerson }) {
     this.playground = playground;
+    this.avatarMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
     this.serverTimeOffset = 0;
     this.clockSamples = [];
     this.onPresence = null;
@@ -258,6 +260,7 @@ export class MultiplayerManager {
       }
 
       remote.mesh.visible = true;
+      animateHumanDetails(remote.mesh,performance.now()*.001,this.avatarMotionPreference.matches);
 
       if (remote.mode === 'yard' && remote.activitySlot && this.playground?.applyPose(remote.mesh, remote.activitySlot)) {
         // The same anchor and server-aligned animation drive every student's view.

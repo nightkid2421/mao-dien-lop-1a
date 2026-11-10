@@ -1,3 +1,4 @@
+import {animateHumanDetails} from './avatar-anatomy.js';
 import {CloudSession,answerRequestId} from './cloud.js';
 import * as THREE from 'three';
 import './style.css';
@@ -10,7 +11,9 @@ import './curriculum.css';
 import {restoreWorldState} from './player-state.js';
 import {subjects,buildLesson,answersMatch} from './subjects.js';
 import {progressKey,readPlayers,rankPlayers} from './leaderboard.js';
-import {createSkyDome,createCloudField,createGroundDecor,createParticles,createButterflies,animateEnv} from './environment.js';
+import {createSkyDome,animateSky,createGroundDecor,createParticles,createButterflies,createPetals,createPigeons,animateEnv} from './environment.js';
+import {SchoolDrum} from './school-drum.js';
+import {EmoteManager} from './emotes.js';
 import {buildSchoolCampus} from './campus.js';
 import {buildClassroom,buildStudentSeats} from './classroom.js';
 import {MultiplayerManager} from './multiplayer.js';
@@ -32,26 +35,29 @@ import {gameViewport,screenPoint} from './game-viewport.js';
 import './study-layout.css';
 
 const $=id=>document.getElementById(id);
+const avatarMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 const ads=new AdSensePanel();
 let viewport=gameViewport();
 const cloud=new CloudSession();let cloudBusy=false,cloudPlayers=null,pendingAnswer=null;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#d9e9f5');scene.fog=new THREE.Fog('#d9e9f5',45,100);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#d9e5eb');scene.fog=new THREE.Fog('#d9e5eb',38,105);
 const camera=new THREE.PerspectiveCamera(38,viewport.width/viewport.height,.1,150);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(viewport.width,viewport.height);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('world').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xfffae8,0x8f9e87,1.15));
-const sun=new THREE.DirectionalLight(0xffefda,3.0);sun.position.set(-12,26,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.bias=-.0008;scene.add(sun);
-const fillLight=new THREE.DirectionalLight(0xc7daf0,0.5);fillLight.position.set(16,15,-12);scene.add(fillLight);
-const graphics=configureSchoolRendering(renderer,scene,sun);
+scene.add(new THREE.HemisphereLight(0xe7f1ff,0x82765e,.85));
+const sun=new THREE.DirectionalLight(0xffefda,2.7);sun.position.set(-16,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.bias=-.0008;scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0xc7daf0,.35);fillLight.position.set(16,15,-12);scene.add(fillLight);
+const skyDome=createSkyDome(sun.position);scene.add(skyDome);
+const graphics=configureSchoolRendering(renderer,scene,sun,skyDome);
 const yard=new THREE.Group(),room=new THREE.Group();scene.add(yard,room);room.visible=false;
-const skyDome=createSkyDome();scene.add(skyDome);
-const clouds=createCloudField(yard);
+const clouds=[]; // Clouds are rendered in the atmosphere in a single draw call.
 const groundDecor=createGroundDecor(yard);
 const particles=createParticles(yard);
 const butterflies=createButterflies(yard);
+const petals=createPetals(yard);
+const pigeons=createPigeons(yard);
 function box(parent,w,h,d,color,x,y,z){const m=new THREE.Mesh(detailedBox(w,h,d),schoolMaterial(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function cylinder(parent,r,h,color,x,y,z,r2=r){const m=new THREE.Mesh(sharedCylinder(r,h,r2,16),schoolMaterial(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
 function label(parent,text,x,y,z,w=4,h=.7,bg='#fff4d7',fg='#375d4b'){const c=document.createElement('canvas');c.width=1024;c.height=160;const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,1024,160);ctx.fillStyle=fg;ctx.font='bold 66px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,512,85);const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide,toneMapped:false}));mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
-function person(parent,x,z,color='#ed9b57',teacher=false,avatar){
+function person(parent,x,z,color='#3d517a',teacher=false,avatar){
   const g=new THREE.Group();parent.add(g);g.position.set(x,0,z);
   cylinder(g,.27,.7,color,0,.83,0,.22); // [0] shirt
   const head=new THREE.Mesh(new THREE.SphereGeometry(.24,16,12),new THREE.MeshStandardMaterial({color:'#f0c69e'}));head.position.y=1.42;g.add(head); // [1] head
@@ -82,10 +88,41 @@ destination.rotation.x=-Math.PI/2;destination.position.set(4.4,.03,-4.8);yard.ad
 const destPin=new THREE.Mesh(new THREE.ConeGeometry(.22,.52,8),new THREE.MeshStandardMaterial({color:'#f59e0b',emissive:'#f59e0b',emissiveIntensity:.4,roughness:.3}));
 destPin.rotation.x=Math.PI;destPin.position.set(4.4,1.35,-4.8);yard.add(destPin);
 
-const player=person(scene,0,11);let profile=null,color='#ed9b57',mode='yard',seated=false,seatNumber=null,target=null;const keys={};
+const player=person(scene,0,11);let profile=null,color='#3d517a',mode='yard',seated=false,seatNumber=null,target=null;const keys={};
 let walkTime=0;
 let playgroundController=null;
 let studentChat=null;
+
+const schoolDrum=new SchoolDrum();
+function strikeDrum(){
+  const barrel=campusGroup?.userData?.drumBarrel;
+  const startY=barrel?.position.y??0.82;
+  schoolDrum.playCadence(3,0.52,(beat)=>{
+    toast(`TÙNG! (${beat}/3) — Tiếng trống trường Mão Điền rộn rã!`);
+    if(barrel){
+      barrel.position.y=startY+0.04;
+      setTimeout(()=>{if(barrel)barrel.position.y=startY;},120);
+    }
+  });
+}
+const drumButton=document.createElement('button');
+drumButton.id='drum-button';
+drumButton.setAttribute('aria-label','Đánh trống trường');
+drumButton.title='Đánh trống trường';
+drumButton.textContent='🥁';
+drumButton.onclick=strikeDrum;
+document.querySelector('main')?.appendChild(drumButton)||document.body.appendChild(drumButton);
+
+let activeEmote=null;
+const emoteManager=new EmoteManager({
+  onEmote:(action)=>{
+    activeEmote={type:action.id,until:performance.now()+2400};
+    if(studentChat&&$('login').classList.contains('hidden')){
+      try{studentChat.send(action.text);}catch{}
+    }
+    toast(action.toast);
+  }
+});
 const seatTargets=[];
 const seats=[];
 buildClassroom(room, seats, seatTargets, box, label);
@@ -266,10 +303,10 @@ studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k
 multiplayer.getChatKnownIds=mode=>studentChat.knownIds(mode);
 multiplayer.onPresence=(data,sent)=>{playgroundController.reconcile(data,sent);studentChat.receive(data,sent);};
 multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();studentChat.setConnection(connected);};
-function updateUI(){const studying=mode==='class'&&seated;ads.setStudying(studying);document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
+function updateUI(){const studying=mode==='class'&&seated;ads.setStudying(studying);document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;drumButton.style.display=mode==='yard'&&!studying?'grid':'none';emoteManager.setVisible(!studying&&$('login').classList.contains('hidden'));$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
 function enterClass(){playgroundController.leave(false);mode='class';yard.visible=false;room.visible=true;player.position.set(0,0,7);target=null;seated=false;$('back').classList.remove('hidden');$('scene-description').innerHTML='Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!';toast('Em chào cô ạ! — Cô mời em vào lớp, chọn một chỗ ngồi nhé.');updateUI();}
 $('interact').onclick=enterClass;$('back').onclick=()=>{mode='yard';yard.visible=true;room.visible=false;player.position.set(4.4,0,-4);target=null;seated=false;seatNumber=null;$('back').classList.add('hidden');$('scene-description').innerHTML='Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';updateUI();};
-renderer.domElement.addEventListener('pointerdown',e=>{if(!profile||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||playgroundController.busy)return;pointer.set((e.clientX-viewport.left)/viewport.width*2-1,-(e.clientY-viewport.top)/viewport.height*2+1);ray.setFromCamera(pointer,camera);if(mode==='yard'){const hit=ray.intersectObjects(playground.hitTargets)[0];if(hit){playgroundController.choose(hit.object.userData.activitySlot);return;}playgroundController.leave(false);}if(seated){const hit=ray.intersectObject(lessonBoard)[0];if(hit){const x=hit.uv.x*2400,y=(1-hit.uv.y)*840;const ex=visibleExercises().find(ex=>x>=ex.x&&x<=ex.x+ex.w&&y>=ex.y&&y<=ex.y+ex.h);if(ex)openExercise(ex);}return;}if(mode==='class'){const hit=ray.intersectObjects(seatTargets)[0];if(hit){const seat=seats.find(s=>s.n===hit.object.userData.seat);target=new THREE.Vector3(seat.x,0,seat.z);seatNumber=seat.n;seated=false;for(const s of seats){s.hit.material.color.set(s.n===seat.n?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seat.n?.38:.08;}toast(`Đang đến chỗ ngồi số ${seat.n}…`);return;}}if(ray.ray.intersectPlane(ground,v)){target=v.clone();target.x=THREE.MathUtils.clamp(target.x,mode==='yard'?-11:-8,mode==='yard'?11:8);target.z=THREE.MathUtils.clamp(target.z,mode==='yard'?-5.2:-4.7,mode==='yard'?12:7);seated=false;seatNumber=null;}});
+renderer.domElement.addEventListener('pointerdown',e=>{if(!profile||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||playgroundController.busy)return;pointer.set((e.clientX-viewport.left)/viewport.width*2-1,-(e.clientY-viewport.top)/viewport.height*2+1);ray.setFromCamera(pointer,camera);if(mode==='yard'){if(campusGroup?.userData?.drumGroup){const drumHit=ray.intersectObjects(campusGroup.userData.drumGroup.children,true)[0];if(drumHit){strikeDrum();return;}}const hit=ray.intersectObjects(playground.hitTargets)[0];if(hit){playgroundController.choose(hit.object.userData.activitySlot);return;}playgroundController.leave(false);}if(seated){const hit=ray.intersectObject(lessonBoard)[0];if(hit){const x=hit.uv.x*2400,y=(1-hit.uv.y)*840;const ex=visibleExercises().find(ex=>x>=ex.x&&x<=ex.x+ex.w&&y>=ex.y&&y<=ex.y+ex.h);if(ex)openExercise(ex);}return;}if(mode==='class'){const hit=ray.intersectObjects(seatTargets)[0];if(hit){const seat=seats.find(s=>s.n===hit.object.userData.seat);target=new THREE.Vector3(seat.x,0,seat.z);seatNumber=seat.n;seated=false;for(const s of seats){s.hit.material.color.set(s.n===seat.n?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seat.n?.38:.08;}toast(`Đang đến chỗ ngồi số ${seat.n}…`);return;}}if(ray.ray.intersectPlane(ground,v)){target=v.clone();target.x=THREE.MathUtils.clamp(target.x,mode==='yard'?-11:-8,mode==='yard'?11:8);target.z=THREE.MathUtils.clamp(target.z,mode==='yard'?-5.2:-4.7,mode==='yard'?12:7);seated=false;seatNumber=null;}});
 window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||mathRoadmap.open||practiceDialog.open)return;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','escape'].includes(e.key.toLowerCase())&&!playgroundController.busy)playgroundController.leave(false);keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key.toLowerCase()==='e'&&!$('interaction').classList.contains('hidden'))enterClass();});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);playgroundController.leave(false);keys[b.dataset.key]=true;};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false;});
 document.querySelectorAll('#colors button').forEach(b=>b.onclick=()=>{color=b.dataset.color;document.querySelectorAll('#colors button').forEach(x=>x.classList.toggle('selected',x===b));});
 function restorePlayerWorld(raw){playgroundController.leave(false);const state=restoreWorldState(raw,seats);mode=state.mode;seated=state.seated;seatNumber=state.seatNumber;player.position.fromArray(state.position);player.rotation.y=state.rotation;target=state.target?new THREE.Vector3().fromArray(state.target):null;Object.keys(keys).forEach(k=>keys[k]=false);yard.visible=mode==='yard';room.visible=mode==='class';$('back').classList.toggle('hidden',mode==='yard');$('scene-description').innerHTML=mode==='class'?'Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!':'Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';for(const s of seats){s.hit.material.color.set(s.n===seatNumber?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seatNumber?.38:.08;}updateUI();if(state.chooseSubject)showSubjects();}
@@ -291,7 +328,7 @@ const buffer=audioContext.createBuffer(1,audioContext.sampleRate*.12,audioContex
 for(let i=0;i<9;i++){const source=audioContext.createBufferSource(),gain=audioContext.createGain();source.buffer=buffer;gain.gain.value=.12;source.connect(gain);gain.connect(audioContext.destination);source.start(now+.65+i*.095);}
 if('speechSynthesis' in window){const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.lang.toLowerCase().startsWith('vi'));if(voice){speechSynthesis.cancel();const praise=new SpeechSynthesisUtterance('Giỏi lắm! Cô khen em!');praise.lang='vi-VN';praise.voice=voice;praise.rate=.95;setTimeout(()=>{if(soundOn)speechSynthesis.speak(praise);},1000);}}
 }catch{ /* Keep the visual reward available if browser audio is unavailable. */ }}
-function celebrateCorrect(){answerDialog.querySelector('.celebration')?.remove();const celebration=document.createElement('div');celebration.className='celebration';celebration.setAttribute('aria-hidden','true');const banner=document.createElement('div');banner.className='reward-banner';banner.textContent='★ Hoan hô! +1 điểm ★';celebration.appendChild(banner);const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrateCorrect(){answerDialog.querySelector('.celebration')?.remove();const celebration=document.createElement('div');celebration.className='celebration';celebration.setAttribute('aria-hidden','true');const banner=document.createElement('div');banner.className='reward-banner';banner.innerHTML='<span style="font-size:22px;display:block;margin-bottom:2px;">🌸 10 🌸</span>★ HOAN HÔ: ĐIỂM 10 BÉ NGOAN ★';celebration.appendChild(banner);if(profile){profile.stars=(profile.stars||0)+1;scoreBadge.textContent=`★ ${score} điểm · 🌸 ${profile.stars} hoa · Bài ${lessonLevel}`;}const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(!reduced)for(let i=0;i<65;i++){const piece=document.createElement('i');piece.className='confetti';piece.style.setProperty('--x',`${Math.random()*100}vw`);piece.style.setProperty('--drift',`${(Math.random()-.5)*350}px`);piece.style.setProperty('--delay',`${Math.random()*.4}s`);piece.style.setProperty('--spin',`${Math.random()*1080-540}deg`);piece.style.background=['#f2ba54','#75b99b','#e88b99','#8aaee1','#f3e7ac'][i%5];celebration.appendChild(piece);}
 answerDialog.appendChild(celebration);setTimeout(()=>celebration.remove(),2800);void playReward();}
 let last=performance.now();function animate(now){
@@ -326,12 +363,34 @@ let last=performance.now();function animate(now){
       player.children[8].rotation.x=Math.sin(walkTime)*0.55;
     }else{
       player.position.y=seated?-.15:0;
-      player.children[3].rotation.x*=0.82;
-      player.children[4].rotation.x*=0.82;
-      player.children[5].position.z=0.07;
-      player.children[6].position.z=0.07;
-      player.children[7].rotation.x*=0.82;
-      player.children[8].rotation.x*=0.82;
+      if(activeEmote&&now<activeEmote.until){
+        if(activeEmote.type==='wave'){
+          player.children[8].rotation.z=-1.6+Math.sin(now*.012)*.4;
+          player.children[8].rotation.x=0;
+        }else if(activeEmote.type==='bow'){
+          player.children[0].rotation.x=.28;
+          player.children[7].rotation.x=-1.1;player.children[8].rotation.x=-1.1;
+          player.children[7].rotation.z=.4;player.children[8].rotation.z=-.4;
+        }else if(activeEmote.type==='clap'){
+          player.children[7].rotation.x=-.95;player.children[8].rotation.x=-.95;
+          const c=Math.sin(now*.02)*.28;
+          player.children[7].rotation.y=.35+c;player.children[8].rotation.y=-.35-c;
+        }else if(activeEmote.type==='flower'){
+          player.children[7].rotation.z=1.65;player.children[8].rotation.z=-1.65;
+          player.children[7].rotation.x=-.4;player.children[8].rotation.x=-.4;
+        }
+      }else{
+        player.children[0].rotation.x=0;
+        player.children[7].rotation.z=0;player.children[8].rotation.z=0;
+        player.children[7].rotation.y=0;player.children[8].rotation.y=0;
+        player.children[3].rotation.x*=0.82;
+        player.children[4].rotation.x*=0.82;
+        player.children[5].position.z=0.07;
+        player.children[6].position.z=0.07;
+        player.children[7].rotation.x*=0.82;
+        player.children[8].rotation.x*=0.82;
+        activeEmote=null;
+      }
     }
     player.position.x=THREE.MathUtils.clamp(player.position.x,mode==='yard'?-11:-8,mode==='yard'?11:8);
     player.position.z=THREE.MathUtils.clamp(player.position.z,mode==='yard'?-5.3:-4.7,mode==='yard'?12:7);
@@ -372,7 +431,10 @@ let last=performance.now();function animate(now){
   teacherOutside.children[8].rotation.z=-.5+Math.sin(now*.0025)*.25;
   teacherOutside.children[8].rotation.x=Math.sin(now*.002)*.2;
 
-  animateEnv(now,clouds,particles,groundDecor,butterflies);
+  const reduceAvatarMotion=avatarMotionPreference.matches;
+  for(const human of [player,teacherOutside,classroomTeacher])animateHumanDetails(human,now*.001,reduceAvatarMotion);
+  animateSky(skyDome,now);
+  animateEnv(now,clouds,particles,groundDecor,butterflies,petals,pigeons,player.position);
   if(flagMesh){
     flagMesh.rotation.y=Math.sin(now*0.003)*0.12;
     flagMesh.position.y=7.8+Math.sin(now*0.004)*0.03;

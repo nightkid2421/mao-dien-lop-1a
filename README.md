@@ -69,9 +69,13 @@ Trong hộp chọn môn có khối lớp 1–5. Có 53 lộ trình gồm các m�
 
 ## Đồ họa 3D
 
-Phong cách bán thực tế: tường sơn có bề mặt, mái ngói có gờ nổi, sân và nền lớp lát gạch, bàn ghế có vân gỗ và cạnh vát nhẹ. Tán cây dùng các lá có khoảng hở, hoa có cánh; nhân vật có khuôn mặt và bàn tay. Vật liệu được sinh trực tiếp bằng Canvas, không cần tải ảnh/vật liệu từ dịch vụ bên ngoài.
+Nhân vật học sinh được dựng theo [ảnh thiết kế lớp 1 do người dùng cung cấp](docs/references/grade1-characters.png): đầu tròn, mắt lớn có điểm sáng, tóc tạo từng lọn, áo trắng, khăn quàng thắt nút hai dải. Bé trai mặc quần soóc xanh, tất trắng, giày dây có mảng xanh; bé gái mặc váy xếp ly, tóc hai bên với nơ hồng và giày có mảng hồng. Kiểu tóc, tông da, trang phục và màu cặp vẫn chọn độc lập; lựa chọn tắt khăn quàng cũ được giữ. Mô hình là hình học 3D, xoay được và dùng chung trong sân trường, lớp học, chế độ nhiều người và hộp chỉnh nhân vật. Lưới và vật liệu được sinh trong ứng dụng, không gọi dịch vụ tạo ảnh lúc chạy.
 
-Ánh sáng dùng ACES, phản sáng môi trường và bóng PCF. Thiết bị cảm ứng/màn hình nhỏ tự dùng bóng 1024 và giới hạn tỉ lệ điểm ảnh 1,5; máy tính dùng bóng 2048 và tối đa 2. Các chi tiết tĩnh lặp lại dùng instancing; các bề mặt chọn ghế gốc được giữ để kiểm tra va chạm bằng ray chính xác. Xích đu, bập bênh, cờ và nhân vật vẫn chuyển động riêng.
+Nhân vật chớp mắt và thở nhẹ; tùy chọn giảm chuyển động của thiết bị tắt các chuyển động phụ. Tông da được cập nhật đồng bộ mặt, tai, cổ, tay và chân. Giáo viên vẫn dùng lưới giải phẫu MakeHuman hm08 (CC0) từ bản trước; nguồn và SHA-256 trong `src/assets/human-anatomy.sources.json`, giấy phép tại `public/licenses/MakeHuman-CC0.md`. Chạy `PLAYWRIGHT_CHANNEL=chrome node scripts/render-avatar-preview.mjs` để kiểm tra ảnh trước, bên, sau và cận mặt từ mô hình đang chạy.
+
+Bối cảnh giữ phong cách bán thực tế: tường sơn có bề mặt, mái ngói có gờ nổi, sân và nền lớp lát gạch, bàn ghế có vân gỗ và cạnh vát nhẹ. Vật liệu được sinh trực tiếp bằng Canvas; dữ liệu được đóng gói cùng ứng dụng.
+
+Bầu trời mô phỏng tán xạ khí quyển, quầng nắng và mây chuyển động bằng shader. Ánh sáng dùng ACES, phản sáng lấy từ cùng bầu trời và bóng PCF. Gỗ, vỏ cây, ngói, gạch, vữa, cỏ và vải có bản đồ màu, độ nổi và độ nhám riêng; bản đồ dữ liệu dùng không gian màu tuyến tính. Cỏ và hoa chỉ mọc quanh vùng đất ngoài sân lát. Thiết bị cảm ứng/màn hình nhỏ tự dùng bóng 1024 và giới hạn tỉ lệ điểm ảnh 1,5; máy tính dùng bóng 2048 và tối đa 2. Các chi tiết tĩnh lặp lại dùng instancing; các bề mặt chọn ghế gốc được giữ để kiểm tra va chạm bằng ray chính xác. Xích đu, bập bênh, cờ và nhân vật vẫn chuyển động riêng.
 
 Kiểm thử đồ họa có bản render với bóng và phản sáng thật, kiểm tra số lệnh vẽ và cấu hình máy tính bảng mô phỏng. Số lệnh vẽ được ghi trong log kiểm thử; tốc độ khung hình thực tế còn phụ thuộc thiết bị.
 

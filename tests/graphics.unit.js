@@ -15,3 +15,15 @@ test('batching preserves interactive and animated objects and material differenc
  assert.equal(batchStaticMeshes(root,{exclude:n=>n===interactive}),0);assert.equal(interactive.children.length,4);assert.ok(flag.parent);plates[0].material.color.set('yellow');assert.notEqual(plates[0].material.color.getHex(),plates[1].material.color.getHex());
  assert.equal(detailedBox(1,1,1),detailedBox(1,1,1));assert.notEqual(detailedBox(1,1,1),detailedBox(2,1,1));
 });
+test('batching keeps surfaces with different roughness maps separate',()=>{
+ const root=new THREE.Group(),geometry=detailedBox(1,1,1);
+ const smooth=new THREE.Texture(),worn=new THREE.Texture();
+ for(const roughnessMap of [smooth,worn])for(let i=0;i<3;i++){
+  root.add(new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#cfa472',roughnessMap})));
+ }
+ assert.equal(batchStaticMeshes(root),4);
+ const batches=root.children.filter(n=>n.isInstancedMesh);
+ assert.equal(batches.length,2);
+ assert.deepEqual(batches.map(n=>n.count),[3,3]);
+ assert.notEqual(batches[0].material.roughnessMap,batches[1].material.roughnessMap);
+});

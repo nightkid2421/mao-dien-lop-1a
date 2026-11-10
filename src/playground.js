@@ -181,10 +181,10 @@ export function buildPlayground(parent, makeLabel) {
     avatar.rotation.x = avatar.rotation.z = 0;
     for (const i of [3, 4]) if (avatar.children[i]) {
       avatar.children[i].rotation.x = 0;
-      avatar.children[i].position.y = .3;
+      avatar.children[i].position.y = avatar.userData.humanProportions?.legY ?? .3;
       avatar.children[i].position.z = 0;
     }
-    for (const i of [5, 6]) if (avatar.children[i]) avatar.children[i].position.set(i === 5 ? -.13 : .13, .09, .07);
+    for (const i of [5, 6]) if (avatar.children[i]) avatar.children[i].position.set((i === 5 ? -1 : 1)*(avatar.userData.humanProportions?.footX??.13),avatar.userData.humanProportions?.footY??.09,avatar.userData.humanProportions?.footZ??.07);
     for (const i of [7, 8]) avatar.children[i]?.rotation.set(0, 0, 0);
   }
   function exitPoint(id) {

@@ -191,18 +191,15 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
     createBox(classroomGroup, 0.18, 2.2, 2.8, '#ffffff', -8.88, 2.2, z);
     // Translucent sunny glass
     createBox(classroomGroup, 0.08, 2.0, 2.6, '#c6e7f0', -8.84, 2.2, z, {
-      roughness: 0.1,
-      metalness: 0.2,
-      transparent: true,
-      opacity:.45,roughness:.16,metalness:.05
+      transparent: true, opacity: .45, roughness: .12, metalness: 0, envMapIntensity: 1.25
     });
     // Window mullions (Khung chia ô cửa sổ)
     createBox(classroomGroup, 0.12, 0.08, 2.6, '#82a997', -8.76, 2.2, z);
     createBox(classroomGroup, 0.12, 2.0, 0.08, '#82a997', -8.76, 2.2, z);
 
     // Warm classroom curtains tied with ribbon
-    createBox(classroomGroup, 0.14, 2.2, 0.35, '#f4d58d', -8.72, 2.2, z - 1.25);
-    createBox(classroomGroup, 0.14, 2.2, 0.35, '#f4d58d', -8.72, 2.2, z + 1.25);
+    createBox(classroomGroup, 0.14, 2.2, 0.35, '#f4d58d', -8.72, 2.2, z - 1.25, {surface: 'fabric'});
+    createBox(classroomGroup, 0.14, 2.2, 0.35, '#f4d58d', -8.72, 2.2, z + 1.25, {surface: 'fabric'});
   }
 
   // 8. Right Side Classroom Features

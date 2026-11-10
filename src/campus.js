@@ -190,10 +190,7 @@ export function buildSchoolCampus(yard) {
     const winX = x + 1.45;
     createBox(campusGroup, 1.7, 1.6, 0.14, '#f8edd2', winX, 2.05, -6.88); // Frame
     createBox(campusGroup, 1.45, 1.35, 0.08, '#a3c7cf', winX, 2.05, -6.83, { // Glass with sky reflection
-      roughness: 0.1,
-      metalness: 0.3,
-      transparent: true,
-      opacity:0.55,roughness:.16,metalness:.05
+      transparent: true, opacity: .55, roughness: .12, metalness: 0, envMapIntensity: 1.25
     });
     // Window mullions (Mạ song cửa)
     createBox(campusGroup, 0.06, 1.35, 0.12, '#3e7561', winX, 2.05, -6.78);
@@ -213,6 +210,70 @@ export function buildSchoolCampus(yard) {
       campusGroup.add(fl);
     }
   }
+
+  // 2.5 Traditional Vietnamese School Drum (Trống trường) placed on corridor near Class 1A
+  const drumGroup = new THREE.Group();
+  drumGroup.name = 'school-drum';
+  drumGroup.position.set(6.8, 0.14, -6.35);
+
+  const standMat = schoolMaterial('#6a432d', { roughness: 0.85 });
+  const legGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.25, 8);
+  for (const sx of [-0.32, 0.32]) {
+    const l1 = new THREE.Mesh(legGeo, standMat);
+    l1.position.set(sx, 0.6, -0.25);
+    l1.rotation.x = 0.3;
+    l1.castShadow = true;
+    drumGroup.add(l1);
+
+    const l2 = new THREE.Mesh(legGeo, standMat);
+    l2.position.set(sx, 0.6, 0.25);
+    l2.rotation.x = -0.3;
+    l2.castShadow = true;
+    drumGroup.add(l2);
+  }
+  createBox(drumGroup, 0.85, 0.05, 0.05, '#563321', 0, 0.32, -0.22);
+  createBox(drumGroup, 0.85, 0.05, 0.05, '#563321', 0, 0.32, 0.22);
+  createBox(drumGroup, 0.05, 0.05, 0.6, '#563321', -0.32, 0.7, 0);
+  createBox(drumGroup, 0.05, 0.05, 0.6, '#563321', 0.32, 0.7, 0);
+
+  const drumBarrelGeo = new THREE.CylinderGeometry(0.5, 0.5, 0.84, 24, 1);
+  const drumMat = schoolMaterial('#b8281d', { roughness: 0.45 });
+  const drumBarrel = new THREE.Mesh(drumBarrelGeo, drumMat);
+  drumBarrel.rotation.z = Math.PI / 2;
+  drumBarrel.position.set(0, 0.82, 0);
+  drumBarrel.castShadow = true;
+  drumBarrel.name = 'drum-barrel';
+  drumGroup.add(drumBarrel);
+
+  const goldHoopGeo = new THREE.CylinderGeometry(0.51, 0.51, 0.05, 24, 1, true);
+  const goldMat = schoolMaterial('#f5c542', { roughness: 0.35, metalness: 0.25 });
+  for (const hx of [-0.3, -0.1, 0.1, 0.3]) {
+    const hoop = new THREE.Mesh(goldHoopGeo, goldMat);
+    hoop.rotation.z = Math.PI / 2;
+    hoop.position.set(hx, 0.82, 0);
+    drumGroup.add(hoop);
+  }
+
+  const faceGeo = new THREE.CircleGeometry(0.49, 24);
+  const faceMat = schoolMaterial('#f2dfc5', { roughness: 0.92 });
+  for (const [fx, rotY] of [[-0.421, -Math.PI / 2], [0.421, Math.PI / 2]]) {
+    const face = new THREE.Mesh(faceGeo, faceMat);
+    face.position.set(fx, 0.82, 0);
+    face.rotation.y = rotY;
+    drumGroup.add(face);
+  }
+
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.45, 8), standMat);
+  stick.position.set(0, 0.38, 0.35);
+  stick.rotation.set(0.2, 0.3, Math.PI / 2);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), schoolMaterial('#b82c23'));
+  head.position.set(0.22, 0.38, 0.35);
+  drumGroup.add(stick, head);
+
+  makeCanvasLabel(drumGroup, 'TRỐNG TRƯỜNG', 0, 1.55, 0, 1.3, 0.26, '#b8281d', '#fff4c2', 38);
+  campusGroup.add(drumGroup);
+  campusGroup.userData.drumGroup = drumGroup;
+  campusGroup.userData.drumBarrel = drumBarrel;
 
   // 3. School Entrance Gate ("CỔNG TRƯỜNG TIỂU HỌC MÃO ĐIỀN")
   const spearGeometry=new THREE.ConeGeometry(.06,.15,4);
