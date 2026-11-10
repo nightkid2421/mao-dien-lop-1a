@@ -23,6 +23,9 @@ export class AvatarEditor {
     this.onOpen = onOpen;
     this.motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
+    this.currentPreset = 'pose';
+    this.viewMode = 'art';
+
     const d = this.dialog = document.createElement('dialog');
     d.id = 'avatar-editor';
     d.innerHTML = `
@@ -38,17 +41,24 @@ export class AvatarEditor {
         <div class="avatar-studio">
           <!-- 3D Preview Column -->
           <div class="avatar-preview-col">
-            <div class="avatar-preview" aria-label="Xem trước nhân vật 3D" title="Kéo chuột hoặc vuốt để xoay 360°">
+            <div class="avatar-preview" aria-label="Xem trước nhân vật học sinh" title="Kéo chuột hoặc vuốt để xoay góc nhìn">
               <div class="preview-badge" id="preview-grade-badge">Lớp 1</div>
-              <div class="drag-hint">⟲ Kéo để xoay 360° ⟳</div>
+              <div class="preview-mode-switch" role="group" aria-label="Chế độ hiển thị">
+                <button type="button" class="btn-mode active" data-mode="art" title="Hiển thị thiết kế chuẩn Pixar từ bản vẽ">✨ Chuẩn thiết kế</button>
+                <button type="button" class="btn-mode" data-mode="3d" title="Hiển thị mô hình Three.js 3D">🎮 3D</button>
+              </div>
+              <div class="pixar-art-stage" id="pixar-art-stage">
+                <img id="avatar-pixar-img" class="avatar-pixar-img" alt="Nhân vật thiết kế chuẩn" src="/avatars/boy_grade1_pose.png" />
+              </div>
+              <div class="drag-hint">⟲ Kéo hoặc bấm góc nhìn ⟳</div>
             </div>
 
             <!-- Turnaround Preset Angles from Character Design Sheets -->
             <div class="avatar-turn-presets" role="group" aria-label="Góc nhìn nhân vật">
-              <button type="button" class="btn-angle active" data-angle="0.35" title="Góc tạo dáng 3/4">Tạo dáng ✨</button>
-              <button type="button" class="btn-angle" data-angle="0" title="Chính diện">Chính diện 👤</button>
-              <button type="button" class="btn-angle" data-angle="1.57" title="Góc nghiêng">Nghiêng 📐</button>
-              <button type="button" class="btn-angle" data-angle="3.14" title="Phía sau">Phía sau 🎒</button>
+              <button type="button" class="btn-angle active" data-preset="pose" data-angle="0.35" title="Góc tạo dáng 3/4">Tạo dáng ✨</button>
+              <button type="button" class="btn-angle" data-preset="front" data-angle="0" title="Chính diện">Chính diện 👤</button>
+              <button type="button" class="btn-angle" data-preset="side" data-angle="1.57" title="Góc nghiêng">Nghiêng 📐</button>
+              <button type="button" class="btn-angle" data-preset="back" data-angle="3.14" title="Phía sau">Phía sau 🎒</button>
               <button type="button" class="btn-angle btn-turn" data-turn="-1" title="Xoay trái">↶ Xoay</button>
               <button type="button" class="btn-angle btn-turn" data-turn="1" title="Xoay phải">Xoay ↷</button>
             </div>
@@ -233,11 +243,28 @@ export class AvatarEditor {
       this.update();
     };
 
+    // Mode Switch (Chuẩn thiết kế Pixar vs 3D)
+    d.querySelectorAll('.btn-mode').forEach(btn => {
+      btn.onclick = () => {
+        this.viewMode = btn.dataset.mode;
+        d.querySelectorAll('.btn-mode').forEach(b => b.classList.toggle('active', b === btn));
+        const stage = d.querySelector('#pixar-art-stage');
+        if (stage) {
+          stage.style.opacity = this.viewMode === 'art' ? '1' : '0';
+          stage.style.pointerEvents = 'none';
+        }
+      };
+    });
+
     // Preset Angle Buttons
     d.querySelectorAll('.btn-angle[data-angle]').forEach(btn => {
       btn.onclick = () => {
         d.querySelectorAll('.btn-angle').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
+        if (btn.dataset.preset) {
+          this.currentPreset = btn.dataset.preset;
+          this.updateArtwork();
+        }
         if (this.model) {
           this.model.rotation.y = Number(btn.dataset.angle);
           this.draw();
@@ -248,7 +275,17 @@ export class AvatarEditor {
     // Step Turn Buttons
     d.querySelectorAll('[data-turn]').forEach(btn => {
       btn.onclick = () => {
-        d.querySelectorAll('.btn-angle').forEach(b => b.classList.remove('active'));
+        const dir = Number(btn.dataset.turn) > 0 ? 1 : -1;
+        const cycle = ['front', 'side', 'back', 'pose'];
+        const curIdx = Math.max(0, cycle.indexOf(this.currentPreset || 'pose'));
+        const nextIdx = (curIdx + dir + cycle.length) % cycle.length;
+        this.currentPreset = cycle[nextIdx];
+
+        d.querySelectorAll('.btn-angle').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === this.currentPreset);
+        });
+
+        this.updateArtwork();
         if (this.model) {
           this.model.rotation.y += Number(btn.dataset.turn) * Math.PI / 4;
           this.draw();
@@ -297,22 +334,41 @@ export class AvatarEditor {
 
   setupDragToRotate() {
     const preview = this.dialog.querySelector('.avatar-preview');
-    let isDragging = false, startX = 0, startRot = 0;
+    let isDragging = false, startX = 0, startRot = 0, accumulatedDx = 0;
 
     const onPointerDown = e => {
       isDragging = true;
       startX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
       startRot = this.model ? this.model.rotation.y : 0;
+      accumulatedDx = 0;
       preview.classList.add('dragging');
-      this.dialog.querySelectorAll('.btn-angle').forEach(b => b.classList.remove('active'));
     };
 
     const onPointerMove = e => {
-      if (!isDragging || !this.model) return;
+      if (!isDragging) return;
       const currentX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
       const dx = currentX - startX;
-      this.model.rotation.y = startRot + dx * 0.015;
-      this.draw();
+      accumulatedDx += dx;
+      startX = currentX;
+
+      if (this.model) {
+        this.model.rotation.y += dx * 0.015;
+        this.draw();
+      }
+
+      // Flip preset angle in art mode upon reaching swipe threshold
+      if (Math.abs(accumulatedDx) > 45) {
+        const dir = accumulatedDx > 0 ? 1 : -1;
+        accumulatedDx = 0;
+        const cycle = ['front', 'side', 'back', 'pose'];
+        const curIdx = Math.max(0, cycle.indexOf(this.currentPreset || 'pose'));
+        const nextIdx = (curIdx + dir + cycle.length) % cycle.length;
+        this.currentPreset = cycle[nextIdx];
+        this.dialog.querySelectorAll('.btn-angle').forEach(b => {
+          b.classList.toggle('active', b.dataset.preset === this.currentPreset);
+        });
+        this.updateArtwork();
+      }
     };
 
     const onPointerUp = () => {
@@ -339,6 +395,22 @@ export class AvatarEditor {
     if (badge) badge.textContent = `Lớp ${grade}`;
     const subDesc = d.querySelector('#grade-sub-desc');
     if (subDesc) subDesc.textContent = info.desc;
+    this.updateArtwork();
+  }
+
+  updateArtwork() {
+    const f = this.form?.elements;
+    if (!f) return;
+    const style = f.style?.value || 'boy';
+    const grade = Number(f.grade?.value || 1);
+    const preset = this.currentPreset || 'pose';
+    const img = this.dialog.querySelector('#avatar-pixar-img');
+    if (img) {
+      const nextSrc = `/avatars/${style}_grade${grade}_${preset}.png`;
+      if (!img.src.endsWith(nextSrc)) {
+        img.src = nextSrc;
+      }
+    }
   }
 
   updateSelectedColorChip(color) {
@@ -412,8 +484,9 @@ export class AvatarEditor {
       this.scene.add(this.model);
     }
 
+    this.currentPreset = 'pose';
+    this.dialog.querySelectorAll('.btn-angle').forEach(b => b.classList.toggle('active', b.dataset.preset === 'pose'));
     this.model.rotation.y = 0.35; // Default 3/4 pleasing angle
-    this.dialog.querySelectorAll('.btn-angle').forEach(b => b.classList.toggle('active', b.dataset.angle === '0.35'));
     this.update();
 
     if (!this.frame) {
