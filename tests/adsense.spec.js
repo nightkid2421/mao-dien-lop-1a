@@ -78,9 +78,88 @@ test('public samples contain the actual lesson, answers and local links, without
     await expect(page.locator('.question').first()).toHaveText(buildCourseLesson(grade,subject,level)[0].prompt);
     await page.locator('summary').first().click();
     await expect(page.locator('details').first()).toContainText(buildCourseLesson(grade,subject,level)[0].answer);
-    await expect(page.locator('script,iframe,ins.adsbygoogle,#login')).toHaveCount(0);
+    await expect(page.locator('script[src="/lesson-ads.js"]')).toHaveCount(1);
+    await expect(page.locator('iframe,ins.adsbygoogle,#login,script[src*="googlesyndication"]')).toHaveCount(0);
     const internal=await page.locator('a[href^="/"]').evaluateAll(nodes=>[...new Set(nodes.map(a=>a.getAttribute('href')))]);
     for(const path of internal)expect((await fetch(base+path)).status).toBe(200);
   }
   expect((await(await fetch(base+'/ads.txt')).text()).trim()).toBe('google.com, pub-3118526872076971, DIRECT, f08c47fec0942fa0');
+});
+
+const lessonPaths=['toan-1-cong-trong-pham-vi-10','tieng-viet-2-vuon-truong','tieng-anh-3-chao-hoi','khoa-hoc-4-nuoc-va-khong-khi','toan-5-on-phan-so'].map(slug=>`/hoc-lieu/${slug}.html`);
+async function fakeSdk(page,{fail=false}={}){
+  const scripts=[];const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://pagead2.googlesyndication.com/**',route=>{
+    scripts.push(route.request().url());
+    return fail?route.abort('blockedbyclient'):route.fulfill({contentType:'application/javascript',body:'window.testAdRequests=[];window.adsbygoogle={push:function(){window.testAdRequests.push({});}};'});
+  });
+  await page.route('https://googleads.g.doubleclick.net/**',route=>route.abort());
+  return {scripts,errors};
+}
+async function requestTestAd(page){await page.evaluate(async()=>{const module=await import('/lesson-ads.js');module.initLessonAds({serveAds:true});});}
+
+test('only five full lesson URLs include ads; localhost does not call Google',async({page})=>{
+  const state=await fakeSdk(page);
+  for(const path of ['/hoc-lieu.html','/gioi-thieu.html','/huong-dan.html','/privacy.html',...lessonPaths]){
+    await page.goto(base+path);
+    const lesson=lessonPaths.includes(path);
+    await expect(page.locator('[data-lesson-ad]')).toHaveCount(lesson?1:0);
+    await expect(page.locator('script[src="/lesson-ads.js"]')).toHaveCount(lesson?1:0);
+    await expect(page.locator('ins.adsbygoogle,#lesson-adsense-sdk')).toHaveCount(0);
+    if(!lesson){
+      // Even if the loader is accidentally imported elsewhere, URL policy blocks it.
+      await requestTestAd(page);
+      await expect(page.locator('ins.adsbygoogle,#lesson-adsense-sdk')).toHaveCount(0);
+    }
+  }
+  // A path outside the allowlist stays blocked even with a copied full lesson DOM.
+  await page.route('**/hoc-lieu/not-approved.html',async route=>{
+    const source=await fetch(base+lessonPaths[0]);await route.fulfill({contentType:'text/html',body:await source.text()});
+  });
+  await page.goto(base+'/hoc-lieu/not-approved.html');await requestTestAd(page);
+  await expect(page.locator('ins.adsbygoogle,#lesson-adsense-sdk')).toHaveCount(0);
+  expect(state.scripts).toEqual([]);expect(state.errors).toEqual([]);
+});
+
+test('each full lesson requests one child-treated ad using the existing slot',async({page})=>{
+  const state=await fakeSdk(page);
+  for(const path of lessonPaths){
+    await page.goto(base+path);await requestTestAd(page);
+    const unit=page.locator('ins.adsbygoogle');
+    await expect(unit).toHaveCount(1);
+    await expect(unit).toHaveAttribute('data-ad-client','ca-pub-3118526872076971');
+    await expect(unit).toHaveAttribute('data-ad-slot','9245322165');
+    await expect(unit).toHaveAttribute('data-tag-for-age-treatment','1');
+    await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
+    await requestTestAd(page);await requestTestAd(page);
+    await expect.poll(()=>page.evaluate(()=>window.testAdRequests.length)).toBe(1);
+  }
+  expect(state.scripts).toHaveLength(5);expect(state.errors).toEqual([]);
+});
+
+for(const width of [320,390,768,1280]){
+  test(`article ad stays in flow, away from answer controls at ${width}px`,async({page})=>{
+    await page.setViewportSize({width,height:900});const state=await fakeSdk(page);
+    await page.goto(base+lessonPaths[1]);await requestTestAd(page);
+    await expect.poll(()=>page.evaluate(()=>window.testAdRequests?.length)).toBe(1);
+    const ad=page.locator('[data-lesson-ad]'),unit=page.locator('ins.adsbygoogle');
+    const box=await ad.boundingBox(),lastAnswer=await page.locator('summary').last().boundingBox();
+    const practice=await page.getByRole('heading',{name:'Thực hành sau bài học',exact:true}).boundingBox();
+    expect(box.y-lastAnswer.y-lastAnswer.height).toBeGreaterThanOrEqual(64);
+    expect(practice.y-box.y-box.height).toBeGreaterThanOrEqual(64);
+    await expect(ad).toHaveCSS('position','static');await expect(ad.locator('.ad-label')).toHaveText('Quảng cáo');
+    const dimensions=await unit.boundingBox();expect(dimensions.width).toBe(width>=1000?728:width>=600?468:250);expect(dimensions.height).toBe(width>=1000?90:width>=600?60:250);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await ad.scrollIntoViewIfNeeded();
+    await page.screenshot({path:`test-results/lesson-ad-${width}.png`});
+    await page.setViewportSize({width:width===1280?390:1280,height:900});
+    expect(await page.evaluate(()=>window.testAdRequests.length)).toBe(1);expect(state.scripts).toHaveLength(1);expect(state.errors).toEqual([]);
+  });
+}
+
+test('a blocked SDK leaves the article and answer controls usable without retrying',async({page})=>{
+  const state=await fakeSdk(page,{fail:true});await page.goto(base+lessonPaths[0]);await requestTestAd(page);
+  await expect(page.locator('[data-lesson-ad]')).toHaveAttribute('data-ad-state','unavailable');
+  await page.locator('summary').first().click();await expect(page.locator('details').first()).toHaveAttribute('open','');
+  await requestTestAd(page);expect(state.scripts).toHaveLength(1);expect(state.errors).toEqual([]);
 });
