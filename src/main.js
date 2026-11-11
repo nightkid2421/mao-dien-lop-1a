@@ -75,7 +75,7 @@ function person(parent,x,z,color='#3d517a',teacher=false,avatar){
     box(g,.34,.36,.16,'#2a6f97',0,.82,-.18); // Backpack
     box(g,.24,.18,.05,'#ffb703',0,.78,-.27);
   }
-  refineAvatar(g,teacher);if(!teacher)applyStudentAppearance(g,avatar,color);
+  refineAvatar(g, teacher, avatar); if (!teacher) applyStudentAppearance(g, avatar, color);
   return g;
 }
 

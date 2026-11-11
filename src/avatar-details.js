@@ -28,8 +28,8 @@ function hairStyle(style){
  if(style==='side-part')for(let i=0;i<10;i++)strand([[-.06,.132-i*.001,.027],[-.008,.128-i*.001,.064],[.053,.104+i*.001,.087]],.0016);
  const geometry=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());hairstyles.set(style,geometry);return geometry;
 }
-export function refineAvatar(group,teacher=false){
- if(!teacher){buildReferenceAvatar(group);return;}
+export function refineAvatar(group, teacher = false, avatar = null) {
+  if (!teacher) { buildReferenceAvatar(group, avatar); return; }
  const [torso,head,hair,left,right,shoeL,shoeR,armL,armR]=group.children;
  torsoGeometry??=lathe([[.145,-.32],[.15,-.26],[.139,-.09],[.151,.11],[.162,.20],[.14,.25],[.065,.30],[.053,.31]]);
  torso.geometry=torsoGeometry;torso.position.y=.98;torso.scale.set(1,1,.70);torso.material.map=surfaceTexture('fabric');torso.material.roughness=.96;

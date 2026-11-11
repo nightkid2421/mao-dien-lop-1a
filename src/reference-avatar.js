@@ -1474,7 +1474,7 @@ function addBackpackStraps(group) {
 // ============================================================
 // BUILD REFERENCE AVATAR
 // ============================================================
-export function buildReferenceAvatar(group) {
+export function buildReferenceAvatar(group, initialAvatar = null) {
   const [shirt, head, hair, left, right, shoeL, shoeR, armL, armR, scarfMesh, bag, pocket] = group.children;
   group.userData.referenceModel = true;
   group.userData.blinkPhase = Math.random() * 4.7;
@@ -1630,8 +1630,8 @@ export function buildReferenceAvatar(group) {
   const layered = mkMesh(hair, 'reference-layered-hair', hairGeometry('pigtails'), HAIR_MAT);
   layered.castShadow = false;
 
-  // Default state: Grade 1 girl
-  updateReferenceAvatar(group, { style: 'girl', hair: 'pigtails', outfit: 'skirt', scarf: true, grade: 1 });
+  // Initialize avatar state
+  updateReferenceAvatar(group, initialAvatar || { style: 'girl', hair: 'pigtails', outfit: 'skirt', scarf: true, grade: 1 });
 }
 
 // ============================================================

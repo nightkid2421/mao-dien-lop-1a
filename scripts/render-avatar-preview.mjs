@@ -27,7 +27,7 @@ try{
   await page.screenshot({path:`test-results/avatar-reference-${label}.png`});
  }
  await page.evaluate(()=>{const s=window.portraitStudio;for(const child of s.scene.children)if(child.userData.referenceModel)child.rotation.y=0;s.draw();});
- await page.evaluate(()=>{const s=window.portraitStudio;s.camera.position.set(-.33,1.35,.92);s.camera.lookAt(-.33,1.33,0);s.camera.updateProjectionMatrix();s.draw();});
+ await page.evaluate(()=>{const s=window.portraitStudio;s.camera.position.set(-.33,1.18,.95);s.camera.lookAt(-.33,1.16,0);s.camera.updateProjectionMatrix();s.draw();});
  await page.screenshot({path:'test-results/avatar-face-closeup.png'});
  if(errors.length)throw new Error(errors.join('\n'));
  console.log('Saved full-body and facial close-up renders without WebGL errors.');

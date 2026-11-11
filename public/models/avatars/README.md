@@ -41,3 +41,4 @@ Bạn có thể dùng chính các bức ảnh mẫu đã cắt trong suốt tron
 ### 3. Cơ chế hoạt động của mã nguồn
 - Nếu có file `.glb`: Hệ thống sẽ tự động tắt mô hình ghép khối cũ và hiển thị mô hình 3D chuẩn Pixar xịn 100%.
 - Nếu chưa có file `.glb`: Hệ thống tự động kích hoạt chế độ Fallback, giữ nguyên hoạt động bình thường mà không gây lỗi trang web.
+

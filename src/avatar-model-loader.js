@@ -13,13 +13,13 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 const modelCache = new Map();
 const gltfLoader = new GLTFLoader();
 
-// Target height in meters per grade (measured from Disney/Pixar turnaround scale)
+// Target height in meters per grade (matching school world coordinate scale)
 const targetHeights = {
-  1: 1.25,
-  2: 1.30,
-  3: 1.36,
-  4: 1.42,
-  5: 1.48
+  1: 1.46,
+  2: 1.50,
+  3: 1.55,
+  4: 1.60,
+  5: 1.65
 };
 
 /**
@@ -50,19 +50,26 @@ export async function checkAvatarModelExists(url) {
 async function loadRawGLTF(url) {
   if (modelCache.has(url)) return modelCache.get(url);
 
-  const promise = new Promise((resolve, reject) => {
+  const promise = new Promise(resolve => {
     gltfLoader.load(
       url,
       gltf => {
-        // Normalize materials and textures
+        // Normalize materials and textures for bright, soft Pixar shading
         gltf.scene.traverse(node => {
           if (node.isMesh) {
             node.castShadow = true;
             node.receiveShadow = true;
             if (node.material) {
-              if (node.material.map) node.material.map.colorSpace = THREE.SRGBColorSpace;
-              if (node.material.roughness !== undefined && node.material.roughness < 0.3) {
-                node.material.roughness = 0.55; // Soft stylized skin/fabric finish
+              if (node.material.map) {
+                node.material.map.colorSpace = THREE.SRGBColorSpace;
+                node.material.map.needsUpdate = true;
+              }
+              // Prevent AI-generated models from appearing dark/metallic
+              if (node.material.metalness !== undefined) {
+                node.material.metalness = 0.0;
+              }
+              if (node.material.roughness !== undefined) {
+                node.material.roughness = 0.60;
               }
             }
           }
@@ -71,7 +78,7 @@ async function loadRawGLTF(url) {
       },
       undefined,
       err => {
-        // Return null instead of unhandled rejection for graceful fallback
+        // Return null instead of rejecting for graceful fallback
         resolve(null);
       }
     );
@@ -83,7 +90,7 @@ async function loadRawGLTF(url) {
 
 /**
  * Instantiates an instance of the avatar 3D model for the given student.
- * Returns { model, mixer, animations, height } or null if file not found.
+ * Returns { wrapper, model, mixer, animations, height } or null if file not found.
  */
 export async function loadAvatarModel(style = 'boy', grade = 1) {
   const url = getAvatarModelUrl(style, grade);
@@ -99,7 +106,7 @@ export async function loadAvatarModel(style = 'boy', grade = 1) {
   const size = bbox.getSize(new THREE.Vector3());
   const center = bbox.getCenter(new THREE.Vector3());
 
-  const targetH = targetHeights[grade] || 1.35;
+  const targetH = targetHeights[grade] || 1.48;
   const currentH = size.y || 1;
   const scale = targetH / currentH;
 
@@ -121,7 +128,6 @@ export async function loadAvatarModel(style = 'boy', grade = 1) {
   let mixer = null;
   if (gltf.animations && gltf.animations.length > 0) {
     mixer = new THREE.AnimationMixer(clonedScene);
-    // Auto-play the first/idle animation
     const clip = gltf.animations.find(c => /idle|breath/i.test(c.name)) || gltf.animations[0];
     const action = mixer.clipAction(clip);
     action.play();
@@ -139,32 +145,46 @@ export async function loadAvatarModel(style = 'boy', grade = 1) {
 /**
  * Attaches or updates a GLB model onto an existing avatar group.
  * If .glb is available, it displays the real 3D mesh and hides procedural primitives.
- * If .glb is NOT available, it keeps the procedural mesh visible.
+ * If .glb is NOT available, it removes any old GLB and keeps the procedural mesh visible.
  */
 export async function syncAvatarGLB(group, avatarValue) {
   if (!group || typeof window === 'undefined') return false;
 
-  const style = avatarValue?.style || 'boy';
-  const grade = Number(avatarValue?.grade || 1);
+  const style = avatarValue?.style === 'girl' ? 'girl' : 'boy';
+  const grade = Math.max(1, Math.min(5, Number(avatarValue?.grade || 1)));
+  const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
 
-  // Check if we already have the exact GLB instance attached
   let container = group.getObjectByName('avatar-glb-container');
+
+  // If container matches requested style and grade, keep it
   if (container && container.userData.style === style && container.userData.grade === grade) {
     return true;
   }
 
+  // If container exists but belongs to a different style/grade, remove it immediately
+  if (container) {
+    group.remove(container);
+    container = null;
+  }
+
   const result = await loadAvatarModel(style, grade);
-  if (!result) {
-    // No GLB model available yet; ensure procedural primitives remain visible
-    if (container) group.remove(container);
-    for (let i = 0; i < Math.min(12, group.children.length); i++) {
-      group.children[i].visible = true;
-    }
+
+  // If another sync was initiated while loading, discard this stale result
+  if (group.userData.lastGLBSyncId !== syncId) {
     return false;
   }
 
-  // If previous container existed, remove it
-  if (container) group.remove(container);
+  if (!result) {
+    // No GLB model available for this specific style/grade; restore procedural primitives
+    for (let i = 0; i < Math.min(12, group.children.length); i++) {
+      group.children[i].visible = true;
+    }
+    const skirt = group.getObjectByName('reference-skirt');
+    if (skirt) skirt.visible = (avatarValue?.outfit === 'skirt');
+    const shortHips = group.getObjectByName('reference-short-hips');
+    if (shortHips) shortHips.visible = (avatarValue?.outfit !== 'skirt');
+    return false;
+  }
 
   // Hide procedural base primitives when true 3D GLB model is active
   for (let i = 0; i < Math.min(12, group.children.length); i++) {
