@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {normalizeAvatar, avatarKey} from './avatar-config.js';
+import {syncAvatarGLB} from './avatar-model-loader.js';
 
 // ============================================================
 // GRADE 1-5 Vietnamese Primary School 3D Avatars
@@ -1763,4 +1764,7 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
     hair.userData.style = avatar.hair;
     hair.userData.grade = grade;
   }
+
+  // Option B: Asynchronously sync true 3D GLB model if available in /models/avatars/
+  syncAvatarGLB(group, avatar);
 }

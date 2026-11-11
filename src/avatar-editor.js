@@ -3,6 +3,7 @@ import {animateHumanDetails} from './avatar-anatomy.js';
 import * as THREE from 'three';
 import {normalizeAvatar,skinColors} from './avatar-config.js';
 import {applyStudentAppearance} from './avatar-details.js';
+import {syncAvatarGLB} from './avatar-model-loader.js';
 
 const gradeDescriptions = {
   1: {label: 'Lớp 1', title: 'GRADE 1 / LỚP 1', desc: 'Nhỏ nhắn, đáng yêu · Nơ hồng hai bên'},
@@ -490,10 +491,17 @@ export class AvatarEditor {
     this.update();
 
     if (!this.frame) {
+      let lastTime = performance.now();
       const animate = now => {
         this.frame = null;
         if (!this.dialog.open) return;
-        animateHumanDetails(this.model, now * .001, this.motionPreference.matches);
+        const delta = (now - lastTime) * 0.001;
+        lastTime = now;
+        if (this.model?.userData?.glbMixer) {
+          this.model.userData.glbMixer.update(delta);
+        } else if (this.model) {
+          animateHumanDetails(this.model, now * .001, this.motionPreference.matches);
+        }
         this.draw();
         this.frame = requestAnimationFrame(animate);
       };
@@ -503,7 +511,11 @@ export class AvatarEditor {
 
   update() {
     if (!this.model) return;
-    applyStudentAppearance(this.model, this.value(), this.form.elements.color.value);
+    const val = this.value();
+    applyStudentAppearance(this.model, val, this.form.elements.color.value);
+    syncAvatarGLB(this.model, val).then(hasGLB => {
+      if (hasGLB) this.draw();
+    });
     this.draw();
   }
 
