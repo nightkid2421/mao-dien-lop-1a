@@ -7,8 +7,8 @@ import {answersMatch} from '../src/subjects.js';
 import {createApp} from '../server/app.js';
 import {createStore} from '../server/store.js';
 
-test('53 grade courses have finite, answerable ten-question lessons with stable IDs',()=>{
- const summary=coverageSummary();assert.equal(summary.length,53);let total=0;
+test('65 grade courses have finite, answerable ten-question lessons with stable IDs',()=>{
+ const summary=coverageSummary();assert.equal(summary.length,65);let total=0;
  assert.deepEqual(Object.keys(subjectsForGrade(1)),['math','vietnamese','english','nature','ethics','music','art','pe','experience']);
  assert.deepEqual(Object.keys(subjectsForGrade(5)),['math','vietnamese','english','science','history','informatics','technology','ethics','music','art','pe','experience']);
  for(const c of summary){
@@ -46,7 +46,7 @@ test('API enforces grade boundaries, ten answers, finite courses and private ung
  let cookie,current;
  async function request(path,body){const response=await fetch(`http://127.0.0.1:${server.address().port}/api${path}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json','X-School-Client':'1',...(cookie?{Cookie:cookie}:{})},...(body?{body:JSON.stringify({revision:current?.revision,...body})}:{})});cookie=response.headers.get('set-cookie')?.split(';')[0]||cookie;const data=await response.json();if(response.ok&&data.state)current=data;return {status:response.status,data};}
  await request('/auth/register',{username:'primary_courses',password:'test-password-123',name:'Bạn học các lớp'});
- assert.equal((await request('/grade',{grade:6})).status,400);assert.equal((await request('/subject',{subject:'science'})).status,400);
+ assert.equal((await request('/grade',{grade:7})).status,400);assert.equal((await request('/subject',{subject:'science'})).status,400);
  for(const c of coverageSummary()){
   assert.equal((await request('/grade',{grade:c.grade})).status,200);assert.equal((await request('/subject',{subject:c.subject})).status,200);
   const initial=current.state.subjects[c.subject],version=initial.curriculumVersion;

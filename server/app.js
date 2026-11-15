@@ -13,7 +13,7 @@ import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
 const seats=Array.from({length:40},(_,i)=>{const col=i%8;return {n:i+1,x:(col-3.5)*1.75+(col<4?-.35:.35),z:-3.6+Math.floor(i/8)*2+.75};});
-const initialState=()=>({score:0,grade:1,studyVersion:STUDY_VERSION,otherGrades:{},subject:'math',subjects:{math:createCourseProgress(1,'math')},world:restoreWorldState(null,seats)});
+const initialState=()=>({score:0,grade:1,primaryGrade:1,studyVersion:STUDY_VERSION,otherGrades:{},subject:'math',subjects:{math:createCourseProgress(1,'math')},world:restoreWorldState(null,seats)});
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const publicPlayer=row=>({id:row.id,username:row.username,name:row.name,color:row.color,avatar:normalizeAvatar(row.avatar)});
 const payload=row=>({player:publicPlayer(row),state:row.state,revision:row.revision});
@@ -97,7 +97,7 @@ export function createApp(store){
   if(lesson.level>=selected.lessons.length)return {courseComplete:true};
   delete lesson.practiceResponse;Object.assign(lesson,createCourseProgress(grade,subject,lesson.level+1));
  })));
- app.post('/api/grade',async(req,res)=>res.json(await mutate(req,row=>{if(!validGrade(req.body.grade))throw fail(400,'Em chọn khối lớp từ 1 đến 5 nhé.');selectGrade(row.state,req.body.grade);})));
+ app.post('/api/grade',async(req,res)=>res.json(await mutate(req,row=>{if(!validGrade(req.body.grade))throw fail(400,'Em chọn một khối lớp đang có trong danh mục nhé.');selectGrade(row.state,req.body.grade);})));
  app.post('/api/practice',async(req,res)=>res.json(await mutate(req,async(row,tx)=>{
   const {grade,subject}=row.state,lesson=row.state.subjects[subject];
   if(req.body.grade!==grade||req.body.subject!==subject||req.body.lessonId!==lesson.lessonId)throw fail(409,'Bài thực hành đã thay đổi. Em mở lại nhé.');

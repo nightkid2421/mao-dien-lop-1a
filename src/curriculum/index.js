@@ -5,6 +5,7 @@ import {englishCourses,buildEnglish} from './english.js';
 import {knowledgeCourses,buildKnowledge} from './knowledge.js';
 import {developmentalCourses,buildDevelopmental,DEVELOPMENT_VERSION} from './developmental.js';
 import {VERSION} from './common.js';
+import {SECONDARY_VERSION,secondarySubjects,secondarySubjectIds,secondaryCourses,readySecondaryGrades,buildSecondaryLesson} from './secondary-grade6.js';
 export const STUDY_VERSION=VERSION;
 export const subjectCatalog={
  math:{name:'Toán',icon:'＋',description:'Số, phép tính, hình học và đo lường',title:'Cùng học Toán',example:'Làm từng bước và kiểm tra lại.'},
@@ -23,10 +24,14 @@ export const subjectCatalog={
 };
 const offered={1:['math','vietnamese','english','nature'],2:['math','vietnamese','english','nature'],3:['math','vietnamese','english','nature','informatics','technology'],4:['math','vietnamese','english','science','history','informatics','technology'],5:['math','vietnamese','english','science','history','informatics','technology']};
 for(const ids of Object.values(offered))ids.push('ethics','music','art','pe','experience');
-export const validGrade=value=>Number.isInteger(value)&&value>=1&&value<=5;
-export const subjectsForGrade=grade=>Object.fromEntries((offered[grade]||[]).map(id=>[id,{...subjectCatalog[id],description:subjectCatalog[id].description+(id==='english'&&grade<=2?' · Tự chọn':'')}]));
+for(const grade of readySecondaryGrades)offered[grade]=[...secondarySubjectIds];
+export const availableGrades=Object.keys(offered).map(Number);
+export const validGrade=value=>Number.isInteger(value)&&availableGrades.includes(value);
+export const subjectForGrade=(grade,id)=>({...subjectCatalog[id],...(grade>=6?secondarySubjects[id]:{})});
+export const subjectsForGrade=grade=>Object.fromEntries((offered[grade]||[]).map(id=>[id,{...subjectForGrade(grade,id),description:subjectForGrade(grade,id).description+(id==='english'&&grade<=2?' · Tự chọn':'')}]));
 export function course(grade,subject){
  if(!offered[grade]?.includes(subject))return null;
+ if(secondaryCourses[grade]?.[subject])return {grade,subject,title:`${subjectForGrade(grade,subject).name} ${grade}`,version:SECONDARY_VERSION,lessons:secondaryCourses[grade][subject]};
  const development=developmentalCourses[`${grade}:${subject}`];
  const lessons=development|| (subject==='math'?(grade===1?mathLessons:mathCourses[grade]):subject==='vietnamese'?vietnameseCourses[grade]:subject==='english'?englishCourses[grade]:knowledgeCourses[`${grade}:${subject}`]);
  return {grade,subject,title:`${subjectCatalog[subject].name} ${grade}`,version:development?DEVELOPMENT_VERSION:grade===1&&subject==='math'?MATH_VERSION:VERSION,lessons};
@@ -34,6 +39,7 @@ export function course(grade,subject){
 export function lessonInfo(grade,subject,level){const selected=course(grade,subject);if(!selected)return null;return selected.lessons[Math.max(0,Math.min(selected.lessons.length-1,Math.trunc(Number(level)||1)-1))];}
 export function buildCourseLesson(grade,subject,level){
  const selected=course(grade,subject),lesson=lessonInfo(grade,subject,level);if(!selected)throw new Error('Môn học không có trong khối lớp này.');
+ if(secondaryCourses[grade]?.[subject])return buildSecondaryLesson(lesson);
  if(grade===1&&subject==='math')return createMathProgress(level).tasks;
  return developmentalCourses[`${grade}:${subject}`]?buildDevelopmental(lesson):subject==='math'?buildPrimaryMath(lesson):subject==='vietnamese'?buildVietnamese(lesson):subject==='english'?buildEnglish(lesson):buildKnowledge(lesson);
 }
@@ -46,6 +52,8 @@ export function upgradeStudyState(state){
  let changed=false;
  if(!validGrade(state.grade)){state.grade=1;changed=true;}
  if(!state.otherGrades||typeof state.otherGrades!=='object'){state.otherGrades={};changed=true;}
+ const primaryGrade=Number.isInteger(state.primaryGrade)?state.primaryGrade:(state.grade>=1&&state.grade<=5?state.grade:1);
+ if(primaryGrade<1||primaryGrade>5){state.primaryGrade=1;changed=true;}else if(state.primaryGrade!==primaryGrade){state.primaryGrade=primaryGrade;changed=true;}
  state.subjects??={};
  if(state.grade===1&&migrateMathProgress(state.subjects))changed=true;
  for(const [subject,previous] of Object.entries(state.subjects)){
@@ -61,8 +69,10 @@ export function upgradeStudyState(state){
 export function selectGrade(state,grade){
  if(!validGrade(grade))throw new Error('Khối lớp không hợp lệ.');
  if(grade!==state.grade){
+  if(state.grade>=1&&state.grade<=5)state.primaryGrade=state.grade;
   state.otherGrades??={};state.otherGrades[state.grade]={subject:state.subject,subjects:state.subjects};
   const target=state.otherGrades[grade];state.grade=grade;state.subject=target?.subject||'math';state.subjects=target?.subjects||{};delete state.otherGrades[grade];
+  if(grade>=1&&grade<=5)state.primaryGrade=grade;
  }
  upgradeStudyState(state);
 }

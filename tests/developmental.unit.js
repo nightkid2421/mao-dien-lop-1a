@@ -20,7 +20,7 @@ test('25 developmental courses have practical tasks, gradual note ranges and rep
   }
  }
  assert.equal(lessons,820);assert.ok(clips>500);
- const math=createCourseProgress(1,'math',40),state={grade:1,score:18,subject:'math',subjects:{math},otherGrades:{},studyVersion:'primary-core-v1'};const before=structuredClone(state);upgradeStudyState(state);assert.deepEqual(state,before);
+ const math=createCourseProgress(1,'math',40),state={grade:1,score:18,subject:'math',subjects:{math},otherGrades:{},studyVersion:'primary-core-v1'};const before=structuredClone(state);upgradeStudyState(state);assert.deepEqual(state,{...before,primaryGrade:1});
  assert.equal(course(5,'experience').lessons.at(-1).level,36);
 });
 test('drawing validation allows bounded strokes and rejects markup, overflow and invalid coordinates',()=>{
