@@ -1,6 +1,6 @@
 # Học liệu THCS — lớp 6 đến lớp 9
 
-Lớp 6–9 hiện có 4 khối × 12 thành phần môn/hoạt động × 3 bài × 10 câu = **144 bài, 1.440 câu**. Mỗi trang hiển thị 3 câu. Đây là lộ trình luyện tập tự biên soạn có phạm vi giới hạn, **không phải toàn bộ nội dung SGK hay phân phối chương trình năm học**. Mỗi bài mở đầu nhóm một số khái niệm; không coi một bài là một tiết học chính khóa.
+Lớp 6–9 hiện có 4 khối × 12 thành phần môn/hoạt động × 10 bài × 10 câu = **480 bài, 4.800 câu**. Mỗi trang hiển thị 3 câu. Đây là lộ trình luyện tập tự biên soạn theo các mạch chủ đề cả năm, **không thay thế SGK, phân phối chương trình hoặc hoạt động thực hành chính khóa**. Mỗi bài nhóm một số yêu cầu cần đạt; giáo viên vẫn cần rà bản sách và điều kiện lớp.
 
 Âm nhạc và Mĩ thuật được tách thành hai lựa chọn của môn Nghệ thuật. Chưa có Nội dung giáo dục địa phương vì cần tài liệu của tỉnh/trường; không đưa môn tự chọn tiếng dân tộc thiểu số/ngoại ngữ 2 vào danh mục. Tiếng Anh là lựa chọn Ngoại ngữ 1 đang được website cung cấp, không phải khẳng định mọi trường chọn cùng ngoại ngữ.
 
@@ -20,7 +20,7 @@ LS&ĐL lớp 6–9 chưa có các bài Địa lí riêng theo từng khối. V�
 
 ## Ma trận chủ đề và nguồn lớp 7–9
 
-Mọi câu hỏi, đoạn đọc và lời giải dưới đây là nội dung tự biên soạn. Ma trận ghi nhận **chủ đề mở đầu**, chưa phải bảng đối chiếu từng yêu cầu cần đạt, trang sách hay từng câu. Lớp 8 đã kiểm tra các chương đầu với H8-2026; lớp 7 và 9 cần giáo viên xác nhận lại thứ tự bài theo sách trường đang dùng.
+Mọi câu hỏi, đoạn đọc và lời giải dưới đây là nội dung tự biên soạn. Ma trận ghi nhận **mười mạch bài theo năm học**, chưa phải bảng đối chiếu từng yêu cầu cần đạt, trang sách hay từng câu. Lớp 8 đã kiểm tra các chương đầu với H8-2026; lớp 7 và 9 cần giáo viên xác nhận lại thứ tự bài theo sách trường đang dùng.
 
 | Môn | Lớp 7: ba chủ đề | Lớp 8: ba chủ đề | Lớp 9: ba chủ đề | Nguồn và giới hạn |
 | --- | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Mọi câu hỏi, đoạn đọc và lời giải dưới đây là nội dung t
 
 ## Kiến trúc và bảo toàn dữ liệu
 
-Dữ liệu lớp 6 nằm trong `src/curriculum/secondary-grade6.js`; bank lớp 7–9 ở `src/curriculum/secondary-789-data.js`. Mã bài lớp 6 dạng `g6-<môn>-<slug>`; lớp 7–9 dùng mã ổn định `g<khối>-<môn>-topic-<thứ tự>`. `readySecondaryGrades` chỉ mở khối có đủ 12 môn, đúng 3 bài/môn và 10 câu hợp lệ/bài. Hiện lớp 6–9 được mở. Tên cấp THCS dùng override theo khối, không đổi tên môn tiểu học.
+Dữ liệu lớp 6 nằm trong `src/curriculum/secondary-grade6.js`; bank lớp 7–9 ở `src/curriculum/secondary-789-data.js`; bản đồ mạch cả năm ở `src/curriculum/secondary-full-year.js`. Mã bài lớp 6 giữ ổn định; lớp 7–9 dùng mã `g<khối>-<môn>-topic-<thứ tự>`. `readySecondaryGrades` chỉ mở khối có đủ 12 môn, đúng 10 bài/môn và 10 câu hợp lệ/bài. Hiện lớp 6–9 được mở.
 
 Lớp 6 dùng `secondary-core-v1`; lớp 7–9 lần lượt dùng `secondary-g7-opening-v1`, `secondary-g8-opening-v1`, `secondary-g9-opening-v1`, không đổi `primary-core-v1`, `primary-development-v1` hoặc phiên bản Toán 1 và không reset tiến độ cũ. Tiến độ lưu riêng mỗi lớp/môn qua `otherGrades`. Bài viết/bản vẽ lưu riêng tư, trạng thái chờ nhận xét, không cộng điểm thực hành. Kiểm thử so sánh coverage tiểu học với JSON hiện có và việc đổi lớp 1→6→1→6 giữ cả bài, điểm và thực hành.
 
@@ -64,11 +64,11 @@ Tại sân THCS, đi đến cửa lớp (bên phải hành lang), bấm chào th
 
 ## Kiểm chứng và giới hạn
 
-- Test toàn bộ 144 bài THCS: mã duy nhất/ổn định, 10 câu deterministic/bài, câu/đáp án/gợi ý không rỗng, 3 lựa chọn khác nhau, đáp án đúng được chấp nhận và distractor bị từ chối.
+- Test toàn bộ 480 bài THCS: mã duy nhất/ổn định, 10 câu deterministic/bài, câu/đáp án/gợi ý không rỗng, 3 lựa chọn khác nhau, đáp án đúng được chấp nhận và distractor bị từ chối.
 - Kiểm tra độc lập các phép tính, phân số, dấu âm, tỉ lệ bản đồ và mốc kiến thức chọn lọc.
 - Test API bao gồm vòng chấm 10 câu/môn và chặn khối ngoài 1–9, câu trả lời sai lớp hoặc sai phiên bản.
 - Chưa thẩm định sư phạm độc lập toàn bộ nội dung; hoàn thành câu kiến thức không xác nhận đạt kĩ năng đọc-nói, hát, vẽ, vận động hay hướng nghiệp. Người hướng dẫn cần kiểm tra hoạt động và phản hồi.
 
 ## Phạm vi còn thiếu
 
-Ba bài mỗi môn là phần luyện tập mở đầu, không bao phủ toàn bộ năm học. Chưa lập ma trận từng yêu cầu cần đạt và chưa có thẩm định độc lập của giáo viên cho cả 108 bài lớp 7–9. Lịch sử & Địa lí lớp 7–9 chưa có bài địa lí theo khối. Trước khi dùng làm kiểm tra lấy điểm, giáo viên cần rà chủ đề theo đúng bản SGK 2026 đang dạy, kiểm tra đáp án và chọn hoạt động thực hành phù hợp.
+Mười bài mỗi môn là lộ trình bổ trợ theo mạch cả năm, chưa phải bản số hóa toàn bộ SGK và chưa thay tiết thực hành. Chưa có thẩm định độc lập của giáo viên cho cả 480 bài. Lịch sử & Địa lí vẫn cần bổ sung/đối chiếu mạch Địa lí theo từng khối. Trước khi dùng làm kiểm tra lấy điểm, giáo viên cần rà chủ đề theo đúng bản SGK 2026 đang dạy, kiểm tra đáp án và chọn hoạt động thực hành phù hợp.

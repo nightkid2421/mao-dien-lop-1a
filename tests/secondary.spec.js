@@ -34,8 +34,7 @@ test('secondary entrance opens grades 6-9; subjects, answers, practice, reload a
  await expect(page.locator('#subject-dialog')).toBeVisible({timeout:15000});await expect(page.locator('[data-subject]')).toHaveCount(12);
  await expect(page.locator('[data-subject="vietnamese"] b')).toHaveText('Ngữ văn');await expect(page.locator('[data-subject="ethics"] b')).toHaveText('Giáo dục công dân');
  await expect(page.locator('#subject-intro')).toContainText('thầy');await expect(page.locator('#grade-picker [data-grade]')).toHaveCount(4);await expect(page.locator('#grade-picker [data-grade="6"]')).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#secondary-scope')).toContainText('Khối 6–9 có 3 bài luyện mở đầu');
- await expect(page.locator('#secondary-scope')).toContainText('chưa bao phủ cả năm học');
+ await expect(page.locator('#secondary-scope')).toContainText('Khối 6–9 có 10 bài luyện theo mạch cả năm');
  for(const grade of [7,8,9]){
   const gradeButton=page.locator(`#grade-picker [data-grade="${grade}"]`);await expect(gradeButton).toBeEnabled();await gradeButton.click();
   await expect(page.locator(`#grade-picker [data-grade="${grade}"]`)).toHaveAttribute('aria-pressed','true');await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(grade);await expect(page.locator('[data-subject]')).toHaveCount(12);
@@ -45,7 +44,9 @@ test('secondary entrance opens grades 6-9; subjects, answers, practice, reload a
   const answer=await page.evaluate(()=>window.secondaryState().tasks[0].answer);await page.locator('#exercise-answer').fill(answer);await page.locator('#submit-answer').click();await expect(page.locator('#submit-answer')).toBeDisabled();await page.locator('#close-answer').click();
   if(grade<9){await page.locator('#change-subject').click();await expect(page.locator(`#grade-picker [data-grade="${grade}"]`)).toHaveAttribute('aria-pressed','true');}
  }
- await page.locator('#change-subject').click();await expect(page.locator('#grade-picker [data-grade="9"]')).toHaveAttribute('aria-pressed','true');await page.locator('#grade-picker [data-grade="6"]').click();await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(6);await expect(page.locator('#grade-picker [data-grade="6"]')).toHaveAttribute('aria-pressed','true');
+ await page.locator('#change-subject').click();await page.locator('#grade-picker [data-grade="6"]').click();await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(6);await page.locator('[data-subject="math"]').click();await expect(page.locator('#subject-dialog')).toBeHidden();
+ await page.locator('#lesson-practice-open').click();await page.locator('#practice-close').click();
+ await page.locator('#change-subject').click();await page.locator('#grade-picker [data-grade="6"]').click();await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(6);await expect(page.locator('#grade-picker [data-grade="6"]')).toHaveAttribute('aria-pressed','true');
  await page.screenshot({path:'production/screenshots/grade6-subjects.png'});
  await page.locator('[data-subject="vietnamese"]').click();await expect.poll(()=>page.evaluate(()=>window.secondaryState().cameraY)).toBeLessThan(2.7);
  await page.waitForTimeout(1200);const point=await page.evaluate(()=>window.secondaryExercise());await page.mouse.click(point.x,point.y);

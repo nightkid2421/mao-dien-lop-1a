@@ -12,7 +12,7 @@ test('secondary grades open only when all twelve course components contain compl
  assert.equal(course(10,'math'),null);
  const ids=new Set();let questions=0;
  for(const id of secondarySubjectIds){
-  const c=course(6,id);assert.equal(c.version,SECONDARY_VERSION);assert.equal(c.lessons.length,3);
+  const c=course(6,id);assert.equal(c.version,SECONDARY_VERSION);assert.equal(c.lessons.length,10);
   for(const lesson of c.lessons){
    assert.ok(!ids.has(lesson.id));ids.add(lesson.id);assert.ok(lesson.id.startsWith(`g6-${id}-`));
    assert.ok(lesson.summary&&lesson.activity&&lesson.rubric.length>=3);
@@ -26,15 +26,15 @@ test('secondary grades open only when all twelve course components contain compl
     for(const option of t.options.filter(o=>o!==t.answer))assert.equal(answersMatch(t,option),false,`${lesson.id}: ${t.prompt}`);
    }
   }
-  assert.equal(createCourseProgress(6,id,9999).level,3);
+ assert.equal(createCourseProgress(6,id,9999).level,10);
  }
- assert.equal(ids.size,36);assert.equal(questions,360);
+ assert.equal(ids.size,120);assert.equal(questions,1200);
 });
 
-test('grade 7, 8 and 9 banks contain three distinct ten-question lessons for every subject',()=>{
+test('grade 7, 8 and 9 banks contain ten distinct ten-question lessons for every subject',()=>{
  const ids=new Set();
  for(const grade of [7,8,9])for(const subject of secondarySubjectIds){
-  const selected=course(grade,subject);assert.ok(selected);assert.equal(selected.lessons.length,3);
+  const selected=course(grade,subject);assert.ok(selected);assert.equal(selected.lessons.length,10);
   for(const lesson of selected.lessons){
    assert.ok(lesson.id.startsWith(`g${grade}-${subject}-`));assert.ok(lesson.summary&&lesson.activity&&lesson.rubric.length>=3);
    assert.ok(!ids.has(lesson.id));ids.add(lesson.id);
@@ -47,8 +47,8 @@ test('grade 7, 8 and 9 banks contain three distinct ten-question lessons for eve
    }
   }
  }
- assert.equal(ids.size,108);
- assert.deepEqual(course(8,'history').lessons.map(lesson=>lesson.title),[
+ assert.equal(ids.size,360);
+ assert.deepEqual(course(8,'history').lessons.slice(0,3).map(lesson=>lesson.title),[
   'Cách mạng tư sản Anh và độc lập của 13 thuộc địa Bắc Mỹ',
   'Cách mạng Pháp và Cách mạng công nghiệp',
   'Đông Nam Á và Việt Nam từ thế kỉ XVI đến XVIII'
@@ -60,7 +60,7 @@ test('arithmetic answers are checked independently, including negative values, f
  const answers=[['3','3',String(2**3),String(18-2*5),String((18-2)*5),'124','123','13','6','12'],
  ['7',String(-4+9),String(3-8),String(-3*-4),'-1','3/4','5/6','1/2','2/5',String(.5/.25)],
  [String(2*(6+4)),String(6*4),String(5*5),String(8/2),'90','180','Hình vuông','2','3/5','Biểu đồ cột']];
- math.forEach((lesson,i)=>assert.deepEqual(buildCourseLesson(6,'math',lesson.level).map(t=>t.answer.replaceAll('−','-')),answers[i]));
+ math.slice(0,3).forEach((lesson,i)=>assert.deepEqual(buildCourseLesson(6,'math',lesson.level).map(t=>t.answer.replaceAll('−','-')),answers[i]));
  assert.ok(answersMatch(buildCourseLesson(6,'math',2)[5],'6 / 8'));
  assert.ok(answersMatch(buildCourseLesson(6,'math',2)[2],'-5'));
  // Core factual checks independent of the data rows, across science/history/music.
