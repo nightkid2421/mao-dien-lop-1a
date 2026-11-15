@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {detailedBox,sharedCylinder,sharedSphere,schoolMaterial,addContactShadows,batchStaticMeshes} from './graphics-assets.js';
 import {addLeafCanopy} from './tree-foliage.js';
 import {buildPlayground} from './playground.js';
+import {buildSecondaryCampus} from './secondary-campus.js';
 
 /* Helper mesh creators */
 function createBox(parent, w, h, d, color, x, y, z, matProps = {}) {
@@ -391,7 +392,12 @@ export function buildSchoolCampus(yard) {
 
   addContactShadows(campusGroup,[[0,-8.5,26,7]],.2);
   campusGroup.userData.drawCallsSaved=batchStaticMeshes(campusGroup,{exclude:node=>node===playground.group||node.name==='school-playground'||node.userData.isFlag});
-  return { campusGroup, flagMesh, playground };
+  const secondaryCampus = buildSecondaryCampus(yard, makeCanvasLabel, buildLushTree);
+  const street = new THREE.Group();street.name='school-connecting-street';yard.add(street);
+  createBox(street, 65, .12, 4, '#cfc4a8', 18, -.04, 12);
+  createBox(street, 65, .08, .2, '#dfd1b0', 18, .02, 14);
+  makeCanvasLabel(street,'TRƯỜNG THCS →',7,1.4,11.5,4,.6,'#255d78','#ffffff',56);
+  return { campusGroup, secondaryCampus, flagMesh, playground };
 }
 
 /* ──────────────────── LUSH TREES (CÂY BÀNG & CÂY PHƯỢNG) ──────────────────── */

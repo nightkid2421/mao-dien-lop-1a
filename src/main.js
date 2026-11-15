@@ -9,6 +9,7 @@ import {renderMathVisual} from './math-visuals.js';
 import {course,lessonInfo,subjectsForGrade,createCourseProgress,upgradeStudyState,selectGrade} from './curriculum/index.js';
 import './curriculum.css';
 import {restoreWorldState} from './player-state.js';
+import {schoolAt,schoolCenter,moveWithinCampus,campusTransfer,campusWalkPath} from './campus-navigation.js';
 import {subjects,buildLesson,answersMatch} from './subjects.js';
 import {progressKey,readPlayers,rankPlayers} from './leaderboard.js';
 import {createSkyDome,animateSky,createGroundDecor,createParticles,createButterflies,createPetals,createPigeons,animateEnv} from './environment.js';
@@ -79,7 +80,7 @@ function person(parent,x,z,color='#3d517a',teacher=false,avatar){
   return g;
 }
 
-const {campusGroup,flagMesh,playground}=buildSchoolCampus(yard);
+const {campusGroup,secondaryCampus,flagMesh,playground}=buildSchoolCampus(yard);
 const teacherOutside=person(yard,4.5,-5.8,'#b78c9a',true);
 const destination=new THREE.Mesh(new THREE.RingGeometry(.55,.68,40),new THREE.MeshBasicMaterial({color:'#d5a151',side:THREE.DoubleSide}));
 destination.rotation.x=-Math.PI/2;destination.position.set(4.4,.03,-4.8);yard.add(destination);
@@ -88,6 +89,12 @@ destPin.rotation.x=Math.PI;destPin.position.set(4.4,1.35,-4.8);yard.add(destPin)
 
 const player=person(scene,0,11);let profile=null,color='#3d517a',mode='yard',seated=false,seatNumber=null,target=null;const keys={};
 let walkTime=0;
+let activeSchool='primary',walkQueue=[];
+function walkCampusTo(point){
+  walkQueue=campusWalkPath(player.position,point,activeSchool).map(p=>new THREE.Vector3(p.x,0,p.z));
+  target=walkQueue.shift()??null;
+}
+function clearWalk(){walkQueue=[];target=null;}
 let playgroundController=null;
 let studentChat=null;
 
@@ -403,8 +410,8 @@ const studyActions=document.createElement('div');studyActions.className='study-a
 function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.opacity=0,3500);}
 playgroundController=new PlaygroundController({
   playground,player,toast,
-  canInteract:()=>!!profile&&mode==='yard'&&!cloudBusy&&!answerDialog.open&&!rankingDialog.open&&!subjectDialog.open&&$('login').classList.contains('hidden'),
-  walkTo:point=>{target=point;seated=false;seatNumber=null;},
+  canInteract:()=>!!profile&&mode==='yard'&&activeSchool==='primary'&&!cloudBusy&&!answerDialog.open&&!rankingDialog.open&&!subjectDialog.open&&$('login').classList.contains('hidden'),
+  walkTo:point=>{walkQueue=[];target=point;seated=false;seatNumber=null;},
   onChange:()=>{target=null;seated=false;seatNumber=null;updateUI();},
   sync:()=>void multiplayer.sync?.()
 });
@@ -413,13 +420,13 @@ studentChat=new StudentChat({multiplayer,onFocus:()=>Object.keys(keys).forEach(k
 multiplayer.getChatKnownIds=mode=>studentChat.knownIds(mode);
 multiplayer.onPresence=(data,sent)=>{playgroundController.reconcile(data,sent);studentChat.receive(data,sent);};
 multiplayer.onConnectionChange=connected=>{playgroundController.connected=connected;playgroundController.refresh();studentChat.setConnection(connected);};
-function updateUI(){const studying=mode==='class'&&seated;document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;drumButton.style.display=mode==='yard'&&!studying?'grid':'none';emoteManager.setVisible(!studying&&$('login').classList.contains('hidden'));$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):player.position.z>7?'Cổng trường Mão Điền':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
-function enterClass(){playgroundController.leave(false);mode='class';yard.visible=false;room.visible=true;player.position.set(0,0,7);target=null;seated=false;$('back').classList.remove('hidden');$('scene-description').innerHTML='Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!';toast('Em chào cô ạ! — Cô mời em vào lớp, chọn một chỗ ngồi nhé.');updateUI();}
-$('interact').onclick=enterClass;$('back').onclick=()=>{mode='yard';yard.visible=true;room.visible=false;player.position.set(4.4,0,-4);target=null;seated=false;seatNumber=null;$('back').classList.add('hidden');$('scene-description').innerHTML='Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';updateUI();};
-renderer.domElement.addEventListener('pointerdown',e=>{if(!profile||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||playgroundController.busy)return;pointer.set((e.clientX-viewport.left)/viewport.width*2-1,-(e.clientY-viewport.top)/viewport.height*2+1);ray.setFromCamera(pointer,camera);if(mode==='yard'){if(campusGroup?.userData?.drumGroup){const drumHit=ray.intersectObjects(campusGroup.userData.drumGroup.children,true)[0];if(drumHit){strikeDrum();return;}}const hit=ray.intersectObjects(playground.hitTargets)[0];if(hit){playgroundController.choose(hit.object.userData.activitySlot);return;}playgroundController.leave(false);}if(seated){const hit=ray.intersectObject(lessonBoard)[0];if(hit){const x=hit.uv.x*2400,y=(1-hit.uv.y)*840;const ex=visibleExercises().find(ex=>x>=ex.x&&x<=ex.x+ex.w&&y>=ex.y&&y<=ex.y+ex.h);if(ex)openExercise(ex);}return;}if(mode==='class'){const hit=ray.intersectObjects(seatTargets)[0];if(hit){const seat=seats.find(s=>s.n===hit.object.userData.seat);target=new THREE.Vector3(seat.x,0,seat.z);seatNumber=seat.n;seated=false;for(const s of seats){s.hit.material.color.set(s.n===seat.n?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seat.n?.38:.08;}toast(`Đang đến chỗ ngồi số ${seat.n}…`);return;}}if(ray.ray.intersectPlane(ground,v)){target=v.clone();target.x=THREE.MathUtils.clamp(target.x,mode==='yard'?-11:-8,mode==='yard'?11:8);target.z=THREE.MathUtils.clamp(target.z,mode==='yard'?-5.2:-4.7,mode==='yard'?12:7);seated=false;seatNumber=null;}});
+function updateUI(){const studying=mode==='class'&&seated;document.body.classList.toggle('studying',studying);leaveSeat.classList.toggle('hidden',!studying);player.visible=!studying;drumButton.style.display=mode==='yard'&&activeSchool==='primary'&&!studying?'grid':'none';emoteManager.setVisible(!studying&&$('login').classList.contains('hidden'));$('location-text').textContent=mode==='class'?(seated?`${currentGrade===1?'Lớp 1A':'Lớp '+currentGrade} · Chỗ ngồi ${seatNumber} / 40`:`Lớp ${currentGrade===1?'1A':currentGrade} · Hãy chọn chỗ ngồi`):activeSchool==='secondary'?(player.position.z>7?'Cổng trường THCS Mão Điền':'Sân trường THCS · Nhà học 2 tầng'):player.position.z>7?'Cổng trường tiểu học · Đi ra cổng, sang phải để đến THCS':player.position.z<-3?'Hành lang lớp 1A':'Sân trường Mão Điền';const near=mode==='yard'&&activeSchool==='primary'&&player.position.distanceTo(new THREE.Vector3(4.4,0,-5))<2.5;$('interaction').classList.toggle('hidden',!near);$('interaction-text').textContent='Cô đang đợi em ở cửa lớp';}
+function enterClass(){if(activeSchool!=='primary')return;clearWalk();playgroundController.leave(false);mode='class';yard.visible=false;room.visible=true;player.position.set(0,0,7);target=null;seated=false;$('back').classList.remove('hidden');$('scene-description').innerHTML='Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!';toast('Em chào cô ạ! — Cô mời em vào lớp, chọn một chỗ ngồi nhé.');updateUI();}
+$('interact').onclick=enterClass;$('back').onclick=()=>{clearWalk();activeSchool='primary';mode='yard';yard.visible=true;room.visible=false;player.position.set(4.4,0,-4);target=null;seated=false;seatNumber=null;$('back').classList.add('hidden');$('scene-description').innerHTML='Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';updateUI();};
+renderer.domElement.addEventListener('pointerdown',e=>{if(!profile||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||playgroundController.busy)return;pointer.set((e.clientX-viewport.left)/viewport.width*2-1,-(e.clientY-viewport.top)/viewport.height*2+1);ray.setFromCamera(pointer,camera);if(mode==='yard'&&activeSchool==='primary'){if(campusGroup?.userData?.drumGroup){const drumHit=ray.intersectObjects(campusGroup.userData.drumGroup.children,true)[0];if(drumHit){strikeDrum();return;}}const hit=ray.intersectObjects(playground.hitTargets)[0];if(hit){playgroundController.choose(hit.object.userData.activitySlot);return;}playgroundController.leave(false);}if(seated){const hit=ray.intersectObject(lessonBoard)[0];if(hit){const x=hit.uv.x*2400,y=(1-hit.uv.y)*840;const ex=visibleExercises().find(ex=>x>=ex.x&&x<=ex.x+ex.w&&y>=ex.y&&y<=ex.y+ex.h);if(ex)openExercise(ex);}return;}if(mode==='class'){const hit=ray.intersectObjects(seatTargets)[0];if(hit){const seat=seats.find(s=>s.n===hit.object.userData.seat);target=new THREE.Vector3(seat.x,0,seat.z);seatNumber=seat.n;seated=false;for(const s of seats){s.hit.material.color.set(s.n===seat.n?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seat.n?.38:.08;}toast(`Đang đến chỗ ngồi số ${seat.n}…`);return;}}if(ray.ray.intersectPlane(ground,v)){if(mode==='yard')walkCampusTo(v);else{clearWalk();target=v.clone();target.x=THREE.MathUtils.clamp(target.x,-8,8);target.z=THREE.MathUtils.clamp(target.z,-4.7,7);}seated=false;seatNumber=null;}});
 window.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA'||cloudBusy||document.querySelector('dialog[open]')||answerDialog.open||rankingDialog.open||subjectDialog.open||mathRoadmap.open||practiceDialog.open)return;if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','escape'].includes(e.key.toLowerCase())&&!playgroundController.busy)playgroundController.leave(false);keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();if(e.key.toLowerCase()==='e'&&!$('interaction').classList.contains('hidden'))enterClass();});window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);window.addEventListener('blur',()=>Object.keys(keys).forEach(k=>keys[k]=false));document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);playgroundController.leave(false);keys[b.dataset.key]=true;};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.key]=false;});
 document.querySelectorAll('#colors button').forEach(b=>b.onclick=()=>{color=b.dataset.color;document.querySelectorAll('#colors button').forEach(x=>x.classList.toggle('selected',x===b));});
-function restorePlayerWorld(raw){playgroundController.leave(false);const state=restoreWorldState(raw,seats);mode=state.mode;seated=state.seated;seatNumber=state.seatNumber;player.position.fromArray(state.position);player.rotation.y=state.rotation;target=state.target?new THREE.Vector3().fromArray(state.target):null;Object.keys(keys).forEach(k=>keys[k]=false);yard.visible=mode==='yard';room.visible=mode==='class';$('back').classList.toggle('hidden',mode==='yard');$('scene-description').innerHTML=mode==='class'?'Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!':'Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';for(const s of seats){s.hit.material.color.set(s.n===seatNumber?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seatNumber?.38:.08;}updateUI();if(state.chooseSubject)showSubjects();}
+function restorePlayerWorld(raw){playgroundController.leave(false);const state=restoreWorldState(raw,seats);mode=state.mode;activeSchool=schoolAt({x:state.position[0]});walkQueue=[];seated=state.seated;seatNumber=state.seatNumber;player.position.fromArray(state.position);player.rotation.y=state.rotation;target=state.target?new THREE.Vector3().fromArray(state.target):null;if(mode==='yard'&&target)walkCampusTo(target);Object.keys(keys).forEach(k=>keys[k]=false);yard.visible=mode==='yard';room.visible=mode==='class';$('back').classList.toggle('hidden',mode==='yard');$('scene-description').innerHTML=mode==='class'?'Cô và các bạn đang đợi em.<br>Chạm vào một chiếc ghế để chọn chỗ ngồi nhé!':'Qua cánh cổng nhỏ, mở ra một thế giới lớn.<br>Cùng khám phá ngôi trường của chúng mình nhé!';for(const s of seats){s.hit.material.color.set(s.n===seatNumber?'#e9b55c':'#b5c597');s.hit.material.opacity=s.n===seatNumber?.38:.08;}updateUI();if(state.chooseSubject)showSubjects();}
 function applyProfile(p){if(profile)saveProgress();const previous=savedPlayers.find(entry=>progressKey(entry.name)===progressKey(p.name));for(const dialog of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(dialog.open)dialog.close();profile={...p,avatar:normalizeAvatar(p.avatar??previous?.avatar??{grade:currentGrade})};color=profile.color;restorePlayerWorld(previous?.world);loadProgress(p.name);applyStudentAppearance(player,profile.avatar,p.color);$('profile').lastElementChild.textContent=p.name;$('name-tag').textContent=p.name;$('login').classList.add('hidden');toast(previous?`Chào mừng ${p.name} quay lại! Cô đã giữ vị trí và bài học của em.`:`Chào ${p.name}! Chạm vào sân để bắt đầu khám phá.`);}
 $('player-name').addEventListener('input',()=>{const remembered=savedPlayers.find(p=>progressKey(p.name)===progressKey($('player-name').value));if(remembered&&/^#[a-f0-9]{6}$/i.test(remembered.color)){color=remembered.color;setAvatarDraft(remembered.avatar);document.querySelectorAll('#colors button').forEach(b=>b.classList.toggle('selected',b.dataset.color===color));}});
 $('login-form').onsubmit=e=>{e.preventDefault();const name=$('player-name').value.trim();if(!name){$('player-name').focus();return;}const p={name,color,avatar:normalizeAvatar(avatarDraft)};try{localStorage.setItem('mao-dien-profile',JSON.stringify(p));localStorage.setItem('mao-dien-auth-mode','local');}catch{}applyProfile(p);syncStatus.textContent='Chơi trên máy này';};$('profile').onclick=()=>{if(cloud.account){accountDialog.showModal();return;}authCard.classList.add('hidden');localForm.classList.remove('hidden');$('login').classList.remove('hidden');$('player-name').value=profile?.name||'';setAvatarDraft(profile?.avatar);};
@@ -449,12 +456,12 @@ let last=performance.now();function animate(now){
   if(profile&&!cloudBusy&&!answerDialog.open&&!rankingDialog.open&&!subjectDialog.open&&!playgroundController.busy&&!playgroundController.active&&$('login').classList.contains('hidden')){
     const move=new THREE.Vector3((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),0,(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0));
     if(move.lengthSq()){
-      target=null;seated=false;seatNumber=null;move.normalize();
+      clearWalk();seated=false;seatNumber=null;move.normalize();
     }else if(target){
       move.subVectors(target,player.position);move.y=0;
       if(move.length()<.12){
         player.position.copy(target);target=null;
-        if(mode==='yard')playgroundController.arrive();
+        if(mode==='yard'){target=walkQueue.shift()??null;if(!target)playgroundController.arrive();}
         if(mode==='class'&&seatNumber){
           seated=true;player.rotation.y=Math.PI;toast(`Em đã ngồi vào chỗ số ${seatNumber}. Hãy chọn môn học nhé!`);showSubjects();
         }
@@ -462,7 +469,12 @@ let last=performance.now();function animate(now){
     }
     if(move.lengthSq()&&!seated&&!playgroundController.active){
       walkTime+=dt*12;
+      const previous={x:player.position.x,z:player.position.z};
       player.position.addScaledVector(move,dt*3.7);
+      if(mode==='yard'){
+        const allowed=moveWithinCampus(previous,player.position,activeSchool);
+        player.position.x=allowed.x;player.position.z=allowed.z;
+      }
       player.rotation.y=Math.atan2(move.x,move.z);
       player.position.y=Math.abs(Math.sin(walkTime))*0.04;
       player.children[3].rotation.x=Math.sin(walkTime)*0.55;
@@ -502,15 +514,27 @@ let last=performance.now();function animate(now){
         activeEmote=null;
       }
     }
-    player.position.x=THREE.MathUtils.clamp(player.position.x,mode==='yard'?-11:-8,mode==='yard'?11:8);
-    player.position.z=THREE.MathUtils.clamp(player.position.z,mode==='yard'?-5.3:-4.7,mode==='yard'?12:7);
+    if(mode==='yard'){
+      const transfer=campusTransfer(player.position,activeSchool);
+      if(transfer){
+        activeSchool=transfer.school;clearWalk();
+        player.position.set(transfer.x,0,transfer.z);
+        player.rotation.y=Math.PI;
+        toast(activeSchool==='secondary'?'Em đã đến cổng trường THCS Mão Điền — ngôi trường hai tầng!':'Em đã trở về cổng trường tiểu học Mão Điền.');
+        $('scene-description').textContent=activeSchool==='secondary'?'Khám phá trường THCS hai tầng. Ra cổng rồi đi sang trái để về trường tiểu học.':'Ra cổng rồi đi sang phải để đến trường THCS bên cạnh.';
+        saveProgress();void multiplayer.sync?.();
+      }
+    }else{
+      player.position.x=THREE.MathUtils.clamp(player.position.x,-8,8);
+      player.position.z=THREE.MathUtils.clamp(player.position.z,-4.7,7);
+    }
   }
   const riders=[...multiplayer.remotePlayers.values(),{mode,activitySlot:playgroundController.activitySlot,activityMotion:playgroundController.activityMotion}];
   playground.update(multiplayer.serverNow()/1000,riders);
   const chatEnabled=!!profile&&$('login').classList.contains('hidden');
   speechBubbles.setContext({profile,mode,enabled:chatEnabled});
   studentChat.update({profile,mode,enabled:chatEnabled});
-  playgroundController.update(!!profile&&mode==='yard'&&$('login').classList.contains('hidden')&&$('interaction').classList.contains('hidden'));
+  playgroundController.update(!!profile&&mode==='yard'&&activeSchool==='primary'&&$('login').classList.contains('hidden')&&$('interaction').classList.contains('hidden'));
   updateUI();
   if(playgroundController.active)$('location-text').textContent='Sân trường · '+playground.slots.get(playgroundController.activitySlot).label;
   const studying=mode==='class'&&seated;
@@ -523,13 +547,16 @@ let last=performance.now();function animate(now){
   const onSwing=playgroundController.activitySlot?.startsWith('swing-');
   const rideSite=onSwing?rideCenters.swing:rideCenters.seesaw;
   const rideCenter=new THREE.Vector3(rideSite.x,1.2,rideSite.z);
-  const desired=studying?new THREE.Vector3().fromArray(studyFrame.position):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(0,21,27):new THREE.Vector3().fromArray(classroomFrame.position);
-  const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(0,2.6,-0.5):new THREE.Vector3().fromArray(classroomFrame.focus);
+  const outdoorCenter=schoolCenter(activeSchool);
+  const desired=studying?new THREE.Vector3().fromArray(studyFrame.position):riding?new THREE.Vector3(rideCenter.x,12,rideCenter.z+10):mode==='yard'?new THREE.Vector3(outdoorCenter,21,27):new THREE.Vector3().fromArray(classroomFrame.position);
+  const focus=studying?new THREE.Vector3(0,2.55,-7.59):riding?rideCenter:mode==='yard'?new THREE.Vector3(outdoorCenter,2.6,-0.5):new THREE.Vector3().fromArray(classroomFrame.focus);
   const blend=1-Math.exp(-dt*3.4);
   cameraShift.lerp(studying?new THREE.Vector2(...studyFrame.offset):classroomOverview?new THREE.Vector2(...classroomFrame.offset):new THREE.Vector2(),blend);
   camera.setViewOffset(viewport.width,viewport.height,cameraShift.x,cameraShift.y,viewport.width,viewport.height);
   scene.fog.near=classroomOverview?Math.max(45,classroomFrame.distance+15):45;scene.fog.far=classroomOverview?scene.fog.near+60:100;
   camera.position.lerp(desired,blend);
+  const lightCenter=mode==='yard'?outdoorCenter:0;
+  sun.position.x=lightCenter-16;sun.target.position.x=lightCenter;sun.target.updateMatrixWorld();
   // Keep the sky inside the far plane when the classroom view pulls back on phones.
   if(mode==='class')skyDome.position.copy(camera.position);else skyDome.position.set(0,0,0);
   cameraFocus.lerp(focus,blend);camera.lookAt(cameraFocus);camera.fov=THREE.MathUtils.lerp(camera.fov,38,blend);camera.updateProjectionMatrix();

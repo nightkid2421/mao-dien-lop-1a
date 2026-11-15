@@ -14,7 +14,7 @@ test('restores safe positions and validates seat and destination data',()=>{
   const invalid=restoreWorldState({mode:'yard',seated:true,seatNumber:40,position:[999,0,-999],target:[NaN,0,1]},seats);
   assert.equal(invalid.seated,false);
   assert.equal(invalid.seatNumber,null);
-  assert.deepEqual(invalid.position,[11,0,-5.3]);
+  assert.deepEqual(invalid.position,[47,0,-5.3]);
   assert.equal(invalid.target,null);
 });
 
