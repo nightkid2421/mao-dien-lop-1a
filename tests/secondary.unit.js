@@ -5,10 +5,11 @@ import {secondaryCourses,SECONDARY_VERSION,secondarySubjectIds,readySecondaryGra
 import {answersMatch} from '../src/subjects.js';
 import primaryCoverage from '../docs/primary-coverage.json' with {type:'json'};
 
-test('grade 6 opens only when all twelve course components contain complete, stable practice lessons',()=>{
- assert.deepEqual(readySecondaryGrades,[6]);assert.deepEqual(availableGrades,[1,2,3,4,5,6]);
+test('secondary grades open only when all twelve course components contain complete, stable practice lessons',()=>{
+ assert.deepEqual(readySecondaryGrades,[6,7,8,9]);assert.deepEqual(availableGrades,[1,2,3,4,5,6,7,8,9]);
  assert.deepEqual(Object.keys(subjectsForGrade(6)),secondarySubjectIds);
- assert.deepEqual(subjectsForGrade(7),{});assert.equal(course(9,'math'),null);
+ for(const grade of [7,8,9])assert.deepEqual(Object.keys(subjectsForGrade(grade)),secondarySubjectIds);
+ assert.equal(course(10,'math'),null);
  const ids=new Set();let questions=0;
  for(const id of secondarySubjectIds){
   const c=course(6,id);assert.equal(c.version,SECONDARY_VERSION);assert.equal(c.lessons.length,3);
@@ -28,6 +29,30 @@ test('grade 6 opens only when all twelve course components contain complete, sta
   assert.equal(createCourseProgress(6,id,9999).level,3);
  }
  assert.equal(ids.size,36);assert.equal(questions,360);
+});
+
+test('grade 7, 8 and 9 banks contain three distinct ten-question lessons for every subject',()=>{
+ const ids=new Set();
+ for(const grade of [7,8,9])for(const subject of secondarySubjectIds){
+  const selected=course(grade,subject);assert.ok(selected);assert.equal(selected.lessons.length,3);
+  for(const lesson of selected.lessons){
+   assert.ok(lesson.id.startsWith(`g${grade}-${subject}-`));assert.ok(lesson.summary&&lesson.activity&&lesson.rubric.length>=3);
+   assert.ok(!ids.has(lesson.id));ids.add(lesson.id);
+   const tasks=buildCourseLesson(grade,subject,lesson.level);assert.equal(tasks.length,10);assert.deepEqual(tasks,buildCourseLesson(grade,subject,lesson.level));
+   assert.equal(new Set(tasks.map(task=>task.prompt)).size,10);
+   for(const task of tasks){
+    assert.ok(task.prompt&&task.answer&&task.hint&&task.passage);assert.equal(task.options.length,3);assert.equal(new Set(task.options).size,3);
+    assert.equal(/[\p{Script=Hebrew}\p{Script=Arabic}]/u.test([task.prompt,task.answer,task.hint,task.passage,...task.options].join(' ')),false,`${lesson.id}: unexpected writing system`);
+    assert.ok(answersMatch(task,task.answer));for(const option of task.options.filter(value=>value!==task.answer))assert.equal(answersMatch(task,option),false,`${lesson.id}: ${task.prompt}`);
+   }
+  }
+ }
+ assert.equal(ids.size,108);
+ assert.deepEqual(course(8,'history').lessons.map(lesson=>lesson.title),[
+  'Cách mạng tư sản Anh và độc lập của 13 thuộc địa Bắc Mỹ',
+  'Cách mạng Pháp và Cách mạng công nghiệp',
+  'Đông Nam Á và Việt Nam từ thế kỉ XVI đến XVIII'
+ ]);
 });
 
 test('arithmetic answers are checked independently, including negative values, fractions and scale',()=>{

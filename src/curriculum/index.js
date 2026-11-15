@@ -5,7 +5,7 @@ import {englishCourses,buildEnglish} from './english.js';
 import {knowledgeCourses,buildKnowledge} from './knowledge.js';
 import {developmentalCourses,buildDevelopmental,DEVELOPMENT_VERSION} from './developmental.js';
 import {VERSION} from './common.js';
-import {SECONDARY_VERSION,secondarySubjects,secondarySubjectIds,secondaryCourses,readySecondaryGrades,buildSecondaryLesson} from './secondary-grade6.js';
+import {secondaryVersionForGrade,secondarySubjects,secondarySubjectIds,secondaryCourses,readySecondaryGrades,buildSecondaryLesson} from './secondary-grade6.js';
 export const STUDY_VERSION=VERSION;
 export const subjectCatalog={
  math:{name:'Toán',icon:'＋',description:'Số, phép tính, hình học và đo lường',title:'Cùng học Toán',example:'Làm từng bước và kiểm tra lại.'},
@@ -31,7 +31,7 @@ export const subjectForGrade=(grade,id)=>({...subjectCatalog[id],...(grade>=6?se
 export const subjectsForGrade=grade=>Object.fromEntries((offered[grade]||[]).map(id=>[id,{...subjectForGrade(grade,id),description:subjectForGrade(grade,id).description+(id==='english'&&grade<=2?' · Tự chọn':'')}]));
 export function course(grade,subject){
  if(!offered[grade]?.includes(subject))return null;
- if(secondaryCourses[grade]?.[subject])return {grade,subject,title:`${subjectForGrade(grade,subject).name} ${grade}`,version:SECONDARY_VERSION,lessons:secondaryCourses[grade][subject]};
+ if(secondaryCourses[grade]?.[subject])return {grade,subject,title:`${subjectForGrade(grade,subject).name} ${grade}`,version:secondaryVersionForGrade(grade),lessons:secondaryCourses[grade][subject]};
  const development=developmentalCourses[`${grade}:${subject}`];
  const lessons=development|| (subject==='math'?(grade===1?mathLessons:mathCourses[grade]):subject==='vietnamese'?vietnameseCourses[grade]:subject==='english'?englishCourses[grade]:knowledgeCourses[`${grade}:${subject}`]);
  return {grade,subject,title:`${subjectCatalog[subject].name} ${grade}`,version:development?DEVELOPMENT_VERSION:grade===1&&subject==='math'?MATH_VERSION:VERSION,lessons};

@@ -1,6 +1,6 @@
-# Lớp 6 — đợt 1 mở đầu
+# Học liệu THCS — lớp 6 đến lớp 9
 
-`secondary-core-v1`: 12 thành phần môn/hoạt động, 36 bài mở đầu, 360 câu hỏi. Mỗi môn có 3 bài, mỗi bài 10 câu, hiển thị 3 câu/trang. Đây là catalog luyện tập tự biên soạn có phạm vi giới hạn, **chưa phải toàn bộ nội dung lớp 6, toàn bộ SGK KNTT hoặc phân phối chương trình năm học**. Các bài tổng quan có thể nhóm nhiều khái niệm để định hướng; không coi một bài này là một tiết học chính khóa.
+Lớp 6–9 hiện có 4 khối × 12 thành phần môn/hoạt động × 3 bài × 10 câu = **144 bài, 1.440 câu**. Mỗi trang hiển thị 3 câu. Đây là lộ trình luyện tập tự biên soạn có phạm vi giới hạn, **không phải toàn bộ nội dung SGK hay phân phối chương trình năm học**. Mỗi bài mở đầu nhóm một số khái niệm; không coi một bài là một tiết học chính khóa.
 
 Âm nhạc và Mĩ thuật được tách thành hai lựa chọn của môn Nghệ thuật. Chưa có Nội dung giáo dục địa phương vì cần tài liệu của tỉnh/trường; không đưa môn tự chọn tiếng dân tộc thiểu số/ngoại ngữ 2 vào danh mục. Tiếng Anh là lựa chọn Ngoại ngữ 1 đang được website cung cấp, không phải khẳng định mọi trường chọn cùng ngoại ngữ.
 
@@ -13,9 +13,29 @@ Ngày tra cứu: 15/11/2026. Chỉ đối chiếu khung chủ đề; không sao 
 | CT2018 | [Chương trình GDPT 2018, bản lưu trữ cổng giáo dục](https://storage-vnportal.vnpt.vn/lci-ubnd-responsive/sitefolders/sgddt/2318/2019/2020/van-ban/thong-tu/thong-tu-32-2018.pdf) | Khung lĩnh vực học và phân biệt kiến thức với hoạt động thực hành; chưa lập ma trận đối chiếu từng YCCĐ cho toàn năm. |
 | KNTT2026 | [Thông báo NXBGDVN ngày 29/04/2026](https://www.nxbgd.vn/bai-viet/nha-xuat-ban-giao-duc-viet-nam-thong-bao-ve-viec-su-dung-sach-giao-khoa-nam-hoc-2026-2027) | Xác nhận danh sách 11 SGK chỉnh sửa 2026, bao gồm LS&ĐL 6–9; sách cập nhật tra cứu trên hệ thống tập huấn NXB. Các tên này không được mặc định theo bản in 2025 trở về trước. |
 | H6-2026 | [Sách điện tử LS&ĐL 6 của NXB](https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-lich-su-va-dia-li-6.4496176334) | Căn cứ mạch LS thế giới, LS Việt Nam đến thế kỉ X, địa lí tự nhiên đại cương; dùng bản hiện hành và kiểm tra cập nhật 2026, không sao chép nội dung. Chưa thẩm định từng trang/điều chỉnh cụ thể với giáo viên. |
+| H8-2026 | [Mục lục sách điện tử LS&ĐL 8 của NXBGDVN](https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-lich-su-va-dia-ly.4495351297) | Xác nhận các chương mở đầu: châu Âu/Bắc Mỹ từ nửa sau thế kỉ XVI đến XVIII; Đông Nam Á từ nửa sau thế kỉ XVI đến giữa XIX; Việt Nam từ đầu thế kỉ XVI đến XVIII. Chỉ dùng để căn chỉnh chủ đề, không sao chép bài/đề sách; chưa đối chiếu từng trang với giáo viên. |
 | NXB-TRAINING | [Hệ thống tập huấn NXBGDVN](https://taphuan.nxbgd.vn/) | Nơi đối chiếu bản sách/tài liệu tập huấn hiện hành khi mở rộng từng môn; không lấy tài liệu giải bài bên thứ ba làm nguồn chính thức. |
 
-LS&ĐL trong đợt này chỉ dùng kiến thức lịch sử/nền tảng tự nhiên ổn định, không hỏi danh sách tỉnh, địa giới hay số liệu kinh tế-xã hội từ bản cũ. Việc này tránh đưa đáp án lỗi thời; **không đồng nghĩa đã số hóa hoặc bao phủ các thay đổi 2026**. Đợt mở rộng cần giáo viên đối chiếu các mạch còn lại với bản hiện hành trước khi công bố.
+LS&ĐL lớp 6–9 chưa có các bài Địa lí riêng theo từng khối. Với lớp 8, ba chủ đề Lịch sử đã được căn chỉnh theo mục lục sách điện tử NXBGDVN hiện hành; đây là đối chiếu chủ đề, chưa phải thẩm định từng bài hay trang sách. Lớp 7 và 9 dựa trên khung và mạch mở đầu, cần giáo viên rà lại theo đúng bản đang dạy. Không hỏi danh sách tỉnh, địa giới hoặc số liệu kinh tế-xã hội từ bản cũ.
+
+## Ma trận chủ đề và nguồn lớp 7–9
+
+Mọi câu hỏi, đoạn đọc và lời giải dưới đây là nội dung tự biên soạn. Ma trận ghi nhận **chủ đề mở đầu**, chưa phải bảng đối chiếu từng yêu cầu cần đạt, trang sách hay từng câu. Lớp 8 đã kiểm tra các chương đầu với H8-2026; lớp 7 và 9 cần giáo viên xác nhận lại thứ tự bài theo sách trường đang dùng.
+
+| Môn | Lớp 7: ba chủ đề | Lớp 8: ba chủ đề | Lớp 9: ba chủ đề | Nguồn và giới hạn |
+| --- | --- | --- | --- | --- |
+| Toán | Số hữu tỉ; phép tính; lũy thừa | Đơn thức; đa thức; cộng trừ đa thức | Hệ phương trình; bất phương trình; căn thức | CT2018, KNTT2026, NXB-TRAINING. Cần giáo viên rà thứ tự bài và độ khó từng bài. |
+| Ngữ văn | Truyện; đọc truyện tự biên; tiếng Việt | Câu chuyện lịch sử; truyện kể; biệt ngữ | Thơ; nghị luận/thông tin; viết nghị luận | CT2018, KNTT2026, NXB-TRAINING. Ngữ liệu tự viết; chưa đánh giá đầy đủ đọc thành tiếng và nói-nghe. |
+| Tiếng Anh | Hobbies; healthy living; community service | Leisure time; countryside; teenagers | Local community; city life; healthy living | CT2018, KNTT2026, NXB-TRAINING. Đối chiếu tên chủ điểm Global Success; không có nghe-nói tự động hay âm thanh sách. |
+| Khoa học tự nhiên | Kĩ năng khoa học; nguyên tử; nguyên tố | Biến đổi chất; phản ứng; mol | Điện; năng lượng; di truyền và môi trường | CT2018, KNTT2026, NXB-TRAINING. Không thay thực hành, thí nghiệm có giám sát hoặc tư vấn sức khỏe. |
+| Lịch sử & Địa lí | Phong kiến Tây Âu; phát kiến địa lí; Phục hưng/Cải cách | Cách mạng Anh và độc lập 13 thuộc địa; Cách mạng Pháp/công nghiệp; Đông Nam Á và Việt Nam thế kỉ XVI–XVIII | Thế giới 1918–1945; Việt Nam 1900–1930; 1930–1945 | CT2018, KNTT2026; lớp 8 đối chiếu mục lục H8-2026. Nội dung hiện tập trung lịch sử, chưa bao phủ mạch địa lí từng khối. Lớp 7 và 9 cần giáo viên rà thứ tự theo sách đang dạy. |
+| Tin học | Thiết bị; phần mềm; dữ liệu | Cộng đồng số; tìm kiếm; bảng tính | Hệ thống và nghề; mạng/an toàn; thuật toán/dữ liệu | CT2018, KNTT2026, NXB-TRAINING. Không chạy mã, tải tệp hoặc xác nhận an toàn mạng tự động. |
+| Công nghệ | Trồng trọt; làm đất; gieo trồng/chăm sóc | Bản vẽ; vật liệu/cơ cấu; thiết kế an toàn | Điện; chế tạo; thiết kế bền vững | CT2018, KNTT2026, NXB-TRAINING. Thực hành cần giáo viên và thiết bị phù hợp; không tự làm việc nguy hiểm. |
+| Giáo dục công dân | Truyền thống; cảm thông; học tập tích cực | Khác biệt/lẽ phải; tự lập; phòng tránh rủi ro | Lí tưởng; quyền/nghĩa vụ; tiêu dùng và ứng xử số | CT2018, KNTT2026, NXB-TRAINING. Tình huống tự viết, không thay tư vấn pháp lý hoặc xử lí sự việc thật. |
+| Âm nhạc | Nhịp lấy đà; đọc nhạc; môi trường | Nhịp/phách; giai điệu; âm sắc/biểu diễn | Hợp xướng; phong cách; sáng tạo/ghi âm | CT2018, KNTT2026, NXB-TRAINING. Không dùng bài hát có bản quyền; năng lực hát/chơi nhạc cụ cần nhận xét trực tiếp. |
+| Mĩ thuật | Mĩ thuật trung đại; di tích; yếu tố dân tộc | Bố cục; chất liệu; di sản | Thiết kế đồ họa; không gian; phân tích tác phẩm | CT2018, KNTT2026, NXB-TRAINING. Không sao chép hình minh họa sách; sản phẩm cần đánh giá trực tiếp. |
+| Giáo dục thể chất | Môi trường tập; chạy ngắn; an toàn | Sức khỏe; kĩ năng vận động; trò chơi | Thể lực; kĩ thuật/chiến thuật; fair play | CT2018, KNTT2026, NXB-TRAINING. Không tự chấm kỹ thuật hoặc thể lực qua câu hỏi web. |
+| Hoạt động trải nghiệm, hướng nghiệp | Quan hệ; truyền thống trường; mục tiêu cá nhân | Thích ứng; cộng đồng; khám phá nghề | Quản lí bản thân; giao tiếp/cộng đồng; chuẩn bị hướng nghiệp | CT2018, KNTT2026, NXB-TRAINING. Hoạt động phải phù hợp điều kiện thật, có giám sát và không buộc học sinh chốt nghề. |
 
 ## Bản đồ nội dung đợt 1 và phần mở rộng
 
@@ -36,19 +56,19 @@ LS&ĐL trong đợt này chỉ dùng kiến thức lịch sử/nền tảng tự
 
 ## Kiến trúc và bảo toàn dữ liệu
 
-Dữ liệu trong `src/curriculum/secondary-grade6.js`; mã bài dạng `g6-<môn>-<slug>`, ổn định khi chỉ thêm bài mới ở cuối. `readySecondaryGrades` chỉ mở lớp có đủ 12 thành phần và 10 dòng dữ liệu hợp lệ/bài. Hiện chỉ mở lớp 6, không hiển thị lớp 7–9 rỗng. Tên cấp THCS dùng override theo grade, không đổi Tiếng Việt/Đạo đức/HĐTN của lớp 1–5.
+Dữ liệu lớp 6 nằm trong `src/curriculum/secondary-grade6.js`; bank lớp 7–9 ở `src/curriculum/secondary-789-data.js`. Mã bài lớp 6 dạng `g6-<môn>-<slug>`; lớp 7–9 dùng mã ổn định `g<khối>-<môn>-topic-<thứ tự>`. `readySecondaryGrades` chỉ mở khối có đủ 12 môn, đúng 3 bài/môn và 10 câu hợp lệ/bài. Hiện lớp 6–9 được mở. Tên cấp THCS dùng override theo khối, không đổi tên môn tiểu học.
 
-Phiên bản môn mới là `secondary-core-v1`; không đổi `primary-core-v1`, `primary-development-v1` hoặc phiên bản Toán 1, không reset bài và điểm cũ. Lưu riêng tiến độ mỗi lớp/môn qua `otherGrades`. Bài viết/bản vẽ lưu riêng tư, trạng thái chờ nhận xét, không cộng điểm thực hành. Kiểm thử so sánh coverage tiểu học với JSON hiện có và việc đổi lớp 1→6→1→6 giữ cả bài, điểm và thực hành.
+Lớp 6 dùng `secondary-core-v1`; lớp 7–9 lần lượt dùng `secondary-g7-opening-v1`, `secondary-g8-opening-v1`, `secondary-g9-opening-v1`, không đổi `primary-core-v1`, `primary-development-v1` hoặc phiên bản Toán 1 và không reset tiến độ cũ. Tiến độ lưu riêng mỗi lớp/môn qua `otherGrades`. Bài viết/bản vẽ lưu riêng tư, trạng thái chờ nhận xét, không cộng điểm thực hành. Kiểm thử so sánh coverage tiểu học với JSON hiện có và việc đổi lớp 1→6→1→6 giữ cả bài, điểm và thực hành.
 
-Tại sân THCS, đi đến cửa lớp (bên phải hành lang), bấm chào cô để vào lớp 6; nút trở lại sân đưa về sân THCS. Picker chỉ hiện các lớp đã có dữ liệu; có ghi chú phạm vi ngay khi chọn lớp 6.
+Tại sân THCS, đi đến cửa lớp (bên phải hành lang), bấm chào thầy Thái để vào lớp; nút trở lại sân đưa về sân THCS. Picker chỉ hiện các lớp đã qua kiểm tra dữ liệu; ghi chú phạm vi hiện khi chọn khối.
 
 ## Kiểm chứng và giới hạn
 
-- Test toàn bộ 36 bài: mã duy nhất/ổn định, 10 câu deterministic/bài, câu/đáp án/gợi ý không rỗng, 3 lựa chọn khác nhau, đáp án đúng được chấp nhận và distractor bị từ chối.
+- Test toàn bộ 144 bài THCS: mã duy nhất/ổn định, 10 câu deterministic/bài, câu/đáp án/gợi ý không rỗng, 3 lựa chọn khác nhau, đáp án đúng được chấp nhận và distractor bị từ chối.
 - Kiểm tra độc lập các phép tính, phân số, dấu âm, tỉ lệ bản đồ và mốc kiến thức chọn lọc.
-- Test API bao gồm lớp 6 trong vòng chấm đủ 10 câu/môn; vẫn chặn lớp 7–9 và bài sai lớp/phiên bản.
+- Test API bao gồm vòng chấm 10 câu/môn và chặn khối ngoài 1–9, câu trả lời sai lớp hoặc sai phiên bản.
 - Chưa thẩm định sư phạm độc lập toàn bộ nội dung; hoàn thành câu kiến thức không xác nhận đạt kĩ năng đọc-nói, hát, vẽ, vận động hay hướng nghiệp. Người hướng dẫn cần kiểm tra hoạt động và phản hồi.
 
-## Lộ trình tiếp tục lớp 6–9
+## Phạm vi còn thiếu
 
-Đợt 1 là 36 bài mở đầu hiện tại. Đợt 2 mở rộng lớp 6 theo từng nhóm môn và nguồn hiện hành, lập ma trận YCCĐ–bài–đánh giá để theo dõi phần chưa có. Sau đó lần lượt triển khai lớp 7, lớp 8 và lớp 9 bằng schema và kiểm thử tương tự, mỗi lớp chỉ được mở khi dữ liệu của đợt công bố thực sự đầy đủ. Không tạo nút lớp hoặc bài rỗng cho giai đoạn chưa triển khai. Số bài từng đợt được xác định từ mapping đã kiểm chứng, không nhân bản 10 câu cũ để tăng số lượng. Với LS&ĐL 7–9, tiếp tục đối chiếu bản chỉnh sửa 2026; không tái dùng số liệu hay địa giới từ bản cũ.
+Ba bài mỗi môn là phần luyện tập mở đầu, không bao phủ toàn bộ năm học. Chưa lập ma trận từng yêu cầu cần đạt và chưa có thẩm định độc lập của giáo viên cho cả 108 bài lớp 7–9. Lịch sử & Địa lí lớp 7–9 chưa có bài địa lí theo khối. Trước khi dùng làm kiểm tra lấy điểm, giáo viên cần rà chủ đề theo đúng bản SGK 2026 đang dạy, kiểm tra đáp án và chọn hoạt động thực hành phù hợp.

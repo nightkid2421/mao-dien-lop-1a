@@ -1,6 +1,8 @@
 import {exercise} from './common.js';
+import {grade7Banks,grade8Banks,grade9Banks} from './secondary-789-data.js';
 
 export const SECONDARY_VERSION='secondary-core-v1';
+export const secondaryVersionForGrade=grade=>grade===6?SECONDARY_VERSION:`secondary-g${grade}-opening-v1`;
 export const secondarySubjectIds=['math','vietnamese','english','science','history','informatics','technology','ethics','music','art','pe','experience'];
 export const secondarySubjects={
  vietnamese:{name:'Ngữ văn',description:'Đọc hiểu, tiếng Việt, viết, nói và nghe',title:'Cùng học Ngữ văn'},
@@ -498,11 +500,16 @@ Sau hoạt động bảo vệ môi trường nên làm gì?|Nhìn lại kết qu
 Việc vượt khả năng hoặc nguy hiểm nên làm gì?|Nhờ người có trách nhiệm hỗ trợ|Tự làm để chứng tỏ|Giữ kín không ai biết
 `,'Tìm hiểu một nghề qua nguồn công khai hoặc cuộc trò chuyện đã xin phép; ghi nhiệm vụ, công cụ, phẩm chất và điều muốn học thêm. Lập một hoạt động môi trường vừa sức có người lớn hỗ trợ.');
 
-export const secondaryCourses={6:plans};
-export const readySecondaryGrades=Object.entries(secondaryCourses).filter(([,courses])=>secondarySubjectIds.every(id=>courses[id]?.length>0&&courses[id].every(lesson=>lesson.rows.length===10&&lesson.rows.every(row=>row.length===4&&row.every(Boolean))))).map(([grade])=>Number(grade));
+const bankCourses=(banks,grade)=>Object.fromEntries(Object.entries(banks||{}).map(([subject,bank])=>[subject,bank.map((lesson,index)=>({
+ id:`g${grade}-${subject}-topic-${index+1}`,grade,subject,level:index+1,title:lesson.title,chapter:lesson.title,focus:'Nền tảng · đợt 1',summary:lesson.summary,
+ activity:subject==='pe'?'Thực hành vừa sức theo hướng dẫn của giáo viên; ghi lại cảm nhận và góp ý trực tiếp.':subject==='art'?'Tạo một sản phẩm ngắn theo chủ đề; ghi ý tưởng, chất liệu và điều muốn cải tiến.':subject==='music'?'Luyện một mẫu ngắn theo hướng dẫn; ghi điều đã nghe, thử và cần luyện thêm.':'Viết một ví dụ hoặc tình huống mới áp dụng nội dung bài; giải thích căn cứ lựa chọn.',
+ rubric:['Trả lời đúng yêu cầu, có căn cứ','Giải thích bằng ví dụ hoặc bước làm','Tự kiểm tra và ghi điều cần sửa'],rows:lesson.rows
+}))]));
+export const secondaryCourses={6:plans,7:bankCourses(grade7Banks,7),8:bankCourses(grade8Banks,8),9:bankCourses(grade9Banks,9)};
+export const readySecondaryGrades=Object.entries(secondaryCourses).filter(([,courses])=>secondarySubjectIds.every(id=>courses[id]?.length===3&&courses[id].every(lesson=>lesson.rows.length===10&&lesson.rows.every(row=>row.length===4&&row.every(Boolean))))).map(([grade])=>Number(grade));
 export function buildSecondaryLesson(lesson){
  return lesson.rows.map(([prompt,answer,...wrong],index)=>exercise(prompt,answer,`Gợi ý: ${lesson.summary}`,[answer,...wrong],{
-  seed:index,skill:`secondary-${lesson.subject}`,passage:lesson.summary,sourceKey:`grade6-${lesson.subject}`,
+  seed:index,skill:`secondary-${lesson.subject}`,passage:lesson.summary,sourceKey:`grade${lesson.grade}-${lesson.subject}`,
   ...(lesson.subject==='math'?{acceptedAnswers:answer.includes('−')?[answer.replaceAll('−','-')]:[],...(answer.includes('/')?{skill:'fraction-secondary'}:{})}:{}),
   ...(lesson.subject==='english'?{language:'en'}:{})
  }));
