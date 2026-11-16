@@ -1,22 +1,39 @@
 /* Avatar Editor - Primary School Student Uniform Customizer */
+
+@keyframes dialog-appear {
+  from {
+    opacity: 0;
+    scale: 0.96;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+
 #avatar-editor {
   width: min(840px, calc(100vw - 32px));
   max-height: 90vh;
   overflow-y: auto;
-  border: 1px solid #d1d5db;
-  border-radius: 24px;
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  border-radius: 28px;
   padding: 24px 28px;
-  background: #ffffff;
-  color: #1e293b;
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  background: rgba(10, 25, 18, 0.95);
+  color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
   font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
   margin: auto;
+  animation: dialog-appear 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 #avatar-editor::backdrop {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 #avatar-editor * {
@@ -37,7 +54,7 @@
   align-items: center !important;
   justify-content: space-between !important;
   padding: 0 0 14px 0 !important;
-  border-bottom: 1px solid #f1f5f9 !important;
+  border-bottom: 1px solid rgba(74, 222, 128, 0.12) !important;
   background: transparent !important;
   gap: 16px;
   flex-wrap: wrap;
@@ -47,27 +64,28 @@
   margin: 0 0 4px;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #1e293b;
+  color: #ffffff;
   line-height: 1.3;
 }
 
 #avatar-editor .avatar-header-text p {
   margin: 0;
   font-size: 0.88rem;
-  color: #64748b;
+  color: rgba(74, 222, 128, 0.7);
   line-height: 1.4;
 }
 
 #avatar-editor .grade-banner {
   position: static !important;
-  background: #243150;
-  color: #ffffff;
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.25), rgba(249, 232, 173, 0.15));
+  color: #f9e8ad;
   font-size: 0.85rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   padding: 6px 16px;
   border-radius: 9999px;
-  box-shadow: 0 2px 6px rgba(36, 49, 80, 0.25);
+  border: 1px solid rgba(249, 232, 173, 0.3);
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.2), 0 2px 6px rgba(0, 0, 0, 0.3);
   white-space: nowrap;
 }
 
@@ -92,15 +110,22 @@
   width: 280px;
   height: 340px;
   border-radius: 20px;
-  background: radial-gradient(circle at 50% 35%, #e1e3ea 0%, #cacbd4 60%, #b8b9c2 100%);
+  background: radial-gradient(circle at 50% 30%, rgba(74, 222, 128, 0.08), rgba(10, 20, 15, 0.9));
+  border: 1px solid rgba(74, 222, 128, 0.15);
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(15, 23, 42, 0.12);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4);
   cursor: grab;
   user-select: none;
   touch-action: none;
+  transition: box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+#avatar-editor .avatar-preview:hover {
+  border-color: rgba(74, 222, 128, 0.35);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 20px rgba(74, 222, 128, 0.12);
 }
 
 #avatar-editor .avatar-preview.dragging {
@@ -133,7 +158,7 @@
   max-width: 95%;
   max-height: 94%;
   object-fit: contain;
-  filter: drop-shadow(0 12px 18px rgba(15, 23, 42, 0.22));
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.15s ease;
   transform-origin: center bottom;
 }
@@ -142,13 +167,14 @@
   position: absolute;
   top: 10px;
   left: 10px;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1e293b;
+  background: rgba(10, 25, 18, 0.85);
+  color: rgba(74, 222, 128, 0.9);
   font-size: 0.76rem;
   font-weight: 700;
   padding: 3px 10px;
   border-radius: 9999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   pointer-events: none;
   z-index: 3;
 }
@@ -158,12 +184,13 @@
   top: 10px;
   right: 10px;
   display: flex;
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(10, 25, 18, 0.85);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   padding: 2px;
   border-radius: 9999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(74, 222, 128, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
   z-index: 3;
 }
 
@@ -173,7 +200,7 @@
   padding: 3px 8px;
   font-size: 0.68rem;
   font-weight: 700;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.5);
   border-radius: 9999px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -182,9 +209,9 @@
 }
 
 #avatar-editor .btn-mode.active {
-  background: #243150;
-  color: #ffffff;
-  box-shadow: 0 2px 4px rgba(36, 49, 80, 0.25);
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
 }
 
 #avatar-editor .drag-hint {
@@ -192,8 +219,8 @@
   bottom: 8px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(15, 23, 42, 0.65);
-  color: #ffffff;
+  background: rgba(0, 0, 0, 0.6);
+  color: rgba(255, 255, 255, 0.7);
   font-size: 0.70rem;
   font-weight: 500;
   padding: 3px 10px;
@@ -215,28 +242,30 @@
 
 #avatar-editor .btn-angle {
   padding: 8px 4px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   font-size: 0.74rem;
   font-weight: 600;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   text-align: center;
   white-space: nowrap;
 }
 
 #avatar-editor .btn-angle:hover {
-  background: #edf2f7;
-  color: #1e293b;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.4);
+  color: #4ade80;
+  transform: translateY(-1px);
 }
 
 #avatar-editor .btn-angle.active {
-  background: #243150;
-  color: #ffffff;
-  border-color: #243150;
-  box-shadow: 0 2px 5px rgba(36, 49, 80, 0.2);
+  background: rgba(74, 222, 128, 0.2);
+  color: #4ade80;
+  border-color: #4ade80;
+  box-shadow: 0 0 10px rgba(74, 222, 128, 0.25), 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
 /* Controls Column */
@@ -259,13 +288,13 @@
   justify-content: space-between;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #334155;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 #avatar-editor .control-sub {
   font-size: 0.78rem;
   font-weight: 500;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 #avatar-editor .hidden-select {
@@ -288,11 +317,11 @@
 
 #avatar-editor .btn-grade {
   padding: 8px 4px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -301,22 +330,27 @@
 #avatar-editor .btn-grade .g-num {
   font-size: 0.88rem;
   font-weight: 700;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 #avatar-editor .btn-grade:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.4);
+  transform: translateY(-1px);
+}
+
+#avatar-editor .btn-grade:hover .g-num {
+  color: #4ade80;
 }
 
 #avatar-editor .btn-grade.selected {
-  background: #243150;
-  border-color: #243150;
-  box-shadow: 0 3px 8px rgba(36, 49, 80, 0.25);
+  background: rgba(74, 222, 128, 0.2);
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3);
 }
 
 #avatar-editor .btn-grade.selected .g-num {
-  color: #ffffff;
+  color: #4ade80;
 }
 
 /* Gender Selector Cards */
@@ -331,12 +365,12 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #avatar-editor .gender-icon {
@@ -351,27 +385,28 @@
 
 #avatar-editor .gender-info strong {
   font-size: 0.92rem;
-  color: #1e293b;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 #avatar-editor .gender-info small {
   font-size: 0.72rem;
-  color: #64748b;
+  color: rgba(255, 255, 255, 0.4);
 }
 
 #avatar-editor .btn-gender:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: rgba(74, 222, 128, 0.1);
+  border-color: rgba(74, 222, 128, 0.4);
+  transform: translateY(-1px);
 }
 
 #avatar-editor .btn-gender.selected {
-  background: #f0f7ff;
-  border-color: #3b82f6;
-  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.18);
+  background: rgba(74, 222, 128, 0.15);
+  border-color: #4ade80;
+  box-shadow: 0 0 12px rgba(74, 222, 128, 0.25), 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 #avatar-editor .btn-gender.selected .gender-info strong {
-  color: #1d4ed8;
+  color: #4ade80;
 }
 
 /* Grids */
@@ -384,26 +419,29 @@
 #avatar-editor .control-group label {
   font-size: 0.84rem;
   font-weight: 600;
-  color: #334155;
+  color: rgba(255, 255, 255, 0.75);
   margin-bottom: 2px;
 }
 
 #avatar-editor .form-select {
   font: inherit;
   font-size: 0.86rem;
-  color: #1e293b;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   padding: 8px 12px;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  appearance: auto;
+  color-scheme: dark;
 }
 
 #avatar-editor .form-select:focus {
   outline: none;
-  border-color: #3b82f6;
-  background: #ffffff;
+  border-color: rgba(74, 222, 128, 0.5);
+  background: rgba(74, 222, 128, 0.07);
+  box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.1);
 }
 
 /* Backpack Picker */
@@ -423,8 +461,8 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px #cbd5e1;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
   cursor: pointer;
   transition: transform 0.15s, box-shadow 0.15s;
   padding: 0;
@@ -435,15 +473,15 @@
 }
 
 #avatar-editor .chip.selected {
-  transform: scale(1.15);
-  box-shadow: 0 0 0 2.5px #1e293b;
+  transform: scale(1.2);
+  box-shadow: 0 0 0 2.5px rgba(255, 255, 255, 0.9), 0 0 10px var(--chip-color, rgba(74, 222, 128, 0.6));
 }
 
 #avatar-editor .form-color {
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 1px solid #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 8px;
   cursor: pointer;
   background: transparent;
@@ -454,17 +492,19 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: #fff5f5;
-  border: 1.5px solid #fed7d7;
+  background: rgba(220, 38, 38, 0.1);
+  border: 1px solid rgba(220, 38, 38, 0.3);
   padding: 10px 14px;
   border-radius: 14px;
   cursor: pointer;
   user-select: none;
-  transition: background 0.15s;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
 }
 
 #avatar-editor .avatar-check-card:hover {
-  background: #fee2e2;
+  background: rgba(220, 38, 38, 0.18);
+  border-color: rgba(220, 38, 38, 0.5);
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.15);
 }
 
 #avatar-editor .avatar-check-card input[type=checkbox] {
@@ -477,18 +517,18 @@
 #avatar-editor .scarf-badge {
   font-size: 0.88rem;
   font-weight: 700;
-  color: #b91c1c;
+  color: #fca5a5;
 }
 
 #avatar-editor .scarf-desc {
   font-size: 0.78rem;
-  color: #7f1d1d;
+  color: rgba(252, 165, 165, 0.6);
   margin-left: auto;
 }
 
 /* Error */
 #avatar-editor .avatar-error {
-  color: #dc2626;
+  color: #f87171;
   font-size: 0.84rem;
   margin: 0;
   min-height: 1rem;
@@ -499,53 +539,55 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid rgba(74, 222, 128, 0.1);
   padding-top: 16px;
   margin-top: 4px;
 }
 
 #avatar-editor .btn-cancel {
   padding: 10px 20px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   font: inherit;
   font-size: 0.88rem;
   font-weight: 600;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.6);
   cursor: pointer;
-  transition: all 0.15s;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #avatar-editor .btn-cancel:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.9);
 }
 
 #avatar-editor .btn-submit {
   padding: 10px 24px;
-  background: #243150;
-  border: 1px solid #243150;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+  border: 1px solid rgba(74, 222, 128, 0.4);
   border-radius: 12px;
   font: inherit;
   font-size: 0.92rem;
   font-weight: 700;
   color: #ffffff;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(36, 49, 80, 0.25);
-  transition: all 0.15s;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.4), 0 4px 12px rgba(0, 0, 0, 0.3);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #avatar-editor .btn-submit:hover {
-  background: #1a243c;
-  transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(36, 49, 80, 0.35);
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  transform: translateY(-2px);
+  box-shadow: 0 0 30px rgba(74, 222, 128, 0.6), 0 8px 20px rgba(0, 0, 0, 0.4);
 }
 
 #avatar-editor .btn-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
   transform: none;
+  box-shadow: none;
 }
 
 /* Responsive */

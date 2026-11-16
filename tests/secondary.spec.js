@@ -22,6 +22,7 @@ test('secondary entrance opens grades 6-9; subjects, answers, practice, reload a
    window.secondaryState=()=>({grade:currentGrade,primaryGrade,subject:currentSubject,school:activeSchool,mode,seated,position:player.position.toArray(),cameraY:camera.position.y,tasks:exercises});
    window.secondaryWalkTo=(x,z)=>walkCampusTo({x,z});
    window.secondaryOpenSubjects=showSubjects;
+   window.secondaryLoadLesson=(grade,subject,level)=>{currentGrade=grade;currentSubject=subject;subjectProgress[subject]=createCourseProgress(grade,subject,level);restoreSubject();};
    window.secondarySeat=()=>screenPoint(new THREE.Vector3(6.475,1.025,4.4).project(camera),gameViewport());
    window.secondaryExercise=()=>{const ex=exercises[0];return screenPoint(new THREE.Vector3(((ex.x+ex.w/2)/2400-.5)*8.2,2.55+(.5-(ex.y+ex.h/2)/840)*2.87,-7.59).project(camera),gameViewport());};
   `;await route.fulfill({response,body:code});
@@ -34,7 +35,7 @@ test('secondary entrance opens grades 6-9; subjects, answers, practice, reload a
  await expect(page.locator('#subject-dialog')).toBeVisible({timeout:15000});await expect(page.locator('[data-subject]')).toHaveCount(12);
  await expect(page.locator('[data-subject="vietnamese"] b')).toHaveText('Ngữ văn');await expect(page.locator('[data-subject="ethics"] b')).toHaveText('Giáo dục công dân');
  await expect(page.locator('#subject-intro')).toContainText('thầy');await expect(page.locator('#grade-picker [data-grade]')).toHaveCount(4);await expect(page.locator('#grade-picker [data-grade="6"]')).toHaveAttribute('aria-pressed','true');
- await expect(page.locator('#secondary-scope')).toContainText('Khối 6–9 có 10 bài luyện theo mạch cả năm');
+ await expect(page.locator('#secondary-scope')).toContainText('Khối 6–9 có bài luyện tự biên soạn');
  for(const grade of [7,8,9]){
   const gradeButton=page.locator(`#grade-picker [data-grade="${grade}"]`);await expect(gradeButton).toBeEnabled();await gradeButton.click();
   await expect(page.locator(`#grade-picker [data-grade="${grade}"]`)).toHaveAttribute('aria-pressed','true');await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(grade);await expect(page.locator('[data-subject]')).toHaveCount(12);
@@ -57,6 +58,28 @@ test('secondary entrance opens grades 6-9; subjects, answers, practice, reload a
  await expect(page.locator('#practice-status')).toContainText('Đã lưu');await page.locator('#practice-close').click();await page.reload();await expect(page.locator('#login')).toBeHidden();
  await expect.poll(()=>page.evaluate(()=>window.secondaryState().grade)).toBe(6);expect((await page.evaluate(()=>window.secondaryState())).tasks[0].solved).toBe(true);
  await page.locator('#lesson-practice-open').click();await expect(page.locator('#practice-response')).toHaveValue('Em nhận xét nhân vật dựa trên hai hành động trong truyện.');await page.locator('#practice-close').click();
+ await page.evaluate(()=>window.secondaryLoadLesson(6,'math',46));
+ await page.locator('#math-roadmap-open').click();await expect(page.locator('#math-roadmap-progress')).toContainText('46/');await expect(page.locator('#math-roadmap-list')).toContainText('Xác suất thực nghiệm');
+ await expect(page.locator('#math-roadmap-list details[open]')).toHaveCount(1);await expect(page.locator('#math-roadmap-list details[open] summary')).toContainText('Chương IX');await expect(page.locator('#math-roadmap-list li[aria-current="step"]')).toHaveAttribute('value','46');
+ await page.locator('#math-roadmap-list li[aria-current="step"]').scrollIntoViewIfNeeded();await page.screenshot({path:'production/screenshots/grade6-full-year-roadmap.png'});await page.locator('#math-roadmap-close').click();
+ await page.waitForTimeout(300);const annualPoint=await page.evaluate(()=>window.secondaryExercise());await page.mouse.click(annualPoint.x,annualPoint.y);await expect(page.locator('#answer-dialog')).toBeVisible();
+ await expect(page.locator('#exercise-title')).toContainText('đồng xu');await page.screenshot({path:'production/screenshots/grade6-final-math-lesson.png'});
+ const annualAnswer=await page.evaluate(()=>window.secondaryState().tasks[0].answer);await page.locator('#exercise-answer').fill(annualAnswer);await page.locator('#submit-answer').click();await expect(page.locator('#submit-answer')).toBeDisabled();await page.locator('#close-answer').click();
+ for(const [grade,level,title] of [[7,40,'Hình lăng trụ'],[8,42,'Hình chóp'],[9,35,'Hình cầu']]){
+  await page.evaluate(({grade,level})=>window.secondaryLoadLesson(grade,'math',level),{grade,level});
+  await page.locator('#math-roadmap-open').click();await expect(page.locator('#math-roadmap-list')).toContainText(title);
+  const sourceLinks=page.locator('#math-roadmap-list a');expect(await sourceLinks.count()).toBeGreaterThan(30);await expect(sourceLinks.first()).toHaveAttribute('rel','noopener noreferrer');
+  await page.locator('#math-roadmap-close').click();await page.waitForTimeout(250);
+  const lastPoint=await page.evaluate(()=>window.secondaryExercise());await page.mouse.click(lastPoint.x,lastPoint.y);await expect(page.locator('#answer-dialog')).toBeVisible();
+  const finalAnswer=await page.evaluate(()=>window.secondaryState().tasks[0].answer);await page.locator('#exercise-answer').fill(finalAnswer);await page.locator('#submit-answer').click();await expect(page.locator('#submit-answer')).toBeDisabled();
+  await page.screenshot({path:`production/screenshots/grade${grade}-final-math-lesson.png`});await page.locator('#close-answer').click();
+ }
+ await page.evaluate(()=>window.secondaryLoadLesson(9,'vietnamese',13));await page.waitForTimeout(250);
+ const readingPoint=await page.evaluate(()=>window.secondaryExercise());await page.mouse.click(readingPoint.x,readingPoint.y);await expect(page.locator('#answer-dialog')).toBeVisible();
+ await expect(page.locator('#reading-material')).toContainText('cuộc phỏng vấn giả định');await expect(page.locator('#reading-material')).toContainText('Chiếc khăn vẫn vậy');
+ await page.setViewportSize({width:390,height:844});await page.waitForTimeout(400);await page.screenshot({path:'production/screenshots/grade9-reading-mobile.png'});
+ const readingAnswer=await page.evaluate(()=>window.secondaryState().tasks[0].answer);await page.locator('#exercise-answer').fill(readingAnswer);await page.locator('#submit-answer').click();await expect(page.locator('#submit-answer')).toBeDisabled();await page.locator('#close-answer').click();
+ await page.setViewportSize({width:1376,height:900});await page.evaluate(()=>window.secondaryLoadLesson(6,'math',46));
  await page.locator('#back').click();await expect(page.locator('#location-text')).toContainText('THCS');expect((await page.evaluate(()=>window.secondaryState())).position[0]).toBeGreaterThan(36);
  await page.evaluate(()=>window.secondaryWalkTo(22,11.4));await expect.poll(()=>page.evaluate(()=>window.secondaryState().school),{timeout:20000}).toBe('primary');
  await page.evaluate(()=>window.secondaryOpenSubjects());await expect(page.locator('#subject-intro')).toContainText('cô');await expect(page.locator('#grade-picker [data-grade]')).toHaveCount(5);await expect(page.locator('#grade-picker [data-grade="6"]')).toHaveCount(0);await expect(page.locator('#grade-picker [data-grade="4"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('[data-subject]')).toHaveCount(12);await expect(page.locator('[data-subject="vietnamese"] b')).toHaveText('Tiếng Việt');

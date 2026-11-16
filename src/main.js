@@ -6,7 +6,7 @@ import './math-learning.css';
 import {DrawingPad,renderDrawing} from './drawing-pad.js';
 import {LessonAudio} from './lesson-audio.js';
 import {renderMathVisual} from './math-visuals.js';
-import {course,lessonInfo,subjectsForGrade,subjectForGrade,availableGrades,createCourseProgress,upgradeStudyState,selectGrade} from './curriculum/index.js';
+import {course,lessonInfo,subjectsForGrade,subjectForGrade,availableGrades,createCourseProgress,migrateCourseProgress,upgradeStudyState,selectGrade} from './curriculum/index.js';
 import './curriculum.css';
 import {restoreWorldState} from './player-state.js';
 import {schoolAt,schoolCenter,moveWithinCampus,campusTransfer,campusWalkPath} from './campus-navigation.js';
@@ -40,12 +40,12 @@ const teacherCall=()=>activeSchool==='secondary'?'Thầy Thái':'Cô';
 const avatarMotionPreference=matchMedia('(prefers-reduced-motion: reduce)');
 let viewport=gameViewport();
 const cloud=new CloudSession();let cloudBusy=false,cloudPlayers=null,pendingAnswer=null;
-const scene=new THREE.Scene();scene.background=new THREE.Color('#d9e5eb');scene.fog=new THREE.Fog('#d9e5eb',38,105);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#c8dde5');scene.fog=new THREE.FogExp2('#d2e8ef',0.012);
 const camera=new THREE.PerspectiveCamera(38,viewport.width/viewport.height,.1,150);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(viewport.width,viewport.height);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;$('world').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe7f1ff,0x82765e,.85));
-const sun=new THREE.DirectionalLight(0xffefda,2.7);sun.position.set(-16,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.bias=-.0008;scene.add(sun);
-const fillLight=new THREE.DirectionalLight(0xc7daf0,.35);fillLight.position.set(16,15,-12);scene.add(fillLight);
+scene.add(new THREE.HemisphereLight(0xe8f4ff,0x9b8b6e,1.0));
+const sun=new THREE.DirectionalLight(0xfff3d0,2.9);sun.position.set(-16,22,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32});sun.shadow.bias=-.0008;scene.add(sun);
+const fillLight=new THREE.DirectionalLight(0xd5e8f8,0.55);fillLight.position.set(16,15,-12);scene.add(fillLight);
 const skyDome=createSkyDome(sun.position);scene.add(skyDome);
 const graphics=configureSchoolRendering(renderer,scene,sun,skyDome);
 const yard=new THREE.Group(),room=new THREE.Group();scene.add(yard,room);room.visible=false;
@@ -186,14 +186,14 @@ function updateLessonNavigation(){
 }
 const mathRoadmap=document.createElement('dialog');mathRoadmap.id='math-roadmap';mathRoadmap.innerHTML=`<div class="eyebrow">KẾT NỐI TRI THỨC VỚI CUỘC SỐNG</div><h2 id="course-roadmap-title">Lộ trình cả năm học</h2><p id="math-roadmap-progress"></p><p>Bài luyện bổ trợ theo chủ đề, mỗi bài 10 câu. Số bài không trùng số bài SGK. Em hoàn thành bài đang học để mở bài tiếp; phần thực hành cần người lớn nhận xét.</p><div id="math-roadmap-list"></div><button id="math-roadmap-close" type="button">Tiếp tục học</button>`;document.body.appendChild(mathRoadmap);
 $('math-roadmap-open').onclick=()=>{Object.keys(keys).forEach(k=>keys[k]=false);
- $('course-roadmap-title').textContent=`${activeCourse().title} · ${currentGrade>=6?'Lộ trình cả năm':'Cả năm học'}`;$('math-roadmap-progress').textContent=`Đang học bài ${lessonLevel}/${activeCourse().lessons.length} · ${activeCourse().lessons.length*10} câu luyện tập`;
+ $('course-roadmap-title').textContent=`${activeCourse().title} · ${currentGrade>=6?'Lộ trình theo chủ đề':'Cả năm học'}`;$('math-roadmap-progress').textContent=`Đang học bài ${lessonLevel}/${activeCourse().lessons.length} · ${activeCourse().lessons.length*10} câu luyện tập`;
  const list=$('math-roadmap-list');list.replaceChildren();
  const groups=new Map();for(const lesson of activeCourse().lessons){const chapter=lesson.chapter||lesson.title;if(!groups.has(chapter))groups.set(chapter,[]);groups.get(chapter).push(lesson);}
  for(const [name,lessons] of groups){
-  const details=document.createElement('details'),summary=document.createElement('summary'),first=lessons[0].level,last=lessons.at(-1).level;
-  summary.textContent=`${name} · Bài ${first}–${last} ${lessonLevel>last?'✓':lessonLevel>=first?'· Đang học':'· Chưa mở'}`;details.appendChild(summary);details.open=lessonLevel>=first&&lessonLevel<=last;
+   const details=document.createElement('details'),summary=document.createElement('summary'),first=lessons[0].level,last=lessons.at(-1).level,containsCurrent=lessons.some(lesson=>lesson.level===lessonLevel),completed=lessons.every(lesson=>lesson.level<lessonLevel),contiguous=lessons.every((lesson,index)=>lesson.level===first+index);
+   summary.textContent=`${name} · ${contiguous?`Bài ${first}–${last}`:`${lessons.length} bài`} ${completed?'✓':containsCurrent?'· Đang học':lessons.some(lesson=>lesson.level<lessonLevel)?'· Đã học một phần':'· Chưa mở'}`;details.appendChild(summary);details.open=containsCurrent;
   const items=document.createElement('ol');items.start=first;
-  for(const lesson of lessons){const item=document.createElement('li');item.textContent=`${lesson.title} — ${lesson.focus}`;if(lesson.level===lessonLevel){item.className='current';item.setAttribute('aria-current','step');}items.appendChild(item);}details.appendChild(items);list.appendChild(details);
+  for(const lesson of lessons){const item=document.createElement('li');item.value=lesson.level;item.textContent=`${lesson.title} — ${lesson.focus}`;if(lesson.sourceUrl?.startsWith('https://')){const source=document.createElement('a');source.href=lesson.sourceUrl;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Đối chiếu sách';source.style.marginLeft='.5em';item.appendChild(source);}if(lesson.level===lessonLevel){item.className='current';item.setAttribute('aria-current','step');}items.appendChild(item);}details.appendChild(items);list.appendChild(details);
  }
  mathRoadmap.showModal();
 };
@@ -348,7 +348,7 @@ function renderRanking(){const list=$('ranking-list');list.replaceChildren();con
 function saveProgress(){if(!profile)return;if(cloud.account){const world=snapshotWorld();lastWorldFingerprint=JSON.stringify(world);cloud.setWorld(world,profile.color);return;}subjectProgress[currentSubject]={...subjectProgress[currentSubject],curriculumVersion:activeCourse().version,lessonId:currentLesson().id,level:lessonLevel,tasks:exercises.map(({x,y,w,h,id,...task})=>task)};const entry={grade:currentGrade,primaryGrade,otherGrades:otherGradeProgress,name:profile.name,color:profile.color,avatar:profile.avatar,score,level:lessonLevel,subject:currentSubject,subjects:subjectProgress,world:snapshotWorld()};lastWorldFingerprint=JSON.stringify(entry.world);const key=progressKey(profile.name),index=savedPlayers.findIndex(p=>progressKey(p.name)===key);if(index<0)savedPlayers.push(entry);else savedPlayers[index]=entry;try{localStorage.setItem('mao-dien-players',JSON.stringify(savedPlayers));}catch{toast('Bộ nhớ trên máy đã đầy. Em cần đăng nhập để lưu trực tuyến.');}renderRanking();}
 function restoreSubject(){
  const selected=activeCourse(),previous=subjectProgress[currentSubject];
- if(!previous||previous.curriculumVersion!==selected.version){const progress=createCourseProgress(currentGrade,currentSubject);if(previous)progress.legacyProgress=previous;subjectProgress[currentSubject]=progress;}
+ if(!previous||previous.curriculumVersion!==selected.version)subjectProgress[currentSubject]=migrateCourseProgress(currentGrade,currentSubject,previous);
  const saved=subjectProgress[currentSubject];lessonLevel=lessonInfo(currentGrade,currentSubject,saved.level).level;
  const defaults=buildLesson(currentSubject,lessonLevel,currentGrade),valid=Array.isArray(saved.tasks)&&saved.tasks.length===defaults.length&&saved.tasks.every(t=>typeof t.prompt==='string'&&typeof t.answer==='string'&&typeof t.hint==='string'&&typeof t.solved==='boolean');
  setTasks(valid?saved.tasks:defaults);drawBoard();updateScore();
@@ -379,7 +379,7 @@ checkLessonComplete();void refreshRanking();
 if(answersMatch(ex,raw)){ex.solved=true;score++;celebrateCorrect();$('teacher-feedback').textContent=`Giỏi lắm! ${teacherCall()} khen em trả lời đúng: ${ex.answer}. Em được 1 điểm!`;$('exercise-answer').disabled=true;$('submit-answer').disabled=true;$('answer-options').querySelectorAll('button').forEach(b=>b.disabled=true);drawBoard();}
 else{score--;$('teacher-feedback').textContent=`Chưa đúng rồi, em thử lại nhé! ${ex.hint} Lần này em bị trừ 1 điểm.`;$('exercise-answer').select();}
 updateScore();checkLessonComplete();};
-const subjectDialog=document.createElement('dialog');subjectDialog.id='subject-dialog';subjectDialog.innerHTML=`<div class="eyebrow">MỖI NGÀY MỘT ĐIỀU MỚI</div><h2>Hôm nay em muốn học gì?</h2><p id="subject-intro"></p><div id="grade-picker" role="group" aria-label="Chọn khối lớp"></div><div id="subject-grid"></div><p id="secondary-scope" hidden>Khối 6–9 có 10 bài luyện theo mạch cả năm cho mỗi môn/hoạt động. Học liệu tự biên soạn, không thay thế toàn bộ SGK hoặc thực hành chính khóa. Chưa gồm Nội dung giáo dục địa phương và môn tự chọn; phần thực hành cần người hướng dẫn nhận xét.</p><small>Điểm được cộng chung · Tiến độ lưu riêng từng môn</small><button id="close-subject">Tiếp tục môn đang học</button>`;document.body.appendChild(subjectDialog);
+const subjectDialog=document.createElement('dialog');subjectDialog.id='subject-dialog';subjectDialog.innerHTML=`<div class="eyebrow">MỖI NGÀY MỘT ĐIỀU MỚI</div><h2>Hôm nay em muốn học gì?</h2><p id="subject-intro"></p><div id="grade-picker" role="group" aria-label="Chọn khối lớp"></div><div id="subject-grid"></div><p id="secondary-scope" hidden>Khối 6–9 có bài luyện tự biên soạn theo chủ đề Kết nối tri thức. Số bài tùy môn; lộ trình hiển thị nội dung đã có. Bài luyện không thay thế toàn bộ hoạt động SGK; nói, viết và thực hành cần người hướng dẫn nhận xét. Chưa gồm giáo dục địa phương.</p><small>Điểm được cộng chung · Tiến độ lưu riêng từng môn</small><button id="close-subject">Tiếp tục môn đang học</button>`;document.body.appendChild(subjectDialog);
 const changeSubject=document.createElement('button');changeSubject.id='change-subject';changeSubject.textContent='▦ Chọn môn học';document.body.appendChild(changeSubject);
 function showSubjects(){Object.keys(keys).forEach(k=>keys[k]=false);const schoolGrade=activeSchool==='secondary'?(currentGrade>=6?currentGrade:6):(primaryGrade||1);selectedGradeView=schoolGrade;renderSubjectGrid();if(!subjectDialog.open)subjectDialog.showModal();}
 function renderSubjectGrid(){

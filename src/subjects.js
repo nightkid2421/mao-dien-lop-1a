@@ -13,6 +13,13 @@ export function answersMatch(task,raw){
   if(task.skill==='ordering')text=text.replace(/\s*,\s*/g,',');
   if(task.skill==='model-equation')text=text.replace(/−/g,'-').replace(/\s*([+=-])\s*/g,'$1');
   if(['ruler','centimetres','measurement-problem','estimation'].includes(task.skill))text=text.replace(/\s*cm$/,'');
+  if(task.skill==='secondary-math'||task.skill==='fraction-secondary'){
+   text=text.replace(/−/g,'-');
+   if(/^[+-]?\d+(?:[.,]\d+)?$/.test(text))text=String(Number(text.replace(',','.')));
+   else if(/^[+-]?\d+\s*\/\s*[+-]?\d+$/.test(text)){
+    const [n,d]=text.split('/').map(Number);if(d!==0)text=String(n/d);
+   }
+  }
   return text;
  };
  return [task.answer,...(task.acceptedAnswers||[])].some(answer=>canonical(raw)===canonical(answer));

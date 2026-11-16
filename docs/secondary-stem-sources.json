@@ -1,0 +1,111 @@
+{
+  "accessedOn": "2026-11-16",
+  "scope": "All numbered textbook lessons plus chapter, semester and annual reviews. Mathematics includes practical/experiential modules. Self-authored summaries and practice, not reproduced textbook exercises.",
+  "math": {
+    "6": {
+      "lessons": 43,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-1.4491546839",
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491552782"
+      ],
+      "status": "Publisher tables of contents verified for both volumes.",
+      "modulesIncludingReviewsAndPractical": 58
+    },
+    "7": {
+      "lessons": 37,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-1.4491569926",
+        "https://partner.olm.vn/thu-vien-so/doc-sach/sach.4491580392.4491580392"
+      ],
+      "status": "Publisher-platform annual table of contents verified across both semesters. Volume 2 verified by root agent on 2026-11-16.",
+      "modulesIncludingReviewsAndPractical": 55
+    },
+    "8": {
+      "lessons": 39,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/sgv-toan-8.4491606641",
+        "https://olm.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491609954"
+      ],
+      "status": "Publisher-platform annual table of contents verified across both semesters. Volume 2 verified by root agent on 2026-11-16.",
+      "modulesIncludingReviewsAndPractical": 60
+    },
+    "9": {
+      "lessons": 32,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-toan-tap-1.4491668113",
+        "https://sgk.olm.vn/thu-vien-so/doc-sach/shs-toan-tap-2.4491669493"
+      ],
+      "status": "Publisher-platform annual table of contents verified across both semesters. Volume 2 verified by root agent on 2026-11-16.",
+      "modulesIncludingReviewsAndPractical": 51
+    }
+  },
+  "science": {
+    "6": {
+      "lessons": 55,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/shs-khoa-hoc-tu-nhien.4492013783"
+      ],
+      "status": "Publisher complete numbered table of contents verified.",
+      "modulesIncludingReviews": 68
+    },
+    "7": {
+      "lessons": 42,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/sgv-khoa-hoc-tu-nhien.4492015452"
+      ],
+      "status": "Publisher complete numbered table of contents verified.",
+      "modulesIncludingReviews": 55
+    },
+    "8": {
+      "lessons": 47,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/sgv-khoa-hoc-tu-nhien.4492016197"
+      ],
+      "status": "Publisher complete numbered table of contents verified.",
+      "modulesIncludingReviews": 58
+    },
+    "9": {
+      "lessons": 51,
+      "primaryUrls": [
+        "https://sachdientu.nxbgd.vn/thu-vien-so/doc-sach/sgv-khoa-hoc-tu-nhien.4492020956"
+      ],
+      "status": "Publisher complete numbered table of contents verified.",
+      "modulesIncludingReviews": 68
+    }
+  },
+  "qa": {
+    "lessons": 473,
+    "questions": 4730,
+    "questionsPerLesson": 10,
+    "scienceApplicationsPerLesson": 5,
+    "scienceApplicationTypes": [
+      "Contextual classification",
+      "Calculation where relevant",
+      "Experiment interpretation",
+      "Safety and appropriate real-world action"
+    ],
+    "automatedChecks": [
+      "JavaScript parse",
+      "Every row has prompt and exactly three distinct nonempty options",
+      "Every lesson has exactly ten unique prompts",
+      "Every lesson has nonempty sourceUnits and teaching summary at least 60 characters",
+      "Secondary content tests pass, including rejection of normalized distractors and triangle existence checks",
+      "Independent arithmetic oracles re-evaluated 784 generated numerical answers across grades 6–9."
+    ],
+    "manualAudit": [
+      "Arithmetic generator formulas and units reviewed",
+      "Composite math lesson subtopics covered by calculation and conceptual checks",
+      "Science applications and direct facts reviewed for factual consistency",
+      "Case-only genotype and element-symbol distractors removed for case-insensitive matcher",
+      "Equivalent magnetic-field answer wording removed",
+      "Every numbered mathematics lesson now mixes calculation variants with conceptual or applied checks where appropriate; composite geometry topics explicitly cover the named component shapes.",
+      "All 390 remaining pair-matching checks were replaced with distinct comparisons or explanations; all STEM options fit the 80-character input limit.",
+      "Independent review corrected a generated impossible triangle in grade7 lesson13 and clarified the isosceles-trapezoid definition. A triangle-inequality regression now checks the generated side triples."
+    ],
+    "numberedLessons": 346,
+    "numberedScienceApplications": 975,
+    "reviewModules": 105,
+    "mathPracticalModules": 22,
+    "independentArithmeticChecks": 784
+  }
+}

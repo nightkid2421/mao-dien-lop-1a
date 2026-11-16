@@ -1,0 +1,20 @@
+{
+  "checkedOn": "2026-11-16",
+  "scope": "27 bài riêng của bốn sách Công nghệ 9 Kết nối tri thức; ba mô đun trải nghiệm là lựa chọn thay thế, không bắt buộc học cả ba",
+  "file": "src/curriculum/secondary-technology9-year.js",
+  "counts": {"career": 5, "electric": 7, "fruit": 8, "food": 7, "lessons": 27, "questions": 270},
+  "sources": [
+    {"branch": "career", "url": "https://beta.olm.vn/thu-vien-so/doc-sach/sgv-cong-nghe-dinh-huong-nghe-nghiep.4493384905", "verification": "Đã đọc mục lục và nội dung nguồn sách giáo viên trên kho sách OLM; giữ 5 bài đánh số 1–5."},
+    {"branch": "electric", "url": "https://thlehongphonght.olm.vn/index.php/thu-vien-so/doc-sach/shs-cong-nghe-lap-dat-mang-dien-trong-nha.4493373269", "verification": "Đã đọc mục lục và nội dung kho sách OLM; 7 bài, từ thiết bị đóng cắt tới ngành nghề liên quan."},
+    {"branch": "fruit", "url": "https://thlehongphonght.olm.vn/index.php/thu-vien-so/doc-sach/shs-cong-nghe-trong-cay-an-qua.4493380423", "verification": "Giữ URL sách đã được dự án xác minh trước. Lần đọc lại hiện tại báo lỗi truy cập; mục lục 8 bài được đối chiếu bản SGK hiển thị và mục lục bài học, không coi lần đọc lỗi là xác minh mới.", "crossCheck": "https://www.sachgiaokhoa.online/lop-9-12/ket-noi-tri-thuc-voi-cuoc-song-3/cong-nghe-9-trong-cay-an-qua-989/bai-8-du-an-trong-cay-an-qua-10567.html"},
+    {"branch": "food", "url": "https://thlehongphonght.olm.vn/index.php/thu-vien-so/doc-sach/shs-cong-nghe-che-bien-thuc-pham.4493368126", "verification": "Giữ URL sách đã được dự án xác minh trước. Lần đọc lại hiện tại báo lỗi truy cập; đối chiếu mục lục 7 bài, tên bài 5 đầy đủ có cụm theo thực đơn. Không coi lần đọc lỗi là xác minh mới.", "crossCheck": "https://sgkvn.com/lop-9-12/ket-noi-tri-thuc-voi-cuoc-song-3/cong-nghe-9-che-bien-thuc-pham-986.html"}
+  ],
+  "qa": {
+    "exactlyTenUniquePromptsPerLesson": true,
+    "uniqueSourceUnits": 27,
+    "normalizedAnswerDistractorChecks": 540,
+    "maxOptionLength": 52,
+    "arithmeticChecked": ["12*8000=96000", "3*25000=75000", "96000+75000=171000", "10*30000=300000", "300000+50000=350000", "9/10=90%", "0.5*80000=40000", "0.3*20000=6000", "40000+6000+14000=60000", "60000/4=15000"],
+    "safety": "Không có hướng dẫn nối hoặc đo điện lưới. Mô hình điện thấp áp phải cách li, giáo viên kiểm tra trước cấp nguồn. Trồng cây không cho học sinh tự phun thuốc, trèo hoặc nâng vật nặng. Thực phẩm không có cam kết chữa bệnh, không thử đồ nghi hỏng, không coi acid/muối diệt mọi tác nhân. Mỗi bài có hoạt động giám sát và rubric, trắc nghiệm không thay đánh giá thực hành."
+  }
+}

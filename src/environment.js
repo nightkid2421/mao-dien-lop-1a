@@ -16,13 +16,13 @@ export function createSkyDome(sunPosition = new THREE.Vector3(-16, 22, 14)) {
   );
   const uniforms = sky.material.uniforms;
   uniforms.sunPosition.value.copy(sunPosition);
-  uniforms.turbidity.value = 3.2;
-  uniforms.rayleigh.value = 1.35;
-  uniforms.mieCoefficient.value = .004;
-  uniforms.mieDirectionalG.value = .8;
+  uniforms.turbidity.value = 2.8;
+  uniforms.rayleigh.value = 1.5;
+  uniforms.mieCoefficient.value = .003;
+  uniforms.mieDirectionalG.value = .85;
   uniforms.cloudScale.value = .00032;
-  uniforms.cloudCoverage.value = .46;
-  uniforms.cloudDensity.value = .62;
+  uniforms.cloudCoverage.value = .38;
+  uniforms.cloudDensity.value = .55;
   uniforms.cloudElevation.value = .25;
   uniforms.cloudSpeed.value = .000006;
   return sky;
@@ -36,7 +36,7 @@ export function animateSky(sky, time) {
 export function createGroundDecor(parent) {
   const decor=new THREE.Group();decor.name='school-ground-detail';parent.add(decor);
   const grassMat = new THREE.MeshStandardMaterial({
-    color: '#70835a', roughness: 0.9, side: THREE.DoubleSide
+    color: '#6b8c52', roughness: 0.95, side: THREE.DoubleSide
   });
   const tufts = [];
 

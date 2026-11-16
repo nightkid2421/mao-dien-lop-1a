@@ -1,10 +1,10 @@
 import {exercise} from './common.js';
 import {grade7Banks,grade8Banks,grade9Banks} from './secondary-789-data.js';
-import {secondaryAnnualTopics,secondaryAnnualTopicsByGrade,SECONDARY_LESSONS_PER_SUBJECT} from './secondary-full-year.js';
+import {secondaryYearBanks} from './secondary-full-year.js';
 const q=(prompt,answer,a,b)=>[prompt,answer,a,b];
 
-export const SECONDARY_VERSION='secondary-core-v1';
-export const secondaryVersionForGrade=grade=>grade===6?SECONDARY_VERSION:`secondary-g${grade}-opening-v1`;
+export const SECONDARY_VERSION='secondary-g6-full-year-v2';
+export const secondaryVersionForGrade=grade=>grade===6?SECONDARY_VERSION:`secondary-g${grade}-full-year-v2`;
 export const secondarySubjectIds=['math','vietnamese','english','science','history','informatics','technology','ethics','music','art','pe','experience'];
 export const secondarySubjects={
  vietnamese:{name:'Ngữ văn',description:'Đọc hiểu, tiếng Việt, viết, nói và nghe',title:'Cùng học Ngữ văn'},
@@ -502,25 +502,21 @@ Sau hoạt động bảo vệ môi trường nên làm gì?|Nhìn lại kết qu
 Việc vượt khả năng hoặc nguy hiểm nên làm gì?|Nhờ người có trách nhiệm hỗ trợ|Tự làm để chứng tỏ|Giữ kín không ai biết
 `,'Tìm hiểu một nghề qua nguồn công khai hoặc cuộc trò chuyện đã xin phép; ghi nhiệm vụ, công cụ, phẩm chất và điều muốn học thêm. Lập một hoạt động môi trường vừa sức có người lớn hỗ trợ.');
 
-const annualRows=(subject,topic,grade,index)=>{
- const english=subject==='english';
- const subjectLead={math:'Một bài toán thuộc mạch này cần vận dụng',science:'Khi tìm hiểu hiện tượng này, cần dựa vào',history:'Khi phân tích chủ đề lịch sử này, cần đặt trong',vietnamese:'Khi đọc và viết về chủ đề này, cần chú ý',informatics:'Khi thực hiện nhiệm vụ số này, cần bảo đảm',technology:'Khi thiết kế hoặc thực hành chủ đề này, cần xem xét',ethics:'Trong tình huống đạo đức của chủ đề này, cần',music:'Khi luyện tập âm nhạc ở chủ đề này, cần',art:'Khi tạo hoặc phân tích sản phẩm ở chủ đề này, cần',pe:'Khi vận động ở chủ đề này, cần',experience:'Khi trải nghiệm chủ đề này, cần'}[subject]||'Khi học chủ đề này, cần';
- const prompts=english?[
-  `In grade ${grade}, which skill belongs to the topic "${topic}"?`,`Choose the best study action for "${topic}".`,`Which sentence is useful when practising "${topic}"?`,`What should a learner check in "${topic}"?`,`Choose a respectful classroom action for "${topic}".`,`Which item is evidence of progress in "${topic}"?`,`What is a safe way to practise "${topic}"?`,`Choose the correct advice about "${topic}".`,`Which reflection question fits "${topic}"?`,`Choose a suitable project output for "${topic}".`
- ]:[
-  `${subjectLead} gì?`,`Trong bài ${topic}, bước đầu phù hợp là gì?`,`Ví dụ nào thể hiện đúng ${topic}?`,`Khi tự kiểm tra ${topic}, nên làm gì?`,`Dữ kiện nào giúp giải thích ${topic}?`,`Hành vi nào an toàn khi thực hành ${topic}?`,`Nếu kết quả về ${topic} khác dự đoán, nên làm gì?`,`Cách trình bày ${topic} rõ ràng cần dựa vào đâu?`,`Sản phẩm học tập về ${topic} nên thể hiện gì?`,`Cuối bài ${topic}, em nên tự đánh giá thế nào?`
- ];
- const answers=english?['reading, speaking or writing','Set a small goal and practise','I can explain the idea with an example.','The meaning and the context','Listen and respond politely','A corrected task or short explanation','Follow the teacher’s instructions','Use a clear example','A short presentation or poster','What can I do better next time?']:[`${topic} và mối liên hệ chính`,`Chia nhiệm vụ thành bước và tự kiểm tra`,`Một ví dụ đúng với ${topic}`,`Đối chiếu dữ kiện và đơn vị của ${topic}`,`Nguồn rõ tác giả, thời gian và phạm vi`,`Làm theo hướng dẫn của giáo viên`,`Kiểm tra lại dữ liệu và cách làm`,`Nêu căn cứ kèm ví dụ về ${topic}`,`Ý tưởng, cách làm và điều cần cải tiến`,`Nêu điều đã hiểu về ${topic} và kế hoạch sửa`];
- const wrong=english?[['only copying','a random guess'],['Skip all practice','Ignore feedback'],['I do not need to learn it.','This is unrelated.'],['Only the colour','No information'],['Interrupt others','Share private data'],['An unverified claim','A blank page'],['Work without instructions','Use unsafe tools'],['Break the rules','Hide a mistake'],['What is my favourite colour?','Who is to blame?'],['A copied textbook page','A private password']]:[['Chỉ chép mà không hiểu','Đoán không căn cứ'],['Bỏ qua mọi bước','Không xem lại'],['Một ý không liên quan','Dữ kiện trái đề'],['Chỉ nhìn màu sắc','Bỏ qua đơn vị'],['Nguồn không rõ xuất xứ','Tin truyền miệng'],['Tự dùng dụng cụ nguy hiểm','Bỏ qua cảnh báo'],['Xóa dữ liệu bất thường','Sửa số cho vừa ý'],['Khẳng định không cần bằng chứng','Chỉ nêu cảm xúc'],['Chỉ ghi đáp án','Sao chép nguyên mẫu'],['Đổ lỗi cho người khác','Không cần kế hoạch']];
- return prompts.map((prompt,i)=>q(prompt,answers[i],wrong[i][0],wrong[i][1]));
-};
-const bankCourses=(banks,grade)=>Object.fromEntries(Object.entries(banks||{}).map(([subject,bank])=>[subject,[...bank,...(secondaryAnnualTopicsByGrade[grade]?.[subject]||secondaryAnnualTopics[subject]||[]).slice(bank.length).map((topic,index)=>({title:topic,summary:`Lộ trình năm học lớp ${grade}: ${topic}. Nội dung tự biên soạn theo mạch Kết nối tri thức; cần học theo hướng dẫn và tự kiểm tra bằng ví dụ.`,rows:annualRows(subject,topic,grade,index)}))].slice(0,SECONDARY_LESSONS_PER_SUBJECT).map((lesson,index)=>({
- id:grade===6&&lesson.id?lesson.id:`g${grade}-${subject}-topic-${index+1}`,grade,subject,level:index+1,title:lesson.title,chapter:lesson.title,focus:index<3?'Nền tảng · đợt 1':'Nền tảng · cả năm',summary:lesson.summary,
- activity:subject==='pe'?'Thực hành vừa sức theo hướng dẫn của giáo viên; ghi lại cảm nhận và góp ý trực tiếp.':subject==='art'?'Tạo một sản phẩm ngắn theo chủ đề; ghi ý tưởng, chất liệu và điều muốn cải tiến.':subject==='music'?'Luyện một mẫu ngắn theo hướng dẫn; ghi điều đã nghe, thử và cần luyện thêm.':'Viết một ví dụ hoặc tình huống mới áp dụng nội dung bài; giải thích căn cứ lựa chọn.',
- rubric:['Trả lời đúng yêu cầu, có căn cứ','Giải thích bằng ví dụ hoặc bước làm','Tự kiểm tra và ghi điều cần sửa'],rows:lesson.rows
-}))]));
+// Keep the published opening lesson IDs; new sourced material has independent IDs.
+const bankCourses=(banks,grade)=>Object.fromEntries(secondarySubjectIds.map(subject=>{
+ const opening=(banks[subject]||[]).slice(0,3);
+ const appended=secondaryYearBanks[grade]?.[subject]||[];
+ return [subject,[...opening,...appended].map((lesson,index)=>({
+  ...lesson,id:index<3?(grade===6&&lesson.id?lesson.id:`g${grade}-${subject}-topic-${index+1}`):`g${grade}-${subject}-year-${index-2}`,
+  grade,subject,level:index+1,chapter:lesson.chapter||(subject==='english'&&lesson.bookUnits?.length===1?`Unit ${lesson.bookUnits[0]}`:lesson.title),
+  focus:index<3?'Nền tảng · đã phát hành':'Luyện theo chủ đề đã đối chiếu',
+  activity:lesson.activity||(subject==='pe'?'Thực hành vừa sức theo hướng dẫn trực tiếp; không tự tập động tác khó.':subject==='art'?'Tạo sản phẩm theo chủ đề, giải thích bố cục, chất liệu và điều chỉnh sau góp ý.':subject==='music'?'Luyện mẫu nhạc dưới hướng dẫn; ghi điều nghe được và góp ý trực tiếp.':'Giải thích một ví dụ mới bằng kiến thức trong bài, ghi các bước và kiểm tra kết quả.'),
+  rubric:lesson.rubric||['Nêu đúng kiến thức và căn cứ','Vận dụng vào ví dụ hoặc sản phẩm cụ thể','Tự kiểm tra và sửa theo góp ý']
+ }))];
+}));
 export const secondaryCourses={6:bankCourses(plans,6),7:bankCourses(grade7Banks,7),8:bankCourses(grade8Banks,8),9:bankCourses(grade9Banks,9)};
-export const readySecondaryGrades=Object.entries(secondaryCourses).filter(([,courses])=>secondarySubjectIds.every(id=>courses[id]?.length===SECONDARY_LESSONS_PER_SUBJECT&&courses[id].every(lesson=>lesson.rows.length===10&&lesson.rows.every(row=>row.length===4&&row.every(Boolean))))).map(([grade])=>Number(grade));
+// Readiness means playable, structurally valid material. It is not SGK coverage certification.
+export const readySecondaryGrades=Object.entries(secondaryCourses).filter(([,courses])=>secondarySubjectIds.every(id=>courses[id]?.length>=3&&courses[id].every(lesson=>lesson.rows.length===10&&lesson.rows.every(row=>row.length===4&&row.every(Boolean))))).map(([grade])=>Number(grade));
 export function buildSecondaryLesson(lesson){
  return lesson.rows.map(([prompt,answer,...wrong],index)=>exercise(prompt,answer,`Gợi ý: ${lesson.summary}`,[answer,...wrong],{
   seed:index,skill:`secondary-${lesson.subject}`,passage:lesson.summary,sourceKey:`grade${lesson.grade}-${lesson.subject}`,

@@ -1,10 +1,94 @@
-#speech-bubbles{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-.speech-bubble{position:absolute;box-sizing:border-box;width:max-content;max-width:min(240px,calc(100vw - 24px));min-width:80px;padding:10px 13px;border:1px solid #bdcfb1;border-radius:16px;background:#fffef7;color:#274f40;box-shadow:0 5px 18px #173c3026;font-family:"Be Vietnam Pro",Arial,sans-serif;animation:speech-appear .16s ease-out;pointer-events:none}
-.speech-bubble[hidden]{display:none!important}
-.speech-bubble::after{content:'';position:absolute;left:var(--speech-tail-x,50%);bottom:-7px;width:12px;height:12px;background:inherit;border-right:1px solid #bdcfb1;border-bottom:1px solid #bdcfb1;transform:translateX(-50%) rotate(45deg)}
-.speech-bubble.is-me{background:#edf6e5}
-.speech-author{display:block;font-size:10px;line-height:1.5;margin-bottom:4px;color:#365f4c}
-.speech-author::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--speech-color);margin-right:5px}
-.speech-text{display:block;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-@keyframes speech-appear{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
-@media(prefers-reduced-motion:reduce){.speech-bubble{animation:none}}
+/* 3D Speech Bubbles — Game UI HUD */
+#speech-bubbles {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.speech-bubble {
+  position: absolute;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(250px, calc(100vw - 24px));
+  min-width: 80px;
+  padding: 10px 15px;
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  border-radius: 18px;
+  background: rgba(12, 28, 20, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #f0fdf4;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(74, 222, 128, 0.15);
+  font-family: "Be Vietnam Pro", Arial, sans-serif;
+  animation: speech-appear .18s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.speech-bubble[hidden] {
+  display: none !important;
+}
+
+.speech-bubble::after {
+  content: '';
+  position: absolute;
+  left: var(--speech-tail-x, 50%);
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  background: rgba(12, 28, 20, 0.94);
+  border-right: 1px solid rgba(74, 222, 128, 0.3);
+  border-bottom: 1px solid rgba(74, 222, 128, 0.3);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.speech-bubble.is-me {
+  background: rgba(16, 38, 28, 0.96);
+  border-color: rgba(74, 222, 128, 0.5);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(74, 222, 128, 0.25);
+}
+.speech-bubble.is-me::after {
+  background: rgba(16, 38, 28, 0.96);
+  border-right-color: rgba(74, 222, 128, 0.5);
+  border-bottom-color: rgba(74, 222, 128, 0.5);
+}
+
+.speech-author {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin-bottom: 4px;
+  color: var(--accent-neon, #4ade80);
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.4);
+}
+
+.speech-author::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--speech-color, #4ade80);
+  margin-right: 6px;
+  box-shadow: 0 0 6px var(--speech-color, #4ade80);
+}
+
+.speech-text {
+  display: block;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #ffffff;
+}
+
+@keyframes speech-appear {
+  from { opacity: 0; transform: translateY(6px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media(prefers-reduced-motion: reduce) {
+  .speech-bubble { animation: none; }
+}

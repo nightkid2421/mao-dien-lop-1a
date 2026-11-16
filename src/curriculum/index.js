@@ -48,6 +48,22 @@ export function createCourseProgress(grade,subject,level=1){
  const selected=course(grade,subject),lesson=lessonInfo(grade,subject,level);
  return {level:lesson.level,lessonId:lesson.id,curriculumVersion:selected.version,tasks:buildCourseLesson(grade,subject,lesson.level)};
 }
+// Only the first three lessons predate the retired ten-lesson topic sampler.
+export function migrateCourseProgress(grade,subject,previous){
+ const selected=course(grade,subject);
+ if(previous?.curriculumVersion===selected.version)return previous;
+ const legacySecondary=grade>=6&&/^secondary-(core-v1|g[789]-opening-v1)$/.test(previous?.curriculumVersion||'');
+ const oldLevel=Number(previous?.level);
+ const preservedLevel=legacySecondary&&Number.isInteger(oldLevel)&&oldLevel>=1?Math.min(oldLevel,4):1;
+ const next=createCourseProgress(grade,subject,preservedLevel);
+ if(legacySecondary&&oldLevel<=3&&previous.lessonId===next.lessonId&&Array.isArray(previous.tasks)){
+  next.tasks=next.tasks.map((task,index)=>({...task,solved:previous.tasks[index]?.solved===true&&previous.tasks[index]?.prompt===task.prompt&&previous.tasks[index]?.answer===task.answer}));
+  if(typeof previous.practiceResponse==='string')next.practiceResponse=previous.practiceResponse;
+  if(previous.practiceHistory&&typeof previous.practiceHistory==='object')next.practiceHistory=structuredClone(previous.practiceHistory);
+ }
+ if(previous)next.legacyProgress=previous;
+ return next;
+}
 export function upgradeStudyState(state){
  let changed=false;
  if(!validGrade(state.grade)){state.grade=1;changed=true;}
@@ -59,7 +75,7 @@ export function upgradeStudyState(state){
  for(const [subject,previous] of Object.entries(state.subjects)){
   const selected=course(state.grade,subject);if(!selected)continue;
   if(previous?.curriculumVersion===selected.version)continue;
-  const next=createCourseProgress(state.grade,subject);if(previous)next.legacyProgress=previous;state.subjects[subject]=next;changed=true;
+  state.subjects[subject]=migrateCourseProgress(state.grade,subject,previous);changed=true;
  }
  if(!course(state.grade,state.subject)){state.subject='math';changed=true;}
  if(!state.subjects[state.subject]){state.subjects[state.subject]=createCourseProgress(state.grade,state.subject);changed=true;}

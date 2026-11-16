@@ -4,13 +4,13 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 export function configureSchoolRendering(renderer, scene, sun, sky) {
   const compact = matchMedia('(pointer: coarse)').matches || innerWidth < 900;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = .95;
+  renderer.toneMappingExposure = 1.08;
   renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.5 : 2));
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048);
   sun.shadow.normalBias = .018;
   sun.shadow.bias = -.00012;
-  sun.shadow.radius = 3;
+  sun.shadow.radius = 5;
   Object.assign(sun.shadow.camera, {left: -27, right: 27, top: 29, bottom: -25, near: .5, far: 85});
   sun.shadow.camera.updateProjectionMatrix();
   // Capture the same daylight used by the visible sky for consistent reflections.
@@ -27,7 +27,7 @@ export function configureSchoolRendering(renderer, scene, sun, sky) {
     if (sky) { sky.material.uniforms.showSunDisc.value = sunDisc; environment.clear(); }
     else environment.dispose();
     scene.environment = target.texture;
-    scene.environmentIntensity = .18;
+    scene.environmentIntensity = .28;
     generator.dispose();
   }
   return {compact, pixelRatio: renderer.getPixelRatio(), shadowSize: sun.shadow.mapSize.x};
