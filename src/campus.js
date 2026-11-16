@@ -119,6 +119,19 @@ export function buildSchoolCampus(yard) {
   // Corridor canopy roof with supporting classic columns
   createBox(campusGroup, 24.6, 0.22, 2.0, trimCol, 0, 3.85, -6.6);
 
+  // 2nd-floor balcony balustrade & polished wooden handrail
+  createBox(campusGroup, 24.4, 0.08, 0.12, '#6d4527', 0, 4.75, -5.65); // Top handrail
+  createBox(campusGroup, 24.4, 0.08, 0.12, '#8d633e', 0, 4.05, -5.65); // Bottom rail
+  for (let bx = -11.8; bx <= 11.8; bx += 0.48) {
+    createCyl(campusGroup, 0.032, 0.62, '#f8f4e6', bx, 4.40, -5.65, 0.024, 10);
+  }
+
+  // Decorative carved wooden brackets (Con sơn đỡ mái trường học)
+  for (let k = -11; k <= 11; k += 2.2) {
+    const bracket = createBox(campusGroup, 0.18, 0.42, 0.55, '#5c351f', k, 6.35, -6.6);
+    bracket.castShadow = true;
+  }
+
   // Traditional Sloped Tile Roof (Ngói đỏ)
   // Front pitch
   const roofFrontGeo = new THREE.BoxGeometry(25.4,.3,3.8,192,1,16);
@@ -197,6 +210,16 @@ export function buildSchoolCampus(yard) {
     createBox(campusGroup, 0.06, 1.35, 0.12, '#3e7561', winX, 2.05, -6.78);
     createBox(campusGroup, 1.45, 0.06, 0.12, '#3e7561', winX, 2.05, -6.78);
 
+    // 3D Louvered Wooden Shutters (Cửa chớp gỗ xanh rêu đặc trưng trường học Việt Nam)
+    for (const [shutSide, shutX] of [[-1, winX - 0.98], [1, winX + 0.98]]) {
+      createBox(campusGroup, 0.44, 1.48, 0.05, '#2e5b49', shutX, 2.05, -6.75); // Shutter leaf frame
+      createBox(campusGroup, 0.38, 1.42, 0.03, '#3c6f5a', shutX, 2.05, -6.73);
+      // Horizontal louvers
+      for (let l = 0; l < 6; l++) {
+        createBox(campusGroup, 0.36, 0.024, 0.045, '#234a3b', shutX, 1.45 + l * 0.22, -6.71);
+      }
+    }
+
     // Planter box under each window with colorful flowers
     createBox(campusGroup, 1.5, 0.35, 0.42, '#a06040', winX, 1.05, -6.5);
     createBox(campusGroup, 1.42, 0.12, 0.34, '#483525', winX, 1.25, -6.5);
@@ -264,6 +287,20 @@ export function buildSchoolCampus(yard) {
     drumGroup.add(face);
   }
 
+  // Brass decorative studs / rivets around buffalo hide drumheads
+  const rivetGeo = new THREE.SphereGeometry(0.016, 8, 6);
+  const rivetMat = schoolMaterial('#f5c542', { roughness: 0.30, metalness: 0.60 });
+  for (const fx of [-0.422, 0.422]) {
+    for (let r = 0; r < 16; r++) {
+      const a = (r * Math.PI * 2) / 16;
+      const ry = 0.82 + Math.sin(a) * 0.45;
+      const rz = Math.cos(a) * 0.45;
+      const rivet = new THREE.Mesh(rivetGeo, rivetMat);
+      rivet.position.set(fx, ry, rz);
+      drumGroup.add(rivet);
+    }
+  }
+
   const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.02, 0.45, 8), standMat);
   stick.position.set(0, 0.38, 0.35);
   stick.rotation.set(0.2, 0.3, Math.PI / 2);
@@ -286,35 +323,55 @@ export function buildSchoolCampus(yard) {
     // Main column
     createBox(campusGroup, 0.95, 4.0, 0.95, gateCol, side * 3.2, 2.0, 9.2);
     createBox(campusGroup, 1.15, 0.3, 1.15, '#c5ab78', side * 3.2, 0.15, 9.2);
-    createBox(campusGroup, 1.15, 0.25, 1.15, '#c5ab78', side * 3.2, 4.05, 9.2);
+    // 3-tier stepped ornamental capstone
+    createBox(campusGroup, 1.25, 0.16, 1.25, '#c5ab78', side * 3.2, 4.08, 9.2);
+    createBox(campusGroup, 1.05, 0.12, 1.05, '#dfc79b', side * 3.2, 4.22, 9.2);
 
-    // Decorative globe lamp on top of pillar
-    const lampPost = createCyl(campusGroup, 0.12, 0.25, '#333333', side * 3.2, 4.3, 9.2);
+    // Vertical lacquered relief plaques with gold calligraphy (Khẩu hiệu cột cổng trường)
+    const plaqueText = side < 0 ? 'DẠY TỐT\n★\nHỌC TỐT' : 'KỶ CƯƠNG\n★\nTÌNH THƯƠNG';
+    makeCanvasLabel(
+      campusGroup,
+      plaqueText,
+      side * 3.2, 2.2, 9.70,
+      0.72, 2.3,
+      '#8c1616', '#ffe875', 54
+    );
+
+    // Decorative ornate globe lamp on top of pillar
+    createCyl(campusGroup, 0.16, 0.18, '#2a2a2a', side * 3.2, 4.38, 9.2, 0.12, 12);
     const globe = new THREE.Mesh(
-      new THREE.SphereGeometry(0.24, 12, 8),
+      new THREE.SphereGeometry(0.25, 16, 12),
       new THREE.MeshStandardMaterial({
-        color: '#fffbeb',
-        emissive: '#ffd988',
-        emissiveIntensity: 0.6,
-        roughness: 0.2
+        color: '#fffbf0',
+        emissive: '#ffd166',
+        emissiveIntensity: 0.92,
+        roughness: 0.22
       })
     );
-    globe.position.set(side * 3.2, 4.55, 9.2);
+    globe.position.set(side * 3.2, 4.62, 9.2);
     campusGroup.add(globe);
 
     // Outer boundary walls with classic Vietnamese decorative railings
     createBox(campusGroup, 9.5, 0.7, 0.45, gateCol, side * 8.6, 0.35, 9.2);
     createBox(campusGroup, 9.5, 0.3, 0.45, gateCol, side * 8.6, 2.2, 9.2);
-    // Vertical iron bars
+    // Vertical iron bars and ornamental rosette medallions
     for (let rx = 4.2; rx < 13.0; rx += 0.55) {
       createBox(campusGroup, 0.07, 1.55, 0.07, '#2f5043', side * rx, 1.3, 9.2);
       // Gold spearhead tip
       const spear = new THREE.Mesh(
         spearGeometry,
-        new THREE.MeshStandardMaterial({ color: '#dfb758' })
+        new THREE.MeshStandardMaterial({ color: '#dfb758', metalness: 0.5, roughness: 0.3 })
       );
       spear.position.set(side * rx, 2.12, 9.2);
       campusGroup.add(spear);
+
+      // Decorative circular rosette at mid-height
+      const rosette = new THREE.Mesh(
+        new THREE.TorusGeometry(0.08, 0.015, 8, 16),
+        new THREE.MeshStandardMaterial({ color: '#2f5043', roughness: 0.6 })
+      );
+      rosette.position.set(side * rx, 1.35, 9.2);
+      campusGroup.add(rosette);
     }
   }
 
@@ -325,13 +382,20 @@ export function buildSchoolCampus(yard) {
   gateRoof.castShadow = true;
   createBox(campusGroup, 8.2, 0.2, 0.3, roofRidge, 0, 5.15, 9.2);
 
-  // Main School Name Sign on the gate: "TRƯỜNG TIỂU HỌC MÃO ĐIỀN"
+  // Traditional Vietnamese upturned curved eaves at 4 corners
+  for (const sx of [-4.05, 4.05]) {
+    const eave = createBox(campusGroup, 0.42, 0.18, 0.45, gateRoofCol, sx, 5.10, 9.2);
+    eave.rotation.z = sx > 0 ? 0.32 : -0.32;
+  }
+
+  // Main School Name Sign with 3D Embossed Gold Frame: "TRƯỜNG TIỂU HỌC MÃO ĐIỀN"
+  createBox(campusGroup, 6.75, 0.82, 0.10, '#f5c542', 0, 4.3, 9.64, { metalness: 0.65, roughness: 0.28 });
   makeCanvasLabel(
     campusGroup,
     'TRƯỜNG TIỂU HỌC MÃO ĐIỀN',
-    0, 4.3, 9.68,
-    6.6, 0.68,
-    '#c72c21', '#fff4b8', 62
+    0, 4.3, 9.71,
+    6.5, 0.70,
+    '#b91c1c', '#fff6a8', 64
   );
 
   // Sidewalk & entrance ramp leading into the campus

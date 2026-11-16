@@ -12,25 +12,37 @@ export function buildPlayground(parent, makeLabel) {
   const slots = new Map();
   const hitTargets = [];
   const cube = detailedBox(1,1,1);
-  const tube = new THREE.CylinderGeometry(1, 1, 1, 10);
-  function mesh(geometry, color, x, y, z, sx, sy, sz) {
-    if (!materials.has(color)) materials.set(color, schoolMaterial(color,{roughness:.84,surface:['#e3e7dc','#a4afa5','#c5ccc1'].includes(color)?'plaster':undefined}));
-    const part = new THREE.Mesh(geometry, materials.get(color));
+  const tube = new THREE.CylinderGeometry(1, 1, 1, 16);
+  const sphereGeo = new THREE.SphereGeometry(1, 16, 12);
+
+  function getMat(color, roughness = 0.65, metalness = 0.05) {
+    if (!materials.has(color)) {
+      materials.set(color, schoolMaterial(color, {
+        roughness,
+        metalness,
+        surface: ['#e3e7dc','#a4afa5','#c5ccc1'].includes(color)?'plaster':undefined
+      }));
+    }
+    return materials.get(color);
+  }
+
+  function mesh(geometry, color, x, y, z, sx, sy, sz, roughness = 0.65, metalness = 0.05) {
+    const part = new THREE.Mesh(geometry, getMat(color, roughness, metalness));
     part.position.set(x, y, z);
     part.scale.set(sx, sy, sz);
     part.castShadow = part.receiveShadow = true;
     return part;
   }
-  function box(owner, w, h, d, color, x, y, z) {
-    const part = mesh(cube, color, x, y, z, w, h, d);
+  function box(owner, w, h, d, color, x, y, z, roughness = 0.65, metalness = 0.05) {
+    const part = mesh(cube, color, x, y, z, w, h, d, roughness, metalness);
     owner.add(part);
     return part;
   }
-  function bar(owner, from, to, radius, color) {
+  function bar(owner, from, to, radius, color, metalness = 0.25) {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
     const direction = b.clone().sub(a);
     const center = a.clone().add(b).multiplyScalar(.5);
-    const part = mesh(tube, color, center.x, center.y, center.z, radius, direction.length(), radius);
+    const part = mesh(tube, color, center.x, center.y, center.z, radius, direction.length(), radius, 0.45, metalness);
     part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
     owner.add(part);
     return part;
@@ -58,101 +70,257 @@ export function buildPlayground(parent, makeLabel) {
     hitTargets.push(hit);
   }
 
-  // A compact play corner stays clear of the entrance, flagpole and classroom door.
+  // ============================================================
+  // 1. XÍCH ĐU ĐÔI CAO CẤP (HIGH-FIDELITY DOUBLE SWINGS)
+  // ============================================================
   const swings = at('double-swing', rideCenters.swing.x, rideCenters.swing.z);
-  box(swings, 4.7, .07, 3.8, '#6aa99a', 0, .055, 0);
+  // Protective soft-fall rubber tile mat under the swings (thảm cao su giảm chấn)
+  box(swings, 4.9, .08, 4.0, '#3f6257', 0, .04, 0, 0.9, 0);
+  box(swings, 5.1, .03, 4.2, '#d4a373', 0, .015, 0, 0.85, 0); // Bevel border
+
   for (const x of [-1.95, 1.95]) {
     for (const z of [-.95, .95]) {
-      bar(swings, [x, .12, z], [x, 3.05, 0], .075, '#e7b04d');
-      box(swings, .32, .12, .32, '#dfdac7', x, .14, z);
+      // Sturdy primary A-frame columns
+      bar(swings, [x, .12, z], [x, 3.05, 0], .08, '#f59e0b', 0.15); // Warm golden amber
+      // Column base pedestals with cast-iron brackets
+      box(swings, .36, .14, .36, '#475569', x, .12, z, 0.5, 0.3);
+      box(swings, .42, .04, .42, '#334155', x, .02, z, 0.5, 0.3);
     }
-    bar(swings, [x, 1.2, -.62], [x, 1.2, .62], .045, '#42918b');
+    // Lateral reinforcement crossbar
+    bar(swings, [x, 1.25, -.62], [x, 1.25, .62], .05, '#059669', 0.2);
+    // Gusset plates connecting A-frame apex
+    box(swings, .06, .35, .55, '#059669', x, 2.92, 0, 0.4, 0.2);
   }
-  bar(swings, [-2.1, 3.05, 0], [2.1, 3.05, 0], .105, '#42918b');
+  // Heavy-duty overhead crossbar
+  bar(swings, [-2.2, 3.05, 0], [2.2, 3.05, 0], .11, '#059669', 0.25);
+  // End safety caps
+  for (const sx of [-2.22, 2.22]) {
+    const cap = mesh(sphereGeo, '#f59e0b', sx, 3.05, 0, .14, .14, .14, 0.4, 0.2);
+    swings.add(cap);
+  }
+
   const swingPivots = [];
   for (const [index, x] of [-.95, .95].entries()) {
     const pivot = new THREE.Group();
     pivot.name = `swing-seat-${index + 1}`;
     pivot.position.set(x, 3, 0);
     swings.add(pivot);
+
+    // Industrial suspension bearing brackets
     for (const side of [-1, 1]) {
-      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, -.21], .018, '#d3dfdc');
-      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, .21], .018, '#d3dfdc');
+      box(pivot, .08, .12, .14, '#1e293b', side * .36, .02, 0, 0.4, 0.4);
+      // Dual suspension link chains with metallic luster
+      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, -.20], .022, '#94a3b8', 0.6);
+      bar(pivot, [side * .36, 0, 0], [side * .36, -2.25, .20], .022, '#94a3b8', 0.6);
     }
-    box(pivot, .9, .12, .58, index ? '#e88f69' : '#f4d36b', 0, -2.25, 0);
+    // Ergonomic curved safety bucket seat (ghế ngồi đúc bo tròn)
+    const seatCol = index ? '#ec4899' : '#38bdf8'; // Cheerful pink and sky blue
+    box(pivot, .92, .12, .58, seatCol, 0, -2.25, 0, 0.45, 0.05);
+    // Ergonomic side safety lips
+    box(pivot, .08, .16, .56, '#f8fafc', -.44, -2.18, 0, 0.4, 0.1);
+    box(pivot, .08, .16, .56, '#f8fafc', .44, -2.18, 0, 0.4, 0.1);
+    // Back support curve
+    box(pivot, .92, .24, .08, seatCol, 0, -2.14, -.26, 0.45, 0.05);
+
     swingPivots.push(pivot);
     addSlot(pivot, `swing-${index + 1}`, 0, -2.25 + .06 - .48, 0);
   }
-  makeLabel(swings, 'GÓC VUI CHƠI', 0, 3.05, .12, 2.7, .32, '#42918b', '#fff5ce', 50);
+  makeLabel(swings, 'GÓC VUI CHƠI', 0, 3.12, .14, 2.8, .36, '#059669', '#fef08a', 52);
 
+  // ============================================================
+  // 2. BẬP BÊNH ĐÔI CHỐNG VA ĐẬP (HIGH-FIDELITY ERGONOMIC SEESAW)
+  // ============================================================
   const seesaw = at('seesaw', rideCenters.seesaw.x, rideCenters.seesaw.z, -.18);
-  box(seesaw, 4.8, .06, 2.3, '#d9ba87', 0, .05, 0);
-  const support = new THREE.Mesh(new THREE.ConeGeometry(.45, .72, 3), materials.get('#42918b'));
-  support.position.y = .43;
+  // Sand safety foundation pad
+  box(seesaw, 5.0, .06, 2.4, '#e2cb9b', 0, .04, 0, 0.95, 0);
+  box(seesaw, 5.2, .03, 2.6, '#b49168', 0, .015, 0, 0.9, 0);
+
+  // Heavy steel fulcrum base & support cone with industrial pivot
+  const support = new THREE.Mesh(new THREE.ConeGeometry(.48, .76, 16), getMat('#059669', 0.5, 0.2));
+  support.position.y = .42;
   support.rotation.y = Math.PI / 2;
   support.castShadow = true;
   seesaw.add(support);
-  bar(seesaw, [0, .77, -.4], [0, .77, .4], .1, '#42918b');
+  // Heavy axle spindle & bearing housing
+  bar(seesaw, [0, .78, -.44], [0, .78, .44], .11, '#1e293b', 0.5);
+  box(seesaw, .28, .26, .32, '#f59e0b', 0, .78, 0, 0.4, 0.2);
+
   const rocker = new THREE.Group();
   rocker.name = 'seesaw-beam';
   rocker.position.y = .8;
   seesaw.add(rocker);
-  box(rocker, 3.7, .15, .25, '#e7b04d', 0, 0, 0);
+  // Main rocker beam: vibrant sunshine yellow with rounded safety edge
+  box(rocker, 3.8, .16, .26, '#f59e0b', 0, 0, 0, 0.4, 0.1);
+  box(rocker, 3.82, .04, .28, '#d97706', 0, .06, 0, 0.4, 0.1);
+
   for (const side of [-1, 1]) {
-    box(rocker, .68, .13, .68, side < 0 ? '#e88f69' : '#42918b', side * 1.5, .13, 0);
-    bar(rocker, [side * 1.05, .1, 0], [side * 1.05, .57, 0], .035, '#42918b');
-    bar(rocker, [side * 1.05, .57, -.22], [side * 1.05, .57, .22], .04, '#42918b');
-    box(seesaw, .55, .15, .55, '#52665e', side * 1.5, .15, 0);
+    // Molded ergonomic seat in playful contrasting colors
+    const seatColor = side < 0 ? '#ef4444' : '#0284c7';
+    box(rocker, .72, .14, .72, seatColor, side * 1.5, .13, 0, 0.4, 0.05);
+    // Rounded safety backrest
+    box(rocker, .12, .24, .68, seatColor, side * 1.82, .22, 0, 0.4, 0.05);
+    // Dual safety grab handles with ergonomic grips
+    bar(rocker, [side * 1.05, .08, 0], [side * 1.05, .62, 0], .04, '#10b981', 0.3);
+    bar(rocker, [side * 1.05, .62, -.24], [side * 1.05, .62, .24], .045, '#10b981', 0.3);
+    // Handle grip ends in soft rubber
+    for (const hz of [-.24, .24]) {
+      const grip = mesh(sphereGeo, '#1e293b', side * 1.05, .62, hz, .06, .06, .06, 0.8, 0);
+      rocker.add(grip);
+    }
+    // Rubber impact bumper tires under both ends on the ground (lốp cao su giảm chấn)
+    box(seesaw, .58, .18, .58, '#1e293b', side * 1.5, .14, 0, 0.95, 0);
+    box(seesaw, .42, .08, .42, '#0f172a', side * 1.5, .20, 0, 0.95, 0);
+    // Seat slot for player occupancy
     addSlot(rocker, `seesaw-${side < 0 ? 1 : 2}`, side * 1.5, .195 - .48, 0, -side * Math.PI / 2);
   }
 
-  // Granite benches face the courtyard; lettering faces the camera and seated visitors.
+  // ============================================================
+  // 3. ĐU QUAY TRÒN TUỔI THƠ (INTERACTIVE REVOLVING ROUNDABOUT/CAROUSEL)
+  // ============================================================
+  const carouselGroup = at('school-carousel', -8.7, 2.6);
+  // Ground safety circular perimeter
+  const groundRing = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.9, 1.95, .04, 32),
+    getMat('#334155', 0.8, 0.1)
+  );
+  groundRing.position.y = .02;
+  groundRing.receiveShadow = true;
+  carouselGroup.add(groundRing);
+
+  // Rotating carousel rotor assembly
+  const carouselRotor = new THREE.Group();
+  carouselRotor.name = 'carousel-rotor';
+  carouselRotor.position.y = .18;
+  carouselGroup.add(carouselRotor);
+
+  // Main revolving platform deck (đĩa đu quay)
+  const deck = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.7, 1.7, .12, 32),
+    getMat('#0284c7', 0.45, 0.1) // Vibrant cyan-blue deck
+  );
+  deck.castShadow = deck.receiveShadow = true;
+  carouselRotor.add(deck);
+
+  // Outer safety rim in bright sunshine yellow
+  const rim = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.74, 1.74, .08, 32),
+    getMat('#f59e0b', 0.4, 0.2)
+  );
+  rim.position.y = .02;
+  carouselRotor.add(rim);
+
+  // Concentric non-slip radial sectors (hoa văn chống trượt)
+  for (let i = 0; i < 8; i++) {
+    const angle = (i * Math.PI * 2) / 8;
+    const rib = box(carouselRotor, 1.55, .03, .06, i % 2 ? '#fef08a' : '#38bdf8', Math.cos(angle) * .78, .07, Math.sin(angle) * .78);
+    rib.rotation.y = -angle;
+  }
+
+  // Central stationary pivot shaft & rotating steering wheel
+  bar(carouselGroup, [0, 0, 0], [0, .85, 0], .10, '#475569', 0.6); // Heavy central axle
+  // Steering wheel (vô lăng đẩy đu quay trung tâm)
+  const steerWheel = new THREE.Mesh(
+    new THREE.TorusGeometry(.42, .045, 12, 24),
+    getMat('#e11d48', 0.4, 0.2)
+  );
+  steerWheel.position.y = .82;
+  steerWheel.rotation.x = Math.PI / 2;
+  carouselRotor.add(steerWheel);
+
+  // 4 spokes connecting steering wheel to center
+  for (let i = 0; i < 4; i++) {
+    const spoke = box(carouselRotor, .42, .035, .05, '#f43f5e', 0, .82, 0, 0.4, 0.2);
+    spoke.rotation.y = (i * Math.PI) / 4;
+  }
+
+  // 4 safety curved tubular handrails around the perimeter
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI * 2) / 4 + Math.PI / 4;
+    const rx = Math.cos(angle) * 1.25, rz = Math.sin(angle) * 1.25;
+    // Vertical riser bars
+    bar(carouselRotor, [rx - .25 * Math.sin(angle), .06, rz + .25 * Math.cos(angle)], [rx - .25 * Math.sin(angle), .72, rz + .25 * Math.cos(angle)], .032, '#10b981', 0.3);
+    bar(carouselRotor, [rx + .25 * Math.sin(angle), .06, rz - .25 * Math.cos(angle)], [rx + .25 * Math.sin(angle), .72, rz - .25 * Math.cos(angle)], .032, '#10b981', 0.3);
+    // Horizontal top guard bar
+    bar(carouselRotor, [rx - .25 * Math.sin(angle), .72, rz + .25 * Math.cos(angle)], [rx + .25 * Math.sin(angle), .72, rz - .25 * Math.cos(angle)], .036, '#10b981', 0.3);
+
+    // Contoured molded bench seat
+    box(carouselRotor, .55, .10, .42, i % 2 ? '#ec4899' : '#f59e0b', rx * .65, .24, rz * .65, 0.45, 0.05);
+  }
+
+  // ============================================================
+  // 4. GHẾ ĐÁ TRƯỜNG HỌC MÀI HOA CƯƠNG (POLISHED TERRAZZO BENCHES)
+  // ============================================================
   const benches = [];
   for (const [index, [x, z, angle]] of benchLayout.entries()) {
     const bench = at(`stone-bench-${index + 1}`, x, z, angle);
+    // Sculpted curved stone supports with base plinths
     for (const side of [-1, 1]) {
-      box(bench, .28, .5, .62, '#a4afa5', side * .88, .3, 0);
-      box(bench, .42, .12, .76, '#c5ccc1', side * .88, .11, 0);
-      box(bench, .12, .65, .13, '#a4afa5', side * .95, .8, -.25);
-      box(bench, .14, .12, .59, '#e3e7dc', side * 1.05, .84, 0);
+      box(bench, .32, .54, .66, '#94a3b8', side * .88, .3, 0, 0.7, 0.05); // Granite leg
+      box(bench, .46, .14, .82, '#64748b', side * .88, .11, 0, 0.8, 0.05); // Heavy base
+      box(bench, .14, .68, .16, '#94a3b8', side * .95, .8, -.25, 0.7, 0.05);
+      box(bench, .16, .14, .64, '#cbd5e1', side * 1.05, .84, 0, 0.6, 0.05);
     }
-    box(bench, 2.45, .16, .73, '#e3e7dc', 0, .6, 0);
-    box(bench, 2.38, .51, .15, '#e3e7dc', 0, 1, -.29);
-    makeLabel(bench, 'TIỂU HỌC MÃO ĐIỀN', 0, 1.02, -.205, 1.95, .22, 'transparent', '#3a664e', 40);
-    // Small inset flecks suggest terrazzo without loading external textures.
-    for (let i = 0; i < 9; i++) box(bench, .035, .025, .008, '#b1bbaa', -.96 + i * .24, .84 + i % 3 * .13, -.209);
+    // Main polished terrazzo seat slab with bevelled edges
+    box(bench, 2.50, .18, .76, '#e2e8f0', 0, .6, 0, 0.45, 0.02);
+    // Ergonomic stone backrest
+    box(bench, 2.42, .54, .16, '#e2e8f0', 0, 1.02, -.29, 0.45, 0.02);
+
+    // Golden engraved school inscription: "TIỂU HỌC MÃO ĐIỀN"
+    makeLabel(bench, 'TIỂU HỌC MÃO ĐIỀN', 0, 1.05, -.202, 2.0, .24, 'transparent', '#15803d', 44);
+
+    // Inset terrazzo mineral specks (thạch anh & hoa cương hạt nhuyễn)
+    for (let i = 0; i < 12; i++) {
+      box(bench, .036, .026, .010, i % 2 ? '#0f172a' : '#b45309', -.98 + i * .18, .84 + (i % 3) * .12, -.208, 0.5, 0);
+    }
     benches.push(bench);
     for (const [j, x] of [-.55, .55].entries()) addSlot(bench, `bench-${index + 1}-${j + 1}`, x, .2, 0);
   }
 
+  // ============================================================
+  // 5. BỒN HOA & CÂY XANH TRANG TRÍ (ORNAMENTAL FLOWER PLANTERS)
+  // ============================================================
   for (const [index, x] of [4.8, 11.7].entries()) {
     const planter = at(`flower-planter-${index + 1}`, x, 7);
-    box(planter, .75, .48, .75, '#bd805f', 0, .28, 0);
-    box(planter, .84, .12, .84, '#d29b77', 0, .54, 0);
-    box(planter, .66, .04, .66, '#594835', 0, .61, 0);
-    for (let i = 0; i < 5; i++) {
-      const a = i * Math.PI * 2 / 5;
-      const x = Math.cos(a) * .21, z = Math.sin(a) * .21;
-      bar(planter, [x, .61, z], [x, .91, z], .018, '#42918b');
-      const flower = new THREE.Mesh(new THREE.IcosahedronGeometry(.12, 0), materials.get(i % 2 ? '#e88f69' : '#f4d36b'));
-      flower.position.set(x, .94, z);
+    // Terracotta brick box with ornamental bevel molding
+    box(planter, .82, .52, .82, '#c2410c', 0, .28, 0, 0.8, 0);
+    box(planter, .92, .14, .92, '#ea580c', 0, .56, 0, 0.75, 0);
+    box(planter, .74, .06, .74, '#451a03', 0, .63, 0, 0.95, 0); // Rich soil
+
+    // Blooming flowers with multi-colored blossoms and leaves
+    const flowerCols = ['#ec4899', '#f59e0b', '#8b5cf6', '#ef4444', '#10b981'];
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      const fx = Math.cos(a) * .23, fz = Math.sin(a) * .23;
+      bar(planter, [fx, .63, fz], [fx, .95, fz], .022, '#15803d', 0);
+      // Blossom with yellow pistil
+      const flower = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(.13, 1),
+        getMat(flowerCols[i % flowerCols.length], 0.5, 0.05)
+      );
+      flower.position.set(fx, .98, fz);
       planter.add(flower);
+
+      const pistil = mesh(sphereGeo, '#fef08a', fx, 1.02, fz, .045, .045, .045, 0.4, 0);
+      planter.add(pistil);
     }
   }
 
-  group.userData.drawCallsSaved=benches.reduce((sum,bench)=>sum+batchStaticMeshes(bench,{keepRaycasts:true}),0);
+  group.userData.drawCallsSaved = benches.reduce((sum,bench)=>sum+batchStaticMeshes(bench,{keepRaycasts:true}),0);
   group.userData.autoAnimate = true;
   group.userData.update = (seconds, riders = []) => {
     if (!group.userData.autoAnimate) return;
-    // Riding is an explicit play action, rather than a decorative animation.
-    // Every observer uses the same server time and motion, including reduced-motion views.
-    const angles = rideAngles(riders,seconds*1000);
+    const angles = rideAngles(riders, seconds * 1000);
     swingPivots.forEach((pivot, i) => { pivot.rotation.x = angles.swings[i]; });
     rocker.rotation.z = angles.seesaw;
+    // Smooth continuous carousel spinning
+    if (carouselRotor) {
+      carouselRotor.rotation.y = seconds * 0.75;
+    }
     swings.updateMatrixWorld(true);
     seesaw.updateMatrixWorld(true);
+    carouselGroup.updateMatrixWorld(true);
   };
-  // Main loop supplies server-aligned time before posing both local and remote students.
+
   const worldPosition = new THREE.Vector3();
   const worldRotation = new THREE.Quaternion();
   function applyPose(avatar, id) {
@@ -194,5 +362,6 @@ export function buildPlayground(parent, makeLabel) {
       THREE.MathUtils.clamp(slot.z + Math.cos(slot.rotation) * 1.15, -5.2, 12)
     ) : null;
   }
+
   return {group, swingPivots, rocker, benches, slots, hitTargets, applyPose, resetPose, exitPoint, update: group.userData.update};
 }

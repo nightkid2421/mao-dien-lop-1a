@@ -59,9 +59,16 @@ async function loadRawGLTF(url) {
           if (node.isMesh) {
             node.castShadow = true;
             node.receiveShadow = true;
+            if (node.geometry) {
+              node.geometry.computeVertexNormals();
+            }
             if (node.material) {
+              node.material.flatShading = false;
               if (node.material.map) {
                 node.material.map.colorSpace = THREE.SRGBColorSpace;
+                node.material.map.minFilter = THREE.LinearMipmapLinearFilter;
+                node.material.map.magFilter = THREE.LinearFilter;
+                node.material.map.generateMipmaps = true;
                 node.material.map.needsUpdate = true;
               }
               // Prevent AI-generated models from appearing dark/metallic
@@ -69,7 +76,7 @@ async function loadRawGLTF(url) {
                 node.material.metalness = 0.0;
               }
               if (node.material.roughness !== undefined) {
-                node.material.roughness = 0.60;
+                node.material.roughness = 0.52;
               }
             }
           }

@@ -98,8 +98,39 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
     new THREE.PlaneGeometry(5.4, 0.65),
     new THREE.MeshStandardMaterial({ map: topBannerTex, roughness: 0.5 })
   );
-  topBanner.position.set(0, 4.5, -7.78);
+  topBanner.position.set(0, 4.72, -7.78);
   classroomGroup.add(topBanner);
+
+  // Gold-framed Portrait of Uncle Ho (Ảnh Bác Hồ với thiếu nhi Việt Nam)
+  const uncleHoTex = createTextCanvas(
+    [
+      'CHỦ TỊCH HỒ CHÍ MINH',
+      '★',
+      'ĐỜI ĐỜI NHỚ ƠN BÁC HỒ VĨ ĐẠI'
+    ],
+    512, 360, '#b91c1c', '#ffd700',
+    i => (i === 1 ? 'bold 64px Arial' : i === 0 ? 'bold 36px "Be Vietnam Pro", Arial' : '26px "Be Vietnam Pro", Arial')
+  );
+  const uncleHoMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.65, 1.15),
+    new THREE.MeshStandardMaterial({ map: uncleHoTex, roughness: 0.5 })
+  );
+  uncleHoMesh.position.set(0, 3.82, -7.77);
+  classroomGroup.add(uncleHoMesh);
+  createBox(classroomGroup, 1.75, 1.25, 0.06, '#f5c542', 0, 3.82, -7.81, { metalness: 0.6, roughness: 0.3 }); // Gold leaf frame
+
+  // Traditional 3-blade ceiling fans (Quạt trần Điện cơ Thống Nhất trường học)
+  for (const fz of [-3.5, 1.5, 6.0]) {
+    createCyl(classroomGroup, 0.04, 0.6, '#3a3a3a', 0, 4.7, fz); // Downrod
+    const hub = createCyl(classroomGroup, 0.22, 0.12, '#3a7260', 0, 4.38, fz); // Motor hub
+    hub.castShadow = true;
+    for (let b = 0; b < 3; b++) {
+      const a = (b * Math.PI * 2) / 3;
+      const blade = createBox(classroomGroup, 1.25, 0.02, 0.18, '#2f5e4f', Math.cos(a) * 0.68, 4.38, fz + Math.sin(a) * 0.68);
+      blade.rotation.y = a;
+      blade.rotation.z = 0.08;
+    }
+  }
 
   // Left of board: "5 ĐIỀU BÁC HỒ DẠY"
   const uncleHo5RulesTex = createTextCanvas(
