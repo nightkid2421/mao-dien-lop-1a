@@ -801,6 +801,12 @@ header .profile { margin-left: auto; margin-right: 12px; }
 }
 .studying #change-subject { display: block; }
 #answer-options { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.opt-num {
+  color: var(--accent-neon);
+  font-weight: 700;
+  margin-right: 6px;
+  opacity: 0.85;
+}
 #answer-options button {
   border: 1px solid rgba(74, 222, 128, 0.25);
   background: rgba(255, 255, 255, 0.06);
