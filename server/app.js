@@ -39,14 +39,15 @@ export function createApp(store){
   if(rows[0].count>limit)throw fail(429,'Em thử quá nhiều lần. Hãy chờ 15 phút rồi thử lại nhé.');
  }
  async function currentCurriculum(row){
-  if(row.state.studyVersion===STUDY_VERSION)return row;
+  const check=structuredClone(row.state);
+  if(!upgradeStudyState(check))return row;
   return store.transaction(async tx=>{
    const locked=(await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[row.id])).rows[0];
    if(!upgradeStudyState(locked.state))return locked;
    return (await tx.query('UPDATE players SET state=$1,revision=revision+1 WHERE id=$2 RETURNING *',[JSON.stringify(locked.state),row.id])).rows[0];
   });
  }
- async function session(req){const token=cookieToken(req);if(!token)throw fail(401,'Em hãy đăng nhập tài khoản để tiếp tục.');const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);if(!rows[0])throw fail(401,'Phiên đăng nhập đã hết hạn. Em đăng nhập lại nhé.');return currentCurriculum(rows[0]);}
+ async function session(req){const token=cookieToken(req);if(!token)throw fail(401,'Em hãy đăng nhập tài khoản để tiếp tục.');const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);if(!rows[0])throw fail(401,'Phiên đăng nhập đã hết hạn. Em đăng nhập lại nhé.');return rows[0];}
  async function signIn(row,res){row=await currentCurriculum(row);const token=randomBytes(32).toString('hex');await store.query('INSERT INTO sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)',[hash(token),row.id,Date.now()+cookieOptions.maxAge]);res.cookie(cookieName,token,cookieOptions);res.json(payload(row));}
  function credentials(body){const username=typeof body?.username==='string'?body.username.trim().toLowerCase():'';const password=body?.password;if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)throw fail(400,'Tên đăng nhập gồm 3–24 chữ không dấu, số hoặc _. Mật khẩu từ 8–128 ký tự.');return {username,password};}
  app.get('/api/health',async(_req,res)=>{await store.query('SELECT 1');res.json({ok:true});});
@@ -58,7 +59,7 @@ export function createApp(store){
   await signIn(row,res);
  });
  app.post('/api/auth/login',async(req,res)=>{await rateLimit(req,'login',40);const {username,password}=credentials(req.body);const {rows}=await store.query('SELECT * FROM players WHERE username=$1',[username]);const row=rows[0];const derived=await scrypt(password,row?.salt||'unknown-account-fixed-salt',64);const expected=row?Buffer.from(row.password_hash,'hex'):Buffer.alloc(64);if(!row||!timingSafeEqual(derived,expected))throw fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');await signIn(row,res);});
- app.get('/api/auth/me',async(req,res)=>res.json(payload(await session(req))));
+ app.get('/api/auth/me',async(req,res)=>res.json(payload(await currentCurriculum(await session(req)))));
  app.post('/api/auth/logout',async(req,res)=>{const token=cookieToken(req);if(token)await store.query('DELETE FROM sessions WHERE token_hash=$1',[hash(token)]);res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined});res.json({ok:true});});
 
  async function mutate(req,change){const identity=await session(req);return store.transaction(async tx=>{
@@ -68,6 +69,7 @@ export function createApp(store){
    const cached=await tx.query('SELECT result FROM answer_requests WHERE player_id=$1 AND request_id=$2',[row.id,requestId]);if(cached.rows[0])return {...payload(row),result:cached.rows[0].result};
   }
   if(!Number.isInteger(req.body.revision)||req.body.revision!==row.revision){const error=fail(409,'Trạng thái đã thay đổi trên máy khác. Đã tải bản mới nhất, em thử lại nhé.');error.latest=payload(row);throw error;}
+  upgradeStudyState(row.state);
   const result=await change(row,tx);
   const updated=await tx.query('UPDATE players SET state=$1,color=$2,avatar=$3,revision=revision+1 WHERE id=$4 RETURNING *',[JSON.stringify(row.state),row.color,JSON.stringify(normalizeAvatar(row.avatar)),row.id]);
   if(req.path==='/api/answer')await tx.query('INSERT INTO answer_requests(player_id,request_id,result) VALUES($1,$2,$3)',[row.id,requestId,JSON.stringify(result)]);
@@ -79,20 +81,33 @@ export function createApp(store){
   if(/^#[a-f0-9]{6}$/i.test(req.body.color))row.color=req.body.color;
  })));
  app.post('/api/avatar',async(req,res)=>res.json(await mutate(req,row=>{try{row.avatar=validateAvatar(req.body.avatar);}catch(error){throw fail(400,error.message);}if(req.body.color!==undefined){if(typeof req.body.color!=='string'||!/^#[a-f0-9]{6}$/i.test(req.body.color))throw fail(400,'Màu cặp không hợp lệ.');row.color=req.body.color;}})));
- app.post('/api/subject',async(req,res)=>res.json(await mutate(req,row=>{const subject=req.body.subject;if(!Object.hasOwn(subjectsForGrade(row.state.grade),subject))throw fail(400,'Môn học không hợp lệ.');row.state.subject=subject;row.state.subjects[subject]??=createCourseProgress(row.state.grade,subject);})));
+ app.post('/api/subject',async(req,res)=>res.json(await mutate(req,row=>{const subject=req.body.subject;if(!Object.hasOwn(subjectsForGrade(row.state.grade),subject))throw fail(400,'Môn học không hợp lệ.');row.state.subject=subject;row.state.subjects[subject]??=createCourseProgress(row.state.grade,subject);upgradeStudyState(row.state);})));
  app.post('/api/answer',async(req,res)=>{
   if(typeof req.body.requestId!=='string'||!/^[a-zA-Z0-9-]{16,80}$/.test(req.body.requestId))throw fail(400,'Thiếu mã câu trả lời.');
   if(typeof req.body.answer!=='string'||!req.body.answer.trim()||req.body.answer.length>80)throw fail(400,'Em hãy nhập đáp án hợp lệ.');
   res.json(await mutate(req,row=>{
-   const subject=row.state.subject,lesson=row.state.subjects[subject];const index=req.body.index;
-   if((req.body.grade===undefined?!(row.state.grade===1&&subject==='math'):req.body.grade!==row.state.grade)||req.body.curriculumVersion!==lesson.curriculumVersion||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length)throw fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');
+   let subject=row.state.subject;
+   if(req.body.subject&&req.body.subject!==subject&&Object.hasOwn(subjectsForGrade(row.state.grade),req.body.subject)){
+    row.state.subject=req.body.subject;subject=req.body.subject;row.state.subjects[subject]??=createCourseProgress(row.state.grade,subject);upgradeStudyState(row.state);
+   }
+   let lesson=row.state.subjects[subject];
+   if(lesson&&req.body.curriculumVersion&&req.body.curriculumVersion!==lesson.curriculumVersion){
+    upgradeStudyState(row.state);lesson=row.state.subjects[subject];
+   }
+   const index=req.body.index;
+   if((req.body.grade===undefined?!(row.state.grade===1&&subject==='math'):req.body.grade!==row.state.grade)||!lesson||req.body.curriculumVersion!==lesson.curriculumVersion||req.body.subject!==subject||req.body.level!==lesson.level||!Number.isInteger(index)||index<0||index>=lesson.tasks.length){const conflict=fail(409,'Bài học đã thay đổi. Em mở lại câu hỏi nhé.');conflict.latest=payload(row);throw conflict;}
    const exercise=lesson.tasks[index];if(exercise.solved)return {correct:true,delta:0,alreadySolved:true,hint:exercise.hint};
    const correct=answersMatch(exercise,req.body.answer);const delta=correct?1:-1;row.state.score+=delta;if(correct)exercise.solved=true;return {correct,delta,hint:exercise.hint,complete:lesson.tasks.every(t=>t.solved)};
   }));
  });
  app.post('/api/next-lesson',async(req,res)=>res.json(await mutate(req,row=>{
-  const {grade,subject,subjects}=row.state,lesson=subjects[subject],selected=course(grade,subject);
-  if((req.body.grade===undefined?!(grade===1&&subject==='math'):req.body.grade!==grade)||req.body.curriculumVersion!==lesson.curriculumVersion)throw fail(409,'Em tải lại bài đang học nhé.');
+  const {grade,subject,subjects}=row.state;
+  let lesson=subjects[subject];
+  if(lesson&&req.body.curriculumVersion&&req.body.curriculumVersion!==lesson.curriculumVersion){
+   upgradeStudyState(row.state);lesson=row.state.subjects[subject];
+  }
+  const selected=course(grade,subject);
+  if((req.body.grade===undefined?!(grade===1&&subject==='math'):req.body.grade!==grade)||!lesson||req.body.curriculumVersion!==lesson.curriculumVersion){const conflict=fail(409,'Em tải lại bài đang học nhé.');conflict.latest=payload(row);throw conflict;}
   if(!lesson.tasks.every(t=>t.solved))throw fail(400,`Em hoàn thành đủ ${lesson.tasks.length} câu trước nhé.`);
   if(lesson.level>=selected.lessons.length)return {courseComplete:true};
   delete lesson.practiceResponse;Object.assign(lesson,createCourseProgress(grade,subject,lesson.level+1));

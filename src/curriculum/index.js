@@ -77,6 +77,16 @@ export function upgradeStudyState(state){
   if(previous?.curriculumVersion===selected.version)continue;
   state.subjects[subject]=migrateCourseProgress(state.grade,subject,previous);changed=true;
  }
+ for(const [otherGradeStr,otherData] of Object.entries(state.otherGrades)){
+  const otherGrade=Number(otherGradeStr);
+  if(!validGrade(otherGrade)||!otherData||typeof otherData!=='object')continue;
+  otherData.subjects??={};
+  for(const [subject,previous] of Object.entries(otherData.subjects)){
+   const selected=course(otherGrade,subject);if(!selected)continue;
+   if(previous?.curriculumVersion===selected.version)continue;
+   otherData.subjects[subject]=migrateCourseProgress(otherGrade,subject,previous);changed=true;
+  }
+ }
  if(!course(state.grade,state.subject)){state.subject='math';changed=true;}
  if(!state.subjects[state.subject]){state.subjects[state.subject]=createCourseProgress(state.grade,state.subject);changed=true;}
  if(state.studyVersion!==VERSION){state.studyVersion=VERSION;changed=true;}
