@@ -26,6 +26,7 @@ export class EmoteManager {
       };
       this.root.appendChild(btn);
     }
+    this.root.style.display = 'none';
     document.body.appendChild(this.root);
   }
 
@@ -34,7 +35,7 @@ export class EmoteManager {
   }
 
   setVisible(visible) {
-    this.root.style.display = visible ? 'flex' : 'none';
+    this.root.style.display = 'none';
   }
 }
 

@@ -1,4 +1,8 @@
 /* Playground Controls & Dialog — Game UI */
+#choose-playground {
+  display: none !important;
+}
+
 #playground-controls {
   position: fixed;
   left: 48px;

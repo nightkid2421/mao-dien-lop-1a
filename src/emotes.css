@@ -1,9 +1,9 @@
 /* Avatar Emotes Bar — Game UI HUD */
 #emote-bar {
+  display: none !important;
   position: fixed;
   bottom: 152px;
   right: 40px;
-  display: flex;
   gap: 10px;
   z-index: 4;
   pointer-events: auto;
