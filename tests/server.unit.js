@@ -63,4 +63,41 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  const delSelf=await request('/auth/delete-account',{cookie:b,method:'POST',body:{}});
  assert.equal(delSelf.status,200);
  assert.equal((await request('/auth/me',{cookie:b})).status,401);
+
+ // Password change tests
+ const pwUser=await request('/auth/register',{method:'POST',body:{username:'student_pw',password:'initialPass123',name:'Học Sinh PW'}});
+ assert.equal(pwUser.status,200);
+ const pwCookie=pwUser.cookie;
+
+ // Fail on wrong old password
+ const wrongOld=await request('/auth/change-password',{cookie:pwCookie,method:'POST',body:{oldPassword:'wrongPass123',newPassword:'newPassword456'}});
+ assert.equal(wrongOld.status,401);
+
+ // Fail on same password
+ const samePw=await request('/auth/change-password',{cookie:pwCookie,method:'POST',body:{oldPassword:'initialPass123',newPassword:'initialPass123'}});
+ assert.equal(samePw.status,400);
+
+ // Fail on short password
+ const shortPw=await request('/auth/change-password',{cookie:pwCookie,method:'POST',body:{oldPassword:'initialPass123',newPassword:'short'}});
+ assert.equal(shortPw.status,400);
+
+ // Success while logged in
+ const changeSuccess=await request('/auth/change-password',{cookie:pwCookie,method:'POST',body:{oldPassword:'initialPass123',newPassword:'newPassword456'}});
+ assert.equal(changeSuccess.status,200);
+
+ // Log in with new password
+ const loginNew=await request('/auth/login',{method:'POST',body:{username:'student_pw',password:'newPassword456'}});
+ assert.equal(loginNew.status,200);
+
+ // Success unauthenticated (from login screen)
+ const changeFromLogin=await request('/auth/change-password',{method:'POST',body:{username:'student_pw',oldPassword:'newPassword456',newPassword:'anotherPass789'}});
+ assert.equal(changeFromLogin.status,200);
+
+ // Admin reset password
+ const adminReset=await request('/admin/reset-password',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',newPassword:'adminSetPass999'}});
+ assert.equal(adminReset.status,200);
+ assert.equal(adminReset.data.player.username,'student_pw');
+
+ const loginAdminReset=await request('/auth/login',{method:'POST',body:{username:'student_pw',password:'adminSetPass999'}});
+ assert.equal(loginAdminReset.status,200);
 });

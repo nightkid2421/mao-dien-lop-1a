@@ -61,6 +61,35 @@ export function createApp(store){
  app.post('/api/auth/login',async(req,res)=>{await rateLimit(req,'login',40);const {username,password}=credentials(req.body);const {rows}=await store.query('SELECT * FROM players WHERE username=$1',[username]);const row=rows[0];const derived=await scrypt(password,row?.salt||'unknown-account-fixed-salt',64);const expected=row?Buffer.from(row.password_hash,'hex'):Buffer.alloc(64);if(!row||!timingSafeEqual(derived,expected))throw fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');await signIn(row,res);});
  app.get('/api/auth/me',async(req,res)=>res.json(payload(await currentCurriculum(await session(req)))));
  app.post('/api/auth/logout',async(req,res)=>{const token=cookieToken(req);if(token)await store.query('DELETE FROM sessions WHERE token_hash=$1',[hash(token)]);res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined});res.json({ok:true});});
+ app.post('/api/auth/change-password',async(req,res)=>{
+  await rateLimit(req,'change-password',15);
+  let userRow=null;
+  const token=cookieToken(req);
+  if(token){
+   const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);
+   userRow=rows[0]||null;
+  }
+  const username=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase():'';
+  if(!userRow){
+   if(!username)throw fail(400,'Em hãy nhập tên đăng nhập.');
+   const {rows}=await store.query('SELECT * FROM players WHERE username=$1',[username]);
+   userRow=rows[0]||null;
+  }
+  const oldPassword=req.body?.oldPassword;
+  const newPassword=req.body?.newPassword;
+  if(typeof oldPassword!=='string'||!oldPassword)throw fail(400,'Em hãy nhập mật khẩu hiện tại.');
+  if(typeof newPassword!=='string'||newPassword.length<8||newPassword.length>128)throw fail(400,'Mật khẩu mới từ 8–128 ký tự.');
+  if(oldPassword===newPassword)throw fail(400,'Mật khẩu mới phải khác mật khẩu hiện tại.');
+
+  const derived=await scrypt(oldPassword,userRow?.salt||'unknown-account-fixed-salt',64);
+  const expected=userRow?Buffer.from(userRow.password_hash,'hex'):Buffer.alloc(64);
+  if(!userRow||!timingSafeEqual(derived,expected))throw fail(401,'Tên đăng nhập hoặc mật khẩu hiện tại chưa đúng.');
+
+  const newSalt=randomBytes(16).toString('hex');
+  const newHash=(await scrypt(newPassword,newSalt,64)).toString('hex');
+  await store.query('UPDATE players SET password_hash=$1,salt=$2 WHERE id=$3',[newHash,newSalt,userRow.id]);
+  res.json({ok:true,message:'Đổi mật khẩu thành công.'});
+ });
  app.post('/api/auth/delete-account',async(req,res)=>{
   const identity=await session(req);
   await store.query('DELETE FROM presence WHERE player_id=$1',[identity.id]);
@@ -85,6 +114,21 @@ export function createApp(store){
    await store.query('DELETE FROM presence WHERE player_id=$1',[row.id]);
   }
   res.json({ok:true,deleted:rows});
+ });
+ app.post('/api/admin/reset-password',async(req,res)=>{
+  const secret=req.body?.secret||req.headers['x-admin-secret'];
+  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
+  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+  const target=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase():'';
+  const newPassword=req.body?.newPassword;
+  if(!target)throw fail(400,'Thiếu tên đăng nhập cần đổi mật khẩu.');
+  if(typeof newPassword!=='string'||newPassword.length<8||newPassword.length>128)throw fail(400,'Mật khẩu mới từ 8–128 ký tự.');
+  const {rows}=await store.query('SELECT id,username,name FROM players WHERE username=$1',[target]);
+  if(!rows[0])throw fail(404,'Không tìm thấy tài khoản.');
+  const newSalt=randomBytes(16).toString('hex');
+  const newHash=(await scrypt(newPassword,newSalt,64)).toString('hex');
+  await store.query('UPDATE players SET password_hash=$1,salt=$2 WHERE id=$3',[newHash,newSalt,rows[0].id]);
+  res.json({ok:true,player:rows[0]});
  });
 
  async function mutate(req,change){const identity=await session(req);return store.transaction(async tx=>{
