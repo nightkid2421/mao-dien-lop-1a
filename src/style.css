@@ -796,6 +796,33 @@ header .profile { margin-left: auto; margin-right: 12px; }
   box-shadow: 0 4px 15px rgba(34, 197, 94, 0.35);
 }
 
+#delete-account {
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.15);
+  color: #fca5a5;
+  padding: 12px 20px;
+  border-radius: 12px;
+  width: 100%;
+  margin-top: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+#delete-account:hover {
+  background: rgba(239, 68, 68, 0.3);
+  color: #ffffff;
+  border-color: #ef4444;
+}
+.danger-link {
+  color: #f87171 !important;
+  font-size: 12px;
+  margin-top: 8px;
+}
+.danger-link:hover {
+  color: #ef4444 !important;
+  text-decoration: underline;
+}
+
 /* SUBJECT DIALOG & GRID */
 #subject-grid {
   display: grid;

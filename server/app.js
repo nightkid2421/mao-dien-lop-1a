@@ -61,6 +61,31 @@ export function createApp(store){
  app.post('/api/auth/login',async(req,res)=>{await rateLimit(req,'login',40);const {username,password}=credentials(req.body);const {rows}=await store.query('SELECT * FROM players WHERE username=$1',[username]);const row=rows[0];const derived=await scrypt(password,row?.salt||'unknown-account-fixed-salt',64);const expected=row?Buffer.from(row.password_hash,'hex'):Buffer.alloc(64);if(!row||!timingSafeEqual(derived,expected))throw fail(401,'Tên đăng nhập hoặc mật khẩu chưa đúng.');await signIn(row,res);});
  app.get('/api/auth/me',async(req,res)=>res.json(payload(await currentCurriculum(await session(req)))));
  app.post('/api/auth/logout',async(req,res)=>{const token=cookieToken(req);if(token)await store.query('DELETE FROM sessions WHERE token_hash=$1',[hash(token)]);res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined});res.json({ok:true});});
+ app.post('/api/auth/delete-account',async(req,res)=>{
+  const identity=await session(req);
+  await store.query('DELETE FROM presence WHERE player_id=$1',[identity.id]);
+  await store.query('DELETE FROM players WHERE id=$1',[identity.id]);
+  const token=cookieToken(req);
+  if(token)await store.query('DELETE FROM sessions WHERE token_hash=$1',[hash(token)]);
+  res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined});
+  res.json({ok:true});
+ });
+ app.post('/api/admin/remove-player',async(req,res)=>{
+  const secret=req.body?.secret||req.headers['x-admin-secret'];
+  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
+  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+  const target=typeof req.body?.name==='string'?req.body.name.trim():'';
+  const id=typeof req.body?.id==='string'?req.body.id.trim():'';
+  if(!target&&!id)throw fail(400,'Thiếu tên hoặc ID tài khoản cần xóa.');
+  const {rows}=await store.query(
+   'DELETE FROM players WHERE id=$1 OR LOWER(name)=LOWER($2) OR LOWER(username)=LOWER($2) RETURNING id, username, name',
+   [id||null,target||null]
+  );
+  for(const row of rows){
+   await store.query('DELETE FROM presence WHERE player_id=$1',[row.id]);
+  }
+  res.json({ok:true,deleted:rows});
+ });
 
  async function mutate(req,change){const identity=await session(req);return store.transaction(async tx=>{
   const {rows}=await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[identity.id]);const row=rows[0];

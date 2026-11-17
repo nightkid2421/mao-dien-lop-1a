@@ -52,4 +52,15 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  await request('/presence/leave',{method:'POST',body:{clientId:'client-unit-2'}});
  const p1AfterLeave=await request('/presence',{method:'POST',body:{clientId:'client-unit-1',mode:'yard',x:2,y:0,z:2.5,rot:0.5,name:'Bé Lan',color:'#ff5500'}});
  assert.equal(p1AfterLeave.data.others.length,0);
+
+ const delForbidden=await request('/admin/remove-player',{method:'POST',body:{secret:'wrong-secret',name:'student_b'}});
+ assert.equal(delForbidden.status,403);
+ const delAdmin=await request('/admin/remove-player',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',name:'student_b'}});
+ assert.equal(delAdmin.status,200);
+ assert.equal(delAdmin.data.deleted.length,1);
+ assert.equal(delAdmin.data.deleted[0].username,'student_b');
+
+ const delSelf=await request('/auth/delete-account',{cookie:b,method:'POST',body:{}});
+ assert.equal(delSelf.status,200);
+ assert.equal((await request('/auth/me',{cookie:b})).status,401);
 });

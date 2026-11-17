@@ -631,10 +631,27 @@ window.addEventListener('blur',flushWorld);
 const syncStatus=document.createElement('div');syncStatus.id='sync-status';syncStatus.textContent='Chơi trên máy này';document.body.appendChild(syncStatus);
 const authCard=document.createElement('form');authCard.id='account-form';authCard.className='login-card';authCard.innerHTML=`<div class="card-flower">✿</div><div class="eyebrow">LỚP 1A · CÙNG HỌC MỖI NGÀY</div><h2>Tài khoản của em</h2><p>Đăng nhập để tiếp tục bài học trên mọi thiết bị.</p><p class="public-learning-link"><a href="/hoc-lieu.html">Đọc bài học mẫu không cần đăng nhập ↗</a></p><div class="auth-tabs"><button type="button" data-auth="login" class="selected">Đăng nhập</button><button type="button" data-auth="register">Tạo tài khoản</button></div><label for="account-username">Tên đăng nhập</label><input id="account-username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required placeholder="Ví dụ: minh_anh_1a"><label for="account-password">Mật khẩu</label><input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Ít nhất 8 ký tự"><div id="register-fields" class="hidden"><label for="account-name">Tên hiển thị trên nhân vật</label><input id="account-name" maxlength="20" placeholder="Ví dụ: Minh Anh"></div><p id="auth-error" role="alert"></p><button id="account-submit" type="submit" class="start">Đăng nhập & tiếp tục ↗</button><button id="play-local" type="button" class="text-button">Trải nghiệm trên máy này</button><small class="local-note">Điểm, môn học và vị trí được lưu theo tài khoản.</small>`;$('login').appendChild(authCard);
 const localForm=$('login-form');const returnToAccount=document.createElement('button');returnToAccount.type='button';returnToAccount.className='text-button';returnToAccount.textContent='← Đăng nhập tài khoản';localForm.appendChild(returnToAccount);
+const clearLocalBtn=document.createElement('button');clearLocalBtn.type='button';clearLocalBtn.className='text-button danger-link';clearLocalBtn.textContent='Xóa hồ sơ trên máy này';
+clearLocalBtn.onclick=()=>{
+ const targetName=$('player-name').value.trim()||profile?.name;
+ if(!targetName){toast('Chưa có tên hồ sơ để xóa.');return;}
+ if(!confirm(`Xóa hồ sơ "${targetName}" trên thiết bị này?`))return;
+ savedPlayers=savedPlayers.filter(p=>progressKey(p.name)!==progressKey(targetName));
+ try{localStorage.setItem('mao-dien-players',JSON.stringify(savedPlayers));}catch{}
+ if(profile&&progressKey(profile.name)===progressKey(targetName)){
+  profile=null;try{localStorage.removeItem('mao-dien-profile');}catch{}
+  restorePlayerWorld(null);$('player-name').value='';
+  $('profile').lastElementChild.textContent='Chưa đặt tên';
+  $('name-tag').textContent='Chưa đặt tên';
+ }
+ toast(`Đã xóa hồ sơ "${targetName}" trên máy.`);
+ renderRanking();
+};
+localForm.appendChild(clearLocalBtn);
 let authMode='login';function showAccountForm(){localForm.classList.add('hidden');authCard.classList.remove('hidden');$('login').classList.remove('hidden');}
 $('play-local').onclick=()=>{authCard.classList.add('hidden');localForm.classList.remove('hidden');};returnToAccount.onclick=showAccountForm;
 for(const button of authCard.querySelectorAll('[data-auth]'))button.onclick=()=>{authMode=button.dataset.auth;authCard.querySelectorAll('[data-auth]').forEach(b=>b.classList.toggle('selected',b===button));$('register-fields').classList.toggle('hidden',authMode!=='register');$('account-name').required=authMode==='register';$('account-password').autocomplete=authMode==='register'?'new-password':'current-password';$('account-submit').textContent=authMode==='register'?'Tạo tài khoản & đến trường ↗':'Đăng nhập & tiếp tục ↗';$('auth-error').textContent='';};
-const accountDialog=document.createElement('dialog');accountDialog.id='account-dialog';accountDialog.innerHTML=`<h2>Tài khoản của em</h2><p id="account-details"></p><p>Em có thể đăng nhập cùng tài khoản trên thiết bị khác để tiếp tục học.</p><p id="account-error" role="alert"></p><button id="edit-avatar">Chỉnh nhân vật</button><button id="logout-account">Lưu & đăng xuất</button><button id="close-account">Tiếp tục học</button>`;document.body.appendChild(accountDialog);
+const accountDialog=document.createElement('dialog');accountDialog.id='account-dialog';accountDialog.innerHTML=`<h2>Tài khoản của em</h2><p id="account-details"></p><p>Em có thể đăng nhập cùng tài khoản trên thiết bị khác để tiếp tục học.</p><p id="account-error" role="alert"></p><button id="edit-avatar">Chỉnh nhân vật</button><button id="logout-account">Lưu & đăng xuất</button><button id="delete-account">Xóa tài khoản này</button><button id="close-account">Tiếp tục học</button>`;document.body.appendChild(accountDialog);
 
 let avatarDraft=normalizeAvatar(null);
 const avatarSelectors=[];
@@ -649,6 +666,28 @@ for(const host of [localForm,$('register-fields')]){
 $('edit-avatar').onclick=()=>{const id=profile?.id;avatarEditor.open({...profile?.avatar,grade:profile?.avatar?.grade??currentGrade},profile?.color,async(value,nextColor)=>{if(cloudBusy||profile?.id!==id)throw new Error('Em thử mở lại phần nhân vật nhé.');cloudBusy=true;try{await cloud.flush();await cloud.mutate('/avatar',{avatar:value,color:nextColor});if(cloud.pendingWorld)cloud.pendingWorld.color=nextColor;}finally{cloudBusy=false;}});};
 
 $('close-account').onclick=()=>accountDialog.close();$('logout-account').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;try{saveProgress();await cloud.logout();clearTimeout(nextLessonTimer);nextLessonTimer=null;profile=null;cloudPlayers=null;pendingAnswer=null;accountDialog.close();for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();restorePlayerWorld(null);showAccountForm();$('account-password').value='';syncStatus.textContent='Đã đăng xuất';}catch(error){$('account-error').textContent=error.message;}finally{cloudBusy=false;}};
+$('delete-account').onclick=async()=>{
+ if(!confirm('Em có chắc chắn muốn xóa tài khoản này không?\nMọi điểm số, bài làm và tiến độ học sẽ bị xóa vĩnh viễn và không thể khôi phục.'))return;
+ if(cloudBusy)return;
+ cloudBusy=true;
+ try{
+  await cloud.request('/auth/delete-account','POST',{});
+  clearTimeout(nextLessonTimer);nextLessonTimer=null;
+  profile=null;cloudPlayers=null;pendingAnswer=null;
+  accountDialog.close();
+  for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();
+  restorePlayerWorld(null);
+  showAccountForm();
+  $('account-password').value='';
+  syncStatus.textContent='Đã xóa tài khoản';
+  toast('Đã xóa tài khoản thành công.');
+  void refreshRanking();
+ }catch(error){
+  $('account-error').textContent=error.message;
+ }finally{
+  cloudBusy=false;
+ }
+};
 function applyCloudPayload(data,restoreWorld){const state=data.state;const gradeChanged=currentGrade!==state.grade;const boardChanged=gradeChanged||currentSubject!==state.subject||lessonLevel!==state.subjects[state.subject].level;if(boardChanged||restoreWorld){clearTimeout(nextLessonTimer);nextLessonTimer=null;}currentGrade=state.grade||1;primaryGrade=state.primaryGrade||((currentGrade>=1&&currentGrade<=5)?currentGrade:1);otherGradeProgress=structuredClone(state.otherGrades||{});profile={id:data.player.id,name:data.player.name,color:data.player.color,avatar:normalizeAvatar(data.player.avatar)};score=state.score;currentSubject=state.subject;subjectProgress=structuredClone(state.subjects);lessonLevel=subjectProgress[currentSubject].level;setTasks(subjectProgress[currentSubject].tasks,!boardChanged&&!restoreWorld);drawBoard();if(gradeChanged||restoreWorld)renderSubjectGrid();if(gradeChanged&&!restoreWorld)updateUI();scoreBadge.textContent=`★ ${score} điểm · Bài ${lessonLevel}`;applyStudentAppearance(player,profile.avatar,profile.color);$('profile').lastElementChild.textContent=profile.name;$('name-tag').textContent=profile.name;$('account-details').textContent=`${profile.name} · @${data.player.username}`;
 if(restoreWorld){activeExercise=null;pendingAnswer=null;for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();restorePlayerWorld(state.world);lastWorldFingerprint=JSON.stringify(snapshotWorld());}else if(activeExercise)activeExercise=exercises.find(ex=>ex.id===activeExercise.id);
 
