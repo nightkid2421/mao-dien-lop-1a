@@ -10,7 +10,7 @@ test.beforeAll(async()=>{
 });
 test.afterAll(()=>vite?.kill());
 
-async function prepare(page,{local=false,studying=false}={}){
+async function prepare(page,{local=false,studying=false,url=base}={}){
   const errors=[],adRequests=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/https:\/\/(pagead2\.googlesyndication\.com|googleads\.g\.doubleclick\.net)\//,route=>{adRequests.push(route.request().url());return route.abort();});
@@ -27,9 +27,37 @@ async function prepare(page,{local=false,studying=false}={}){
       .replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}');
     await route.fulfill({response,body:code});
   });
-  await page.goto(base);
+  await page.goto(url);
   return {errors,adRequests};
 }
+
+test('desktop study ad reserves its space before loading and leaves with the lesson', async ({page}) => {
+  await page.setViewportSize({width: 1440, height: 1000});
+  await page.route('**/src/study-ads.js*', async route => {
+    const response = await route.fetch();
+    const source = (await response.text()).replace(/^const production = .*;$/m, 'const production = true;');
+    await route.fulfill({response, body: source});
+  });
+  const state = await prepare(page, {
+    local: true, studying: true, url: process.env.STUDY_AD_VERIFY_URL || base,
+  });
+  const ad = page.locator('#study-ad ins');
+  await expect(ad).toBeVisible();
+  const bounds = await ad.boundingBox();
+  expect([bounds.width, bounds.height]).toEqual([728, 90]);
+  for (const selector of ['#world', '#profile', '#back', '#lesson-navigation']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box.y - bounds.y - bounds.height).toBeGreaterThanOrEqual(150);
+  }
+  await page.locator('#change-subject').click();
+  const dialog = await page.locator('#subject-dialog').boundingBox();
+  expect(dialog.y - bounds.y - bounds.height).toBeGreaterThanOrEqual(150);
+  await page.locator('#close-subject').click();
+  await page.locator('#leave-seat').click();
+  await expect(ad).toHaveCount(0);
+  expect(state.adRequests).toHaveLength(1);
+  expect(state.errors).toEqual([]);
+});
 
 for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
   test(`sign-in and game send no AdSense requests at ${viewport.width}px`,async({page})=>{
@@ -46,7 +74,7 @@ for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
     await page.locator('#player-name').fill('Bạn thử');
     await page.locator('#login-form .start').click();
     await expect(page.locator('#login')).toBeHidden();
-    await expect(page.locator('#choose-playground')).toBeVisible();
+    await expect(page.locator('#location-text')).toContainText(/Cổng trường|Sân trường/);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await expect(page.locator('body')).not.toHaveClass(/ads-layout/);
     expect(state.adRequests).toEqual([]);expect(state.errors).toEqual([]);

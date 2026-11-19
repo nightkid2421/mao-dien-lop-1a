@@ -33,6 +33,7 @@ import { refineAvatar, applyStudentAppearance } from './avatar-details.js';
 import { configureSchoolRendering } from './graphics-renderer.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
+import { updateStudyAd } from './study-ads.js';
 
 const $ = id => document.getElementById(id);
 const teacherTitle = () => activeSchool === 'secondary' ? 'thầy' : 'cô';
@@ -631,6 +632,9 @@ let last = performance.now(); function animate(now) {
   speechBubbles.update({ camera, localPlayer: player, localId: multiplayer.clientId, remotes: multiplayer.remotePlayers, viewport });
   destination.scale.setScalar(1 + Math.sin(now * .003) * .09);
   renderer.render(scene, camera);
+  if (updateStudyAd(studying && profile && seatNumber != null && !$('avatar-editor')?.open &&
+    $('login').classList.contains('hidden') && exercises.length > 0 &&
+    exercises.every(exercise => exercise.prompt))) resizeWorld();
 } camera.position.set(0, 21, 27); requestAnimationFrame(animate);
 function resizeWorld() { viewport = gameViewport(); classroomFrame = classroomView(viewport, false); studyFrame = studyBoardView(viewport, false); updateStudyDock(); camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix(); renderer.setSize(viewport.width, viewport.height); }
 window.addEventListener('resize', resizeWorld);

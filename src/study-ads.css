@@ -1,0 +1,32 @@
+#study-ad {
+  width: 728px;
+  height: 112px;
+  margin: 0 auto;
+  text-align: center;
+  color: #315e4f;
+  font: 11px/22px system-ui, sans-serif;
+}
+
+body.study-ad-layout {
+  --study-ad-clearance: 262px; /* 22px label + 90px ad + 150px separation. */
+}
+
+body.study-ad-layout #world,
+body.study-ad-layout > header {
+  top: var(--study-ad-clearance);
+}
+
+body.study-ad-layout #back,
+body.study-ad-layout #score-badge,
+body.study-ad-layout #sync-status {
+  translate: 0 var(--study-ad-clearance);
+}
+
+body.study-ad-layout dialog[open] {
+  position: fixed;
+  inset: var(--study-ad-clearance) 0 auto !important;
+  margin: 0 auto !important;
+  transform: none !important;
+  max-height: calc(100dvh - var(--study-ad-clearance) - 24px) !important;
+  overflow: auto;
+}
