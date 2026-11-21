@@ -1,52 +1,171 @@
-import {mkdir,writeFile} from 'node:fs/promises';
-import {fileURLToPath} from 'node:url';
-import {course,lessonInfo,buildCourseLesson,subjectCatalog,subjectForGrade} from '../src/curriculum/index.js';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { course, lessonInfo, buildCourseLesson, subjectForGrade } from '../src/curriculum/index.js';
 
-// A small editorial selection; each public exercise uses the same data as the game.
-export const selections=[
- {grade:1,subject:'math',level:10,slug:'toan-1-cong-trong-pham-vi-10',intro:'Dùng que tính hoặc chấm tròn để ghép hai nhóm. Em thử đếm tất cả, rồi viết phép cộng tương ứng. Chỉ xem đáp án sau khi đã tự làm.'},
- {grade:2,subject:'vietnamese',level:13,slug:'tieng-viet-2-vuon-truong',intro:'Đọc chậm câu chuyện một lần để hiểu sự việc. Sau đó đọc lại, tìm chi tiết trong bài trước khi trả lời. Khi kể lại, em dùng lời của mình.'},
- {grade:3,subject:'english',level:1,slug:'tieng-anh-3-chao-hoi',intro:'Đọc các từ chào hỏi và chọn nghĩa phù hợp. Sau khi kiểm tra đáp án, em thử nói một lời chào với người thân và đổi lượt hỏi, đáp.'},
- {grade:4,subject:'science',level:1,slug:'khoa-hoc-4-nuoc-va-khong-khi',intro:'Đọc phần ghi nhớ, liên hệ với những điều em gặp hằng ngày rồi tự trả lời. Bài đọc giúp ôn kiến thức; các hoạt động quan sát hoặc thí nghiệm cần người lớn hướng dẫn.'},
- {grade:5,subject:'math',level:5,slug:'toan-5-on-phan-so',intro:'Khi rút gọn phân số, tìm số cùng chia hết tử số và mẫu số rồi chia cả hai cho số đó. Kiểm tra xem tử và mẫu còn cùng chia hết cho số lớn hơn 1 hay không.'},
- {grade:6,subject:'math',level:2,slug:'toan-6-so-nguyen',intro:'Khám phá tập hợp số nguyên và phân số. Luyện tập các phép tính cộng, trừ, nhân, chia số nguyên và so sánh phân số.'},
- {grade:7,subject:'science',level:2,slug:'khoa-hoc-tu-nhien-7-nguyen-tu',intro:'Tìm hiểu mô hình nguyên tử, cấu tạo hạt electron, proton và neutron. Rèn luyện tư duy khoa học tự nhiên và cấu trúc chất.'},
- {grade:8,subject:'history',level:1,slug:'lich-su-dia-li-8-cach-mang-tu-san',intro:'Tìm hiểu Cách mạng tư sản Anh và cuộc đấu tranh giành độc lập của 13 thuộc địa Bắc Mỹ, mở đầu thời kì lịch sử thế giới cận đại.'},
- {grade:9,subject:'technology',level:1,slug:'cong-nghe-9-dien-dan-dung',intro:'Làm quen mạng điện trong nhà, an toàn điện và các thiết bị điện dân dụng, định hướng nghề nghiệp kĩ thuật.'}
+// Curated SEO public library across Grades 1-9 (preserves all 9 original URLs + expands to 36 lessons).
+export const selections = [
+  // Grade 1
+  { grade: 1, subject: 'math', level: 10, slug: 'toan-1-cong-trong-pham-vi-10', intro: 'Dùng que tính hoặc chấm tròn để ghép hai nhóm. Em thử đếm tất cả, rồi viết phép cộng tương ứng. Chỉ xem đáp án sau khi đã tự làm.' },
+  { grade: 1, subject: 'vietnamese', level: 2, slug: 'tieng-viet-1-lam-quen-chu-a', intro: 'Quan sát kĩ nét chữ và phát âm rõ ràng từng tiếng có chữ ă. Em đọc to hai lượt trước khi mở gợi ý và đáp án.' },
+  { grade: 1, subject: 'english', level: 2, slug: 'tieng-anh-1-chao-hoi-lam-quen', intro: 'Luyện nghe và đọc những câu chào hỏi tiếng Anh cơ bản hằng ngày, sau đó thực hành chào bố mẹ và bạn bè.' },
+  { grade: 1, subject: 'nature', level: 2, slug: 'tnxh-1-gia-dinh-va-ngoi-nha', intro: 'Nhận biết các thành viên trong gia đình, đồ dùng quen thuộc trong ngôi nhà và cách giữ gìn nhà cửa gọn gàng, an toàn.' },
+  // Grade 2
+  { grade: 2, subject: 'vietnamese', level: 13, slug: 'tieng-viet-2-vuon-truong', intro: 'Đọc chậm câu chuyện một lần để hiểu sự việc. Sau đó đọc lại, tìm chi tiết trong bài trước khi trả lời. Khi kể lại, em dùng lời của mình.' },
+  { grade: 2, subject: 'math', level: 2, slug: 'toan-2-on-so-va-tia-so-den-100', intro: 'Ôn tập cách đọc, viết, so sánh các số có hai chữ số và xác định vị trí số liền trước, số liền sau trên tia số đến 100.' },
+  { grade: 2, subject: 'english', level: 2, slug: 'tieng-anh-2-chao-hoi-va-lam-quen', intro: 'Ôn tập mẫu câu giới thiệu tên, hỏi thăm sức khỏe và chào tạm biệt bằng tiếng Anh đơn giản, dễ nhớ.' },
+  { grade: 2, subject: 'nature', level: 2, slug: 'tnxh-2-cac-the-he-trong-gia-dinh', intro: 'Tìm hiểu các thế hệ trong gia đình, thể hiện sự yêu thương, kính trọng ông bà bố mẹ và ghi nhớ nguyên tắc an toàn ở nhà.' },
+  // Grade 3
+  { grade: 3, subject: 'english', level: 1, slug: 'tieng-anh-3-chao-hoi', intro: 'Đọc các từ chào hỏi và chọn nghĩa phù hợp. Sau khi kiểm tra đáp án, em thử nói một lời chào với người thân và đổi lượt hỏi, đáp.' },
+  { grade: 3, subject: 'math', level: 2, slug: 'toan-3-on-so-va-phep-tinh-den-1000', intro: 'Củng cố cấu tạo số có ba chữ số, đặt tính rồi tính cộng trừ có nhớ và giải bài toán có lời văn trong phạm vi 1000.' },
+  { grade: 3, subject: 'vietnamese', level: 2, slug: 'tieng-viet-3-tu-chi-su-vat-hoat-dong', intro: 'Phân biệt từ chỉ sự vật, từ chỉ hoạt động và từ chỉ đặc điểm để đặt câu miêu tả sinh động, đúng ngữ pháp.' },
+  { grade: 3, subject: 'informatics', level: 2, slug: 'tin-hoc-3-thong-tin-va-thiet-bi', intro: 'Làm quen với khái niệm thông tin, quyết định và các bộ phận cơ bản của máy tính như màn hình, bàn phím, chuột, thân máy.' },
+  // Grade 4
+  { grade: 4, subject: 'science', level: 1, slug: 'khoa-hoc-4-nuoc-va-khong-khi', intro: 'Đọc phần ghi nhớ, liên hệ với những điều em gặp hằng ngày rồi tự trả lời. Bài đọc giúp ôn kiến thức; các hoạt động quan sát hoặc thí nghiệm cần người lớn hướng dẫn.' },
+  { grade: 4, subject: 'math', level: 2, slug: 'toan-4-on-so-va-phep-tinh-100000', intro: 'Luyện đọc, viết, làm tròn và thực hiện phép tính với các số đến 100 000, áp dụng vào bài toán tính giá trị biểu thức.' },
+  { grade: 4, subject: 'vietnamese', level: 2, slug: 'tieng-viet-4-dong-tu', intro: 'Nhận diện động từ chỉ hoạt động, trạng thái trong đoạn văn và biết cách lựa chọn động từ giàu sức gợi khi viết câu.' },
+  { grade: 4, subject: 'history', level: 2, slug: 'lich-su-dia-li-4-dia-phuong', intro: 'Làm quen với cách sử dụng bản đồ, xác định phương hướng và tìm hiểu truyền thống lịch sử, địa lí quê hương.' },
+  // Grade 5
+  { grade: 5, subject: 'math', level: 5, slug: 'toan-5-on-phan-so', intro: 'Khi rút gọn phân số, tìm số cùng chia hết tử số và mẫu số rồi chia cả hai cho số đó. Kiểm tra xem tử và mẫu còn cùng chia hết cho số lớn hơn 1 hay không.' },
+  { grade: 5, subject: 'vietnamese', level: 2, slug: 'tieng-viet-5-dai-tu', intro: 'Hiểu công dụng của đại từ dùng để xưng hô, thay thế và tránh lặp từ giúp đoạn văn mạch lạc, tự nhiên hơn.' },
+  { grade: 5, subject: 'science', level: 2, slug: 'khoa-hoc-5-dat-va-hon-hop-chat', intro: 'Tìm hiểu thành phần của đất, vai trò của đất với cây trồng và phân biệt hỗn hợp, dung dịch trong đời sống hằng ngày.' },
+  { grade: 5, subject: 'history', level: 2, slug: 'lich-su-dia-li-5-viet-nam', intro: 'Khám phá vị trí địa lí, lãnh thổ, đặc điểm thiên nhiên và sự đa dạng văn hóa của cộng đồng các dân tộc Việt Nam.' },
+  // Grade 6
+  { grade: 6, subject: 'math', level: 2, slug: 'toan-6-so-nguyen', intro: 'Khám phá tập hợp số nguyên và phân số. Luyện tập các phép tính cộng, trừ, nhân, chia số nguyên và so sánh phân số.' },
+  { grade: 6, subject: 'vietnamese', level: 2, slug: 'ngu-van-6-tu-cau-bien-phap-tu-tu', intro: 'Nhận diện từ đơn, từ phức, ẩn dụ, so sánh và phân tích tác dụng biểu đạt của biện pháp tu từ trong văn bản văn học.' },
+  { grade: 6, subject: 'science', level: 2, slug: 'khtn-6-te-bao-va-the-gioi-song', intro: 'Tìm hiểu cấu tạo cơ bản của tế bào — đơn vị cấu trúc và chức năng của sự sống, cùng sự đa dạng của các giới sinh vật.' },
+  { grade: 6, subject: 'history', level: 2, slug: 'lich-su-dia-li-6-van-lang-au-lac', intro: 'Ôn lại sự ra đời của nhà nước Văn Lang, Âu Lạc, đời sống vật chất tinh thần cư dân Việt cổ và truyền thống đấu tranh giành tự chủ.' },
+  // Grade 7
+  { grade: 7, subject: 'science', level: 2, slug: 'khoa-hoc-tu-nhien-7-nguyen-tu', intro: 'Tìm hiểu mô hình nguyên tử, cấu tạo hạt electron, proton và neutron. Rèn luyện tư duy khoa học tự nhiên và cấu trúc chất.' },
+  { grade: 7, subject: 'math', level: 2, slug: 'toan-7-phep-tinh-so-huu-ti', intro: 'Thực hành thành thạo cộng, trừ, nhân, chia số hữu tỉ, áp dụng tính chất giao hoán, kết hợp, phân phối để tính nhanh và chính xác.' },
+  { grade: 7, subject: 'english', level: 2, slug: 'tieng-anh-7-healthy-living', intro: 'Luyện từ vựng về sức khỏe, thói quen sinh hoạt lành mạnh và cấu trúc câu đơn giản trong chủ điểm Unit 2: Healthy living.' },
+  { grade: 7, subject: 'history', level: 2, slug: 'lich-su-dia-li-7-phat-kien-dia-li', intro: 'Tìm hiểu nguyên nhân, hành trình tiêu biểu và hệ quả lịch sử của các cuộc phát kiến địa lí lớn thế kỉ XV–XVI.' },
+  // Grade 8
+  { grade: 8, subject: 'history', level: 1, slug: 'lich-su-dia-li-8-cach-mang-tu-san', intro: 'Tìm hiểu Cách mạng tư sản Anh và cuộc đấu tranh giành độc lập của 13 thuộc địa Bắc Mỹ, mở đầu thời kì lịch sử thế giới cận đại.' },
+  { grade: 8, subject: 'math', level: 2, slug: 'toan-8-da-thuc', intro: 'Nắm vững khái niệm đa thức nhiều biến, thu gọn đa thức, xác định bậc và thực hiện phép cộng, trừ đa thức.' },
+  { grade: 8, subject: 'science', level: 2, slug: 'khtn-8-phan-ung-hoa-hoc', intro: 'Phân biệt biến đổi vật lí và biến đổi hóa học, áp dụng định luật bảo toàn khối lượng và lập phương trình hóa học.' },
+  { grade: 8, subject: 'english', level: 2, slug: 'tieng-anh-8-life-in-the-countryside', intro: 'Mở rộng vốn từ vựng miêu tả cuộc sống nông thôn và luyện cấu trúc so sánh hơn của trạng từ trong Unit 2: Life in the countryside.' },
+  // Grade 9
+  { grade: 9, subject: 'technology', level: 1, slug: 'cong-nghe-9-dien-dan-dung', intro: 'Làm quen mạng điện trong nhà, an toàn điện và các thiết bị điện dân dụng, định hướng nghề nghiệp kĩ thuật.' },
+  { grade: 9, subject: 'math', level: 2, slug: 'toan-9-bat-dang-thuc-bat-phuong-trinh', intro: 'Luyện tập tính chất của bất đẳng thức và giải bất phương trình bậc nhất một ẩn, nền tảng quan trọng cho kì thi vào lớp 10.' },
+  { grade: 9, subject: 'science', level: 2, slug: 'khtn-9-nang-luong-cong-suat-dien', intro: 'Vận dụng công thức tính năng lượng điện, công suất điện và cách sử dụng điện tiết kiệm, an toàn trong gia đình.' },
+  { grade: 9, subject: 'english', level: 2, slug: 'tieng-anh-9-city-life', intro: 'Ôn luyện từ vựng chủ đề đô thị, cụm động từ (phrasal verbs) và cấu trúc so sánh kép trong Unit 2: City life.' }
 ];
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const adSizeStyle='<style>.lesson_ad_unit{display:block;width:250px;height:250px}@media(min-width:600px){.lesson_ad_unit{width:468px;height:60px}}@media(min-width:1000px){.lesson_ad_unit{width:728px;height:90px}}</style>';
-const nav=`<a class="skip" href="#noi-dung">Đến nội dung</a><header><a class="brand" href="/gioi-thieu.html">✦ Trường học Mão Điền<small>KHÔNG GIAN HỌC TẬP 3D · LỚP 1–9</small></a><nav aria-label="Điều hướng chính"><a href="/gioi-thieu.html">Giới thiệu</a><a href="/hoc-lieu.html">Học liệu</a><a href="/huong-dan.html">Hướng dẫn</a><a class="button" href="/">Vào trường 3D ↗</a></nav></header>`;
-export function page(title,description,body,path,{lessonAds=false}={}){return `<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Trường học Mão Điền</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://www.class.id.vn${path}"><link rel="stylesheet" href="/reading.css">${lessonAds?adSizeStyle:''}</head><body>${nav}<main id="noi-dung">${body}</main><footer><p>Học liệu bổ trợ do dự án tự biên soạn theo CT GDPT 2018 (Lớp 1–9). Mô hình trường 3D mang tính minh họa.</p><a href="/privacy.html">Quyền riêng tư</a> · <a href="/huong-dan.html">Cách sử dụng</a></footer>${lessonAds?'<script type="module" src="/lesson-ads.js"></script>':''}</body></html>\n`;}
-const lessonAd='<aside class="lesson-ad" aria-label="Quảng cáo" data-lesson-ad><p class="ad-label">Quảng cáo</p><div class="lesson-ad-slot"></div></aside>';
-const root=fileURLToPath(new URL('../public/',import.meta.url));
-await mkdir(root+'hoc-lieu',{recursive:true});
-const write=(path,html)=>writeFile(root+path,html.replace(/[ \t]+$/gm,''));
-for(const item of selections){
- const {grade,subject,level,slug,intro}=item,info=lessonInfo(grade,subject,level),tasks=buildCourseLesson(grade,subject,level);
- if(!info||tasks.length!==10||tasks.some(t=>!t.prompt||t.answer==null||!t.hint))throw new Error(`Invalid public lesson: ${slug}`);
- const passages=[...new Set(tasks.map(t=>t.passage).filter(Boolean))];
- const reading=info.reading?.text?[info.reading.text]:passages;
- const subName=subjectForGrade(grade,subject).name;
- const content=`<p class="eyebrow">LỚP ${grade} · ${esc(subName.toUpperCase())} · BÀI MẪU</p><h1>${esc(info.title)}</h1><p class="lead">${esc(intro)}</p><p>Trong lộ trình ${esc(course(grade,subject).title)}: bài luyện ${level} · ${esc(info.focus)}. Đây là bài luyện của website, số thứ tự không phải số bài trong sách giáo khoa.</p>
- <section><h2>Cách học bài này</h2><ol><li>Đọc đề và làm vào vở hoặc trả lời thành tiếng.</li><li>Mở từng mục “Gợi ý và đáp án” để tự kiểm tra, rồi giải thích cách làm.</li><li>Thực hiện phần luyện tập cuối bài cùng người thân khi cần.</li></ol></section>
- ${reading.map(text=>`<section class="reading"><h2>${info.reading?'Đoạn đọc':'Ghi nhớ của chủ đề'}</h2><p class="passage">${esc(text)}</p></section>`).join('')}
- <section><h2>Tự luyện ${tasks.length} câu</h2><p>Đáp án giúp em đối chiếu. Trang đọc này không chấm điểm và không lưu bài làm.</p><ol class="exercises">${tasks.map(task=>`<li><p class="question">${esc(task.prompt)}</p>${task.options?`<p class="options">Lựa chọn: ${task.options.map(esc).join(' · ')}</p>`:''}<details><summary>Gợi ý và đáp án</summary><p>${esc(task.hint)}</p><p><strong>Đáp án:</strong> ${esc(task.answer)}</p></details></li>`).join('')}</ol></section>
- ${lessonAd}
- <section class="reading"><h2>Thực hành sau bài học</h2><p>${esc(info.activity||'Dùng đồ vật quen thuộc để minh họa một phép tính trong bài. Nói lại em đã làm như thế nào; nhờ người thân hoặc thầy cô kiểm tra.')}</p>${info.rubric?`<ul>${info.rubric.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}<p>Phần thực hành cần nhận xét của người lớn hoặc giáo viên; xem đáp án không thay thế việc quan sát cách làm.</p></section>
- <section><h2>Học tiếp trong trường 3D</h2><p>Vào trường 3D Mão Điền, ${grade>=6?'đi ra cổng rẽ sang phải để đến trường THCS Mão Điền hai tầng, gặp Thầy Thái ở cửa lớp':'đến cô giáo ở cửa lớp 1A'} và bấm “${grade>=6?'Chào Thầy Thái':'Chào cô'} &amp; vào lớp”. Chọn chỗ ngồi, chọn lớp ${grade}, môn ${esc(subName)} rồi mở lộ trình để tìm bài luyện ${level}.</p><p><a class="button" href="/">Vào trường 3D</a> <a href="/hoc-lieu.html">Xem bài mẫu khác</a></p></section>
- <p class="source-note">Nguồn nội dung: dữ liệu bài luyện tự biên soạn của dự án đối chiếu CT GDPT 2018 (Kết nối tri thức), cùng bài đang dùng trong trường 3D. Học liệu bổ trợ, không phải bản sao sách giáo khoa hoặc kết quả đánh giá chính khóa.</p>`;
- await write(`hoc-lieu/${slug}.html`,page(`${subName} ${grade}: ${info.title}`,`${info.title}: đề bài, gợi ý, đáp án và thực hành đọc công khai cho lớp ${grade}.`,content,`/hoc-lieu/${slug}.html`,{lessonAds:true}));
+
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const adSizeStyle = '<style>.lesson_ad_unit{display:block;width:250px;height:250px}@media(min-width:600px){.lesson_ad_unit{width:468px;height:60px}}@media(min-width:1000px){.lesson_ad_unit{width:728px;height:90px}}</style>';
+const nav = `<a class="skip" href="#noi-dung">Đến nội dung</a><header><a class="brand" href="/gioi-thieu.html">✦ Trường học Mão Điền<small>KHÔNG GIAN HỌC TẬP 3D · LỚP 1–9</small></a><nav aria-label="Điều hướng chính"><a href="/gioi-thieu.html">Giới thiệu</a><a href="/hoc-lieu.html">Học liệu</a><a href="/huong-dan.html">Hướng dẫn</a><a class="button" href="/">Vào trường 3D ↗</a></nav></header>`;
+
+export function page(title, description, body, path, { lessonAds = false, jsonLd = null } = {}) {
+  const ldTag = jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : '';
+  return `<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Trường học Mão Điền</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://www.class.id.vn${path}"><link rel="stylesheet" href="/reading.css">${lessonAds ? adSizeStyle : ''}${ldTag}</head><body>${nav}<main id="noi-dung">${body}</main><footer><p>Học liệu bổ trợ do dự án tự biên soạn theo CT GDPT 2018 (Lớp 1–9). Mô hình trường 3D mang tính minh họa.</p><a href="/privacy.html">Quyền riêng tư</a> · <a href="/huong-dan.html">Cách sử dụng</a></footer>${lessonAds ? '<script type="module" src="/lesson-ads.js"></script>' : ''}</body></html>\n`;
 }
-await write('lesson-ads-config.js',`// Generated from the curated lesson selection.
-export const allowedLessonPaths=Object.freeze(${JSON.stringify(selections.map(s=>`/hoc-lieu/${s.slug}.html`))});
+
+const makeAdSlot = slotPos => `<aside class="lesson-ad" aria-label="Quảng cáo" data-lesson-ad="${slotPos}"><p class="ad-label">Quảng cáo</p><div class="lesson-ad-slot"></div></aside>`;
+const root = fileURLToPath(new URL('../public/', import.meta.url));
+await mkdir(root + 'hoc-lieu', { recursive: true });
+const write = (path, html) => writeFile(root + path, html.replace(/[ \t]+$/gm, ''));
+
+const renderExercise = task => `<li><p class="question">${esc(task.prompt)}</p>${task.options ? `<p class="options">Lựa chọn: ${task.options.map(esc).join(' · ')}</p>` : ''}<details><summary>Gợi ý và đáp án</summary><p>${esc(task.hint)}</p><p><strong>Đáp án:</strong> ${esc(task.answer)}</p></details></li>`;
+
+for (const item of selections) {
+  const { grade, subject, level, slug, intro } = item;
+  const info = lessonInfo(grade, subject, level);
+  const tasks = buildCourseLesson(grade, subject, level);
+  if (!info || tasks.length !== 10 || tasks.some(t => !t.prompt || t.answer == null || !t.hint)) {
+    throw new Error(`Invalid public lesson: ${slug}`);
+  }
+  const passages = [...new Set(tasks.map(t => t.passage).filter(Boolean))];
+  const reading = info.reading?.text ? [info.reading.text] : passages;
+  const subName = subjectForGrade(grade, subject).name;
+  const related = selections.filter(s => s.slug !== slug && (s.grade === grade || s.subject === subject)).slice(0, 4);
+
+  const firstHalf = tasks.slice(0, 5).map(renderExercise).join('');
+  const secondHalf = tasks.slice(5).map(renderExercise).join('');
+
+  const content = `<p class="eyebrow">LỚP ${grade} · ${esc(subName.toUpperCase())} · BÀI MẪU</p><h1>${esc(info.title)}</h1><p class="lead">${esc(intro)}</p><p>Trong lộ trình ${esc(course(grade, subject).title)}: bài luyện ${level} · ${esc(info.focus)}. Đây là bài luyện của website, số thứ tự không phải số bài trong sách giáo khoa.</p>
+ <section><h2>Cách học bài này</h2><ol><li>Đọc đề và làm vào vở hoặc trả lời thành tiếng.</li><li>Mở từng mục “Gợi ý và đáp án” để tự kiểm tra, rồi giải thích cách làm.</li><li>Thực hiện phần luyện tập cuối bài cùng người thân khi cần.</li></ol></section>
+ ${reading.map(text => `<section class="reading"><h2>${info.reading ? 'Đoạn đọc' : 'Ghi nhớ của chủ đề'}</h2><p class="passage">${esc(text)}</p></section>`).join('')}
+ <section><h2>Tự luyện ${tasks.length} câu</h2><p>Đáp án giúp em đối chiếu. Trang đọc này không chấm điểm và không lưu bài làm.</p><ol class="exercises">${firstHalf}</ol>${makeAdSlot('mid')}<ol class="exercises" start="6">${secondHalf}</ol></section>
+ ${makeAdSlot('end')}
+ <section class="reading"><h2>Thực hành sau bài học</h2><p>${esc(info.activity || 'Dùng đồ vật quen thuộc để minh họa một phép tính trong bài. Nói lại em đã làm như thế nào; nhờ người thân hoặc thầy cô kiểm tra.')}</p>${info.rubric ? `<ul>${info.rubric.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p>Phần thực hành cần nhận xét của người lớn hoặc giáo viên; xem đáp án không thay thế việc quan sát cách làm.</p></section>
+ <section><h2>Bài học liên quan</h2><ul>${related.map(r => `<li><a href="/hoc-lieu/${r.slug}.html">Lớp ${r.grade} · ${esc(subjectForGrade(r.grade, r.subject).name)}: ${esc(lessonInfo(r.grade, r.subject, r.level).title)}</a></li>`).join('')}</ul></section>
+ <section><h2>Học tiếp trong trường 3D</h2><p>Vào trường 3D Mão Điền, ${grade >= 6 ? 'đi ra cổng rẽ sang phải để đến trường THCS Mão Điền hai tầng, gặp Thầy Thái ở cửa lớp' : 'đến cô giáo ở cửa lớp 1A'} và bấm “${grade >= 6 ? 'Chào Thầy Thái' : 'Chào cô'} &amp; vào lớp”. Chọn chỗ ngồi, chọn lớp ${grade}, môn ${esc(subName)} rồi mở lộ trình để tìm bài luyện ${level}.</p><p><a class="button" href="/">Vào trường 3D</a> <a href="/hoc-lieu.html">Xem tất cả ${selections.length} bài mẫu</a></p></section>
+ <p class="source-note">Nguồn nội dung: dữ liệu bài luyện tự biên soạn của dự án đối chiếu CT GDPT 2018 (Kết nối tri thức), cùng bài đang dùng trong trường 3D. Học liệu bổ trợ, không phải bản sao sách giáo khoa hoặc kết quả đánh giá chính khóa.</p>`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: `${subName} ${grade}: ${info.title}`,
+    description: intro,
+    inLanguage: 'vi',
+    educationalLevel: `Lớp ${grade}`,
+    learningResourceType: 'Practice Exercises',
+    isAccessibleForFree: true,
+    url: `https://www.class.id.vn/hoc-lieu/${slug}.html`
+  };
+
+  await write(
+    `hoc-lieu/${slug}.html`,
+    page(
+      `${subName} ${grade}: ${info.title}`,
+      `${info.title}: đề bài 10 câu, gợi ý, đáp án và thực hành đọc công khai cho học sinh lớp ${grade}.`,
+      content,
+      `/hoc-lieu/${slug}.html`,
+      { lessonAds: true, jsonLd }
+    )
+  );
+}
+
+const allowedEditorialPaths = ['/hoc-lieu.html', '/huong-dan.html'];
+
+await write('lesson-ads-config.js', `// Generated from the curated lesson selection.
+export const allowedLessonPaths=Object.freeze(${JSON.stringify(selections.map(s => `/hoc-lieu/${s.slug}.html`))});
+export const allowedEditorialPaths=Object.freeze(${JSON.stringify(allowedEditorialPaths)});
 export const adClient='ca-pub-3118526872076971';
 export const adSlot='9245322165';
 `);
-await write('hoc-lieu.html',page('Học liệu mẫu lớp 1–9','Bài luyện công khai lớp 1–9 với đề bài, ngữ liệu, gợi ý và đáp án. Đọc ngay không cần đăng nhập.',`<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">Chín bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian trường học 3D Mão Điền. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><div class="cards">${selections.map(item=>{const info=lessonInfo(item.grade,item.subject,item.level);const subName=subjectForGrade(item.grade,item.subject).name;return `<article><p class="eyebrow">LỚP ${item.grade} · ${esc(subName.toUpperCase())}</p><h2><a href="/hoc-lieu/${item.slug}.html">${esc(info.title)}</a></h2><p>${esc(item.intro)}</p><a href="/hoc-lieu/${item.slug}.html">Đọc bài và tự luyện →</a></article>`;}).join('')}</div><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Các bài do dự án tự biên soạn theo chuẩn CT GDPT 2018 (Kết nối tri thức) để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`, '/hoc-lieu.html'));
-await write('gioi-thieu.html',page('Giới thiệu không gian học tập','Tìm hiểu trường học 3D, các môn lớp 1–9, cách luyện tập và phạm vi học liệu của dự án.',`<p class="eyebrow">KHÁM PHÁ · LUYỆN TẬP · LỚN LÊN</p><h1>Mỗi ngày đến trường là một ngày vui.</h1><p class="lead">Một không gian trường học 3D hoàn chỉnh bao gồm Trường Tiểu học và Trường THCS Mão Điền, phục vụ học sinh cả 9 khối lớp (Lớp 1 đến Lớp 9) với hơn 3.900 bài học và gần 40.000 câu hỏi luyện tập.</p><p><a class="button" href="/hoc-lieu.html">Đọc học liệu mẫu →</a> <a href="/">Khám phá trường 3D</a></p><section><h2>Hai không gian trường học liên thông</h2><p>Học sinh có thể đi lại tự do trong sân trường tiểu học với xích đu, đu quay, bập bênh, sân khấu; hoặc đi qua cổng sang trường THCS hai tầng bên phải để gặp Thầy Thái và các anh chị lớp 6–9.</p><p>Trong lớp học có 40 chỗ ngồi tiện nghi. Tại chỗ ngồi, học sinh chọn khối lớp 1–9 và môn học yêu thích. Bảng học hiển thị câu hỏi rõ nét với gợi ý sư phạm, giọng đọc tự động và phím tắt trả lời nhanh.</p></section><section><h2>Các môn học theo khối lớp</h2><ul><li><strong>Khối 1–2:</strong> Toán, Tiếng Việt, Tiếng Anh (tự chọn), Tự nhiên &amp; Xã hội, Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm.</li><li><strong>Khối 3:</strong> Thêm Tin học và Công nghệ.</li><li><strong>Khối 4–5:</strong> Tự nhiên &amp; Xã hội chuyển thành Khoa học, Lịch sử &amp; Địa lí.</li><li><strong>Khối 6–9 (THCS):</strong> Đầy đủ 12 môn học THCS: Toán, Ngữ văn, Tiếng Anh, Khoa học tự nhiên, Lịch sử &amp; Địa lí, Tin học, Công nghệ, Giáo dục công dân, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm hướng nghiệp.</li></ul></section><section><h2>Dành cho người hướng dẫn và thầy cô</h2><p>Học liệu được xây dựng cẩn trọng bám sát Chương trình GDPT 2018 (định hướng bộ sách Kết nối tri thức với cuộc sống). Mỗi bài học gồm 10 câu hỏi nhận biết và vận dụng, kèm theo nhiệm vụ thực hành và tiêu chí đánh giá cụ thể.</p><p><a href="/hoc-lieu.html">Học liệu mẫu</a> · <a href="/huong-dan.html">Hướng dẫn sử dụng</a> · <a href="/privacy.html">Quyền riêng tư</a></p></section>`, '/gioi-thieu.html'));
-await write('huong-dan.html',page('Hướng dẫn vào lớp và học bài','Cách di chuyển trong trường 3D, vào lớp, chuyển đổi giữa Tiểu học và THCS, chọn khối lớp 1–9 và môn học.',`<p class="eyebrow">CÙNG BẮT ĐẦU</p><h1>Từ sân trường đến bài học.</h1><p class="lead">Đọc các bước dưới đây trước khi vào trường. Nếu chỉ muốn đọc đề, gợi ý và đáp án, em có thể mở học liệu mẫu ngay.</p><section><h2>1. Chọn cách tham gia</h2><p>Đăng nhập tài khoản có sẵn hoặc chọn “Tạo tài khoản”. Để thử trên thiết bị hiện tại, chọn “Trải nghiệm trên máy này”. Hồ sơ trải nghiệm được lưu trong trình duyệt.</p><p><a href="/hoc-lieu.html">Đọc bài mẫu không cần đăng nhập →</a></p></section><section><h2>2. Di chuyển trong trường</h2><p>Dùng W, A, S, D hoặc phím mũi tên để di chuyển. Em cũng có thể chạm/click vào sân để nhân vật đi đến đó; trên điện thoại có các nút mũi tên cảm ứng.</p><p>Để học Tiểu học (Lớp 1–5): Đến cửa lớp 1A gặp Cô giáo và bấm “Chào cô &amp; vào lớp”.</p><p>Để học THCS (Lớp 6–9): Đi ra cổng trường tiểu học, rẽ sang phải để sang trường THCS Mão Điền hai tầng, gặp Thầy Thái ở cửa lớp và bấm “Chào Thầy Thái &amp; vào lớp”.</p></section><section><h2>3. Chọn chỗ, khối lớp và môn</h2><p>Trong lớp có 40 chỗ ngồi. Bấm một chỗ còn trống để ngồi, rồi chọn khối lớp (1–9) và môn học. Nút “Chọn môn học” mở lại bảng chọn; nút “Đứng dậy” đưa nhân vật ra khỏi chỗ ngồi.</p></section><section><h2>4. Làm câu hỏi và nghe đọc</h2><p>Đọc đề trên bảng, bấm vào câu hỏi để trả lời. Với trắc nghiệm, em có thể bấm phím 1, 2, 3, 4 trên bàn phím để chọn nhanh đáp án. Bấm nút “▶ Nghe đọc” để nghe giọng đọc câu hỏi và ngữ liệu.</p><p>Trả lời đúng nhận +1 điểm và xem ghi nhớ sư phạm; trả lời sai nhận gợi ý hữu ích và bị trừ 1 điểm. Làm đủ 10 câu để hoàn thành bài và mở bài tiếp.</p></section><section><h2>5. Lưu tiến độ và bài thực hành</h2><p>Điểm số và bài đã học được tự động đồng bộ. Với các môn Mĩ thuật, em có thể vẽ trực tiếp trên bảng vẽ số; các môn thực hành khác có khung ghi chép nhật ký lên tới 4.000 ký tự.</p><p><a class="button" href="/hoc-lieu.html">Đọc bài mẫu</a> <a href="/">Vào trường 3D ↗</a></p></section>`, '/huong-dan.html'));
-const paths=['/','/gioi-thieu.html','/huong-dan.html','/hoc-lieu.html','/privacy.html',...selections.map(s=>`/hoc-lieu/${s.slug}.html`)];
-await write('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path=>`<url><loc>https://www.class.id.vn${path}</loc></url>`).join('')}</urlset>\n`);
+
+const renderCard = item => {
+  const info = lessonInfo(item.grade, item.subject, item.level);
+  const subName = subjectForGrade(item.grade, item.subject).name;
+  return `<article><p class="eyebrow">LỚP ${item.grade} · ${esc(subName.toUpperCase())}</p><h2><a href="/hoc-lieu/${item.slug}.html">${esc(info.title)}</a></h2><p>${esc(item.intro)}</p><a href="/hoc-lieu/${item.slug}.html">Đọc bài và tự luyện →</a></article>`;
+};
+const primaryCards = selections.filter(s => s.grade <= 5).map(renderCard).join('');
+const secondaryCards = selections.filter(s => s.grade >= 6).map(renderCard).join('');
+
+await write(
+  'hoc-lieu.html',
+  page(
+    'Học liệu mẫu lớp 1–9',
+    `Kho ${selections.length} bài luyện công khai lớp 1–9 với đề bài, ngữ liệu, gợi ý và đáp án. Đọc ngay không cần đăng nhập.`,
+    `<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN · LỚP 1 ĐẾN LỚP 9</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">${selections.length} bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian trường học 3D Mão Điền. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><p><a class="button" href="#tieu-hoc">Tiểu học (Lớp 1–5)</a> <a class="button" href="#thcs">THCS (Lớp 6–9)</a></p><section id="tieu-hoc"><h2>Khối Tiểu học (Lớp 1–5)</h2><div class="cards">${primaryCards}</div></section>${makeAdSlot('index')}<section id="thcs"><h2>Khối Trung học cơ sở (Lớp 6–9)</h2><div class="cards">${secondaryCards}</div></section><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Các bài do dự án tự biên soạn theo chuẩn CT GDPT 2018 (Kết nối tri thức) để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`,
+    '/hoc-lieu.html',
+    { lessonAds: true }
+  )
+);
+
+await write(
+  'gioi-thieu.html',
+  page(
+    'Giới thiệu không gian học tập',
+    'Tìm hiểu trường học 3D, các môn lớp 1–9, cách luyện tập và phạm vi học liệu của dự án.',
+    `<p class="eyebrow">KHÁM PHÁ · LUYỆN TẬP · LỚN LÊN</p><h1>Mỗi ngày đến trường là một ngày vui.</h1><p class="lead">Một không gian trường học 3D hoàn chỉnh bao gồm Trường Tiểu học và Trường THCS Mão Điền, phục vụ học sinh cả 9 khối lớp (Lớp 1 đến Lớp 9) với hơn 3.900 bài học và gần 40.000 câu hỏi luyện tập.</p><p><a class="button" href="/hoc-lieu.html">Đọc học liệu mẫu →</a> <a href="/">Khám phá trường 3D</a></p><section><h2>Hai không gian trường học liên thông</h2><p>Học sinh có thể đi lại tự do trong sân trường tiểu học với xích đu, đu quay, bập bênh, sân khấu; hoặc đi qua cổng sang trường THCS hai tầng bên phải để gặp Thầy Thái và các anh chị lớp 6–9.</p><p>Trong lớp học có 40 chỗ ngồi tiện nghi. Tại chỗ ngồi, học sinh chọn khối lớp 1–9 và môn học yêu thích. Bảng học hiển thị câu hỏi rõ nét với gợi ý sư phạm, giọng đọc tự động và phím tắt trả lời nhanh.</p></section><section><h2>Các môn học theo khối lớp</h2><ul><li><strong>Khối 1–2:</strong> Toán, Tiếng Việt, Tiếng Anh (tự chọn), Tự nhiên &amp; Xã hội, Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm.</li><li><strong>Khối 3:</strong> Thêm Tin học và Công nghệ.</li><li><strong>Khối 4–5:</strong> Tự nhiên &amp; Xã hội chuyển thành Khoa học, Lịch sử &amp; Địa lí.</li><li><strong>Khối 6–9 (THCS):</strong> Đầy đủ 12 môn học THCS: Toán, Ngữ văn, Tiếng Anh, Khoa học tự nhiên, Lịch sử &amp; Địa lí, Tin học, Công nghệ, Giáo dục công dân, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm hướng nghiệp.</li></ul></section><section><h2>Dành cho người hướng dẫn và thầy cô</h2><p>Học liệu được xây dựng cẩn trọng bám sát Chương trình GDPT 2018 (định hướng bộ sách Kết nối tri thức với cuộc sống). Mỗi bài học gồm 10 câu hỏi nhận biết và vận dụng, kèm theo nhiệm vụ thực hành và tiêu chí đánh giá cụ thể.</p><p><a href="/hoc-lieu.html">Học liệu mẫu</a> · <a href="/huong-dan.html">Hướng dẫn sử dụng</a> · <a href="/privacy.html">Quyền riêng tư</a></p></section>`,
+    '/gioi-thieu.html'
+  )
+);
+
+await write(
+  'huong-dan.html',
+  page(
+    'Hướng dẫn vào lớp và học bài',
+    'Cách di chuyển trong trường 3D, vào lớp, chuyển đổi giữa Tiểu học và THCS, chọn khối lớp 1–9 và môn học.',
+    `<p class="eyebrow">CÙNG BẮT ĐẦU</p><h1>Từ sân trường đến bài học.</h1><p class="lead">Đọc các bước dưới đây trước khi vào trường. Nếu chỉ muốn đọc đề, gợi ý và đáp án, em có thể mở học liệu mẫu ngay.</p><section><h2>1. Chọn cách tham gia</h2><p>Đăng nhập tài khoản có sẵn hoặc chọn “Tạo tài khoản”. Để thử trên thiết bị hiện tại, chọn “Trải nghiệm trên máy này”. Hồ sơ trải nghiệm được lưu trong trình duyệt.</p><p><a href="/hoc-lieu.html">Đọc bài mẫu không cần đăng nhập →</a></p></section><section><h2>2. Di chuyển trong trường</h2><p>Dùng W, A, S, D hoặc phím mũi tên để di chuyển. Em cũng có thể chạm/click vào sân để nhân vật đi đến đó; trên điện thoại có các nút mũi tên cảm ứng.</p><p>Để học Tiểu học (Lớp 1–5): Đến cửa lớp 1A gặp Cô giáo và bấm “Chào cô &amp; vào lớp”.</p><p>Để học THCS (Lớp 6–9): Đi ra cổng trường tiểu học, rẽ sang phải để sang trường THCS Mão Điền hai tầng, gặp Thầy Thái ở cửa lớp và bấm “Chào Thầy Thái &amp; vào lớp”.</p></section><section><h2>3. Chọn chỗ, khối lớp và môn</h2><p>Trong lớp có 40 chỗ ngồi. Bấm một chỗ còn trống để ngồi, rồi chọn khối lớp (1–9) và môn học. Nút “Chọn môn học” mở lại bảng chọn; nút “Đứng dậy” đưa nhân vật ra khỏi chỗ ngồi.</p></section>${makeAdSlot('guide')}<section><h2>4. Làm câu hỏi và nghe đọc</h2><p>Đọc đề trên bảng, bấm vào câu hỏi để trả lời. Với trắc nghiệm, em có thể bấm phím 1, 2, 3, 4 trên bàn phím để chọn nhanh đáp án. Bấm nút “▶ Nghe đọc” để nghe giọng đọc câu hỏi và ngữ liệu.</p><p>Trả lời đúng nhận +1 điểm và xem ghi nhớ sư phạm; trả lời sai nhận gợi ý hữu ích và bị trừ 1 điểm. Làm đủ 10 câu để hoàn thành bài và mở bài tiếp.</p></section><section><h2>5. Lưu tiến độ và bài thực hành</h2><p>Điểm số và bài đã học được tự động đồng bộ. Với các môn Mĩ thuật, em có thể vẽ trực tiếp trên bảng vẽ số; các môn thực hành khác có khung ghi chép nhật ký lên tới 4.000 ký tự.</p><p><a class="button" href="/hoc-lieu.html">Đọc học liệu mẫu</a> <a href="/">Vào trường 3D ↗</a></p></section>`,
+    '/huong-dan.html',
+    { lessonAds: true }
+  )
+);
+
+const paths = ['/', '/gioi-thieu.html', '/huong-dan.html', '/hoc-lieu.html', '/privacy.html', ...selections.map(s => `/hoc-lieu/${s.slug}.html`)];
+await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>https://www.class.id.vn${path}</loc></url>`).join('')}</urlset>\n`);
 console.log(`Generated ${selections.length} public lesson samples, introduction, guide and sitemap.`);

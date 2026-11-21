@@ -1,32 +1,100 @@
+/* Adaptive separated AdSense layout for desktop lessons only.
+   Never overlays the 3D board, lesson dock, or dialogs. */
 #study-ad {
-  width: 728px;
-  height: 112px;
-  margin: 0 auto;
   text-align: center;
   color: #315e4f;
   font: 11px/22px system-ui, sans-serif;
+  box-sizing: border-box;
 }
 
-body.study-ad-layout {
-  --study-ad-clearance: 262px; /* 22px label + 90px ad + 150px separation. */
+#study-ad .study-ad-label {
+  font-size: 11px;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  color: #4b6e60;
 }
 
-body.study-ad-layout #world,
-body.study-ad-layout > header {
+/* 1. Tall Desktop (>=1100x950): Separated Top Leaderboard (728x90) */
+body.study-ad-top {
+  --study-ad-clearance: 268px; /* 26px label + 90px ad + 152px separation. */
+}
+
+body.study-ad-top #study-ad {
+  width: 728px;
+  height: 116px;
+  margin: 0 auto;
+}
+
+body.study-ad-top #world,
+body.study-ad-top > header {
   top: var(--study-ad-clearance);
 }
 
-body.study-ad-layout #back,
-body.study-ad-layout #score-badge,
-body.study-ad-layout #sync-status {
+body.study-ad-top #back,
+body.study-ad-top #score-badge,
+body.study-ad-top #sync-status {
   translate: 0 var(--study-ad-clearance);
 }
 
-body.study-ad-layout dialog[open] {
+body.study-ad-top dialog[open] {
   position: fixed;
   inset: var(--study-ad-clearance) 0 auto !important;
   margin: 0 auto !important;
   transform: none !important;
   max-height: calc(100dvh - var(--study-ad-clearance) - 24px) !important;
   overflow: auto;
+}
+
+/* 2. Standard Laptop Desktop (>=1280x700, <950h): Separated Right Rail (300x250) */
+body.study-ad-rail {
+  --study-rail-width: 352px; /* 300px ad + 26px padding each side, strictly separated from #world */
+}
+
+body.study-ad-rail #study-ad {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: var(--study-rail-width);
+  height: 100dvh;
+  padding: 24px 26px;
+  background: #0d1d17;
+  border-left: 1px solid rgba(74, 222, 128, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+}
+
+body.study-ad-rail #study-ad .study-ad-label {
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+
+body.study-ad-rail #world,
+body.study-ad-rail > header {
+  right: var(--study-rail-width);
+  width: auto;
+}
+
+body.study-ad-rail #score-badge {
+  right: calc(var(--study-rail-width) + 28px);
+}
+
+body.study-ad-rail .sound {
+  right: calc(var(--study-rail-width) + 32px);
+}
+
+body.study-ad-rail .student-chat {
+  right: calc(var(--study-rail-width) + 20px);
+}
+
+body.study-ad-rail dialog[open] {
+  position: fixed;
+  left: calc((100vw - var(--study-rail-width)) / 2) !important;
+  right: auto !important;
+  transform: translateX(-50%) !important;
+  margin: auto 0 !important;
+  max-width: min(560px, calc(100vw - var(--study-rail-width) - 48px)) !important;
 }
