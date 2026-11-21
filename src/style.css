@@ -325,8 +325,8 @@ kbd {
 .divider { width: 1px; height: 28px; background: rgba(255, 255, 255, 0.12); margin: 0 8px; }
 .mouse { font-size: 24px; color: var(--accent-neon); }
 
-/* FLOATING SOUND & DRUM BUTTONS */
-.sound, #drum-button {
+/* FLOATING SOUND, DRUM & ATMOSPHERE BUTTONS */
+.sound, #drum-button, #atmosphere-button {
   position: absolute;
   right: 40px;
   bottom: 96px;
@@ -347,7 +347,8 @@ kbd {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 #drum-button { right: 94px; }
-.sound:hover, #drum-button:hover {
+#atmosphere-button { right: 148px; }
+.sound:hover, #drum-button:hover, #atmosphere-button:hover {
   transform: translateY(-2px) scale(1.05);
   box-shadow: var(--glow-neon);
   border-color: var(--accent-neon);
@@ -1130,6 +1131,7 @@ button:active:not(:disabled) { transform: translateY(0.5px); }
   .mobile-pad button { border: 1px solid var(--glass-border); background: var(--glass-panel); width: 34px; height: 34px; border-radius: 10px; color: var(--accent-neon); margin: 2px; }
   .sound { bottom: 220px; right: 24px; }
   #drum-button { bottom: 268px; right: 24px; }
+  #atmosphere-button { bottom: 316px; right: 24px; }
   .interaction { bottom: 245px; width: max-content; max-width: 94%; gap: 8px; font-size: 10px; }
   .back { left: 20px; top: 280px; }
   .login-card { width: 335px; padding: 28px 30px; }

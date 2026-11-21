@@ -305,7 +305,18 @@ export function buildPlayground(parent, makeLabel) {
     }
   }
 
-  group.userData.drawCallsSaved = benches.reduce((sum,bench)=>sum+batchStaticMeshes(bench,{keepRaycasts:true}),0);
+  group.userData.drawCallsSaved =
+    batchStaticMeshes(group, {
+      mergeByMaterial: true,
+      exclude: node =>
+        swingPivots.includes(node) ||
+        node === rocker ||
+        node === carouselRotor ||
+        hitTargets.includes(node)
+    }) +
+    swingPivots.reduce((sum, pivot) => sum + batchStaticMeshes(pivot, { mergeByMaterial: true, exclude: node => hitTargets.includes(node) }), 0) +
+    batchStaticMeshes(rocker, { mergeByMaterial: true, exclude: node => hitTargets.includes(node) }) +
+    batchStaticMeshes(carouselRotor, { mergeByMaterial: true, exclude: node => hitTargets.includes(node) });
   group.userData.autoAnimate = true;
   group.userData.update = (seconds, riders = []) => {
     if (!group.userData.autoAnimate) return;

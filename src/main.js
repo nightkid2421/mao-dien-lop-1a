@@ -12,10 +12,11 @@ import { restoreWorldState } from './player-state.js';
 import { schoolAt, schoolCenter, moveWithinCampus, campusTransfer, campusWalkPath } from './campus-navigation.js';
 import { subjects, buildLesson, answersMatch } from './subjects.js';
 import { progressKey, readPlayers, rankPlayers } from './leaderboard.js';
-import { createSkyDome, animateSky, createGroundDecor, createParticles, createButterflies, createPetals, createPigeons, animateEnv } from './environment.js';
+import { createSkyDome, animateSky, createCountrysideHorizon, createClouds, createSunbeams, createGroundDecor, createParticles, createButterflies, createPetals, createPigeons, animateEnv } from './environment.js';
 import { SchoolDrum } from './school-drum.js';
 import { EmoteManager } from './emotes.js';
-import { buildSchoolCampus } from './campus.js';
+import { buildSchoolCampus, animateFlag, updateSchoolClocks } from './campus.js';
+import { updateFoliageWind } from './tree-foliage.js';
 import { buildClassroom, buildStudentSeats } from './classroom.js';
 import { MultiplayerManager } from './multiplayer.js';
 import { PlaygroundController } from './playground-controller.js';
@@ -30,7 +31,7 @@ import { normalizeAvatar } from './avatar-config.js';
 import { AvatarEditor } from './avatar-editor.js';
 import './avatar-editor.css';
 import { refineAvatar, applyStudentAppearance } from './avatar-details.js';
-import { configureSchoolRendering } from './graphics-renderer.js';
+import { configureSchoolRendering, applyAtmosphereMood, ATMOSPHERE_MOODS, MOOD_ORDER } from './graphics-renderer.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
 import { updateStudyAd } from './study-ads.js';
@@ -41,16 +42,23 @@ const teacherCall = () => activeSchool === 'secondary' ? 'Thầy Thái' : 'Cô';
 const avatarMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 let viewport = gameViewport();
 const cloud = new CloudSession(); let cloudBusy = false, cloudPlayers = null, pendingAnswer = null;
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#c8dde5'); scene.fog = new THREE.FogExp2('#d2e8ef', 0.012);
-const camera = new THREE.PerspectiveCamera(38, viewport.width / viewport.height, .1, 150);
-const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(viewport.width, viewport.height); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; $('world').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe8f4ff, 0x9b8b6e, 1.0));
-const sun = new THREE.DirectionalLight(0xfff3d0, 2.9); sun.position.set(-16, 22, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32 }); sun.shadow.bias = -.0008; scene.add(sun);
-const fillLight = new THREE.DirectionalLight(0xd5e8f8, 0.55); fillLight.position.set(16, 15, -12); scene.add(fillLight);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fd0ee'); scene.fog = new THREE.Fog('#bde0f3', 56, 148);
+const camera = new THREE.PerspectiveCamera(38, viewport.width / viewport.height, .1, 185);
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(viewport.width, viewport.height); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; $('world').appendChild(renderer.domElement);
+const hemiLight = new THREE.HemisphereLight(0x8fd0ff, 0x826f55, 0.88); scene.add(hemiLight);
+const sun = new THREE.DirectionalLight(0xfff1cf, 3.15); sun.position.set(-17, 21, 15); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 30, bottom: -26 }); sun.shadow.bias = -.00018; scene.add(sun);
+const fillLight = new THREE.DirectionalLight(0xd9ecff, 0.45); fillLight.position.set(16, 15, -12); scene.add(fillLight);
 const skyDome = createSkyDome(sun.position); scene.add(skyDome);
-const graphics = configureSchoolRendering(renderer, scene, sun, skyDome);
+const graphics = configureSchoolRendering(renderer, scene, sun, skyDome, fillLight, hemiLight);
+let atmosphereMoodId = 'morning';
 const yard = new THREE.Group(), room = new THREE.Group(); scene.add(yard, room); room.visible = false;
-const clouds = []; // Clouds are rendered in the atmosphere in a single draw call.
+createCountrysideHorizon(yard);
+const clouds = createClouds(yard);
+createSunbeams(yard, [
+  [-6, 7.2, -3.5, 4.2, 11.5, 0.12, 0.15, 0.46, 0.08],
+  [5, 7.2, -2.0, 4.4, 11.5, 0.12, 0.15, 0.46, 0.08],
+  [36, 8.0, -3.0, 4.8, 12.0, 0.12, 0.15, 0.46, 0.08]
+]);
 const groundDecor = createGroundDecor(yard);
 const particles = createParticles(yard);
 const butterflies = createButterflies(yard);
@@ -83,15 +91,22 @@ function person(parent, x, z, color = '#3d517a', teacher = false, avatar) {
   return g;
 }
 
-const { campusGroup, secondaryCampus, flagMesh, playground } = buildSchoolCampus(yard);
+const { campusGroup, secondaryCampus, flagMesh, secondaryFlagMesh, playground, clockHands } = buildSchoolCampus(yard);
 const teacherOutside = person(yard, 4.5, -5.8, '#b78c9a', true);
 const secondaryTeacher = person(yard, 40.5, -5.8, '#688c9b', true);
 box(secondaryTeacher, .12, .34, .05, '#36536b', 0, 1.1, .15);
 label(yard, 'THẦY THÁI', 40.5, 2.25, -5.8, 1.9, .34, '#f6edcf', '#28556b');
-const destination = new THREE.Mesh(new THREE.RingGeometry(.55, .68, 40), new THREE.MeshBasicMaterial({ color: '#d5a151', side: THREE.DoubleSide }));
-destination.rotation.x = -Math.PI / 2; destination.position.set(4.4, .03, -4.8); yard.add(destination);
-const destPin = new THREE.Mesh(new THREE.ConeGeometry(.22, .52, 8), new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#f59e0b', emissiveIntensity: .4, roughness: .3 }));
-destPin.rotation.x = Math.PI; destPin.position.set(4.4, 1.35, -4.8); yard.add(destPin);
+const destination = new THREE.Group();
+destination.position.set(4.4, .035, -4.8);
+const destOuter = new THREE.Mesh(new THREE.RingGeometry(.54, .70, 40), new THREE.MeshBasicMaterial({ color: '#f5b841', side: THREE.DoubleSide, transparent: true, opacity: .9, toneMapped: false }));
+destOuter.rotation.x = -Math.PI / 2;
+const destInner = new THREE.Mesh(new THREE.RingGeometry(.30, .42, 40), new THREE.MeshBasicMaterial({ color: '#fff3a8', side: THREE.DoubleSide, transparent: true, opacity: .65, toneMapped: false }));
+destInner.rotation.x = -Math.PI / 2;
+destination.add(destOuter, destInner);
+yard.add(destination);
+const destPin = new THREE.Mesh(new THREE.OctahedronGeometry(.24, 0), new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: .65, roughness: .22, metalness: .35 }));
+destPin.scale.set(0.85, 1.35, 0.85);
+destPin.position.set(4.4, 1.45, -4.8); yard.add(destPin);
 
 const player = person(scene, 0, 11); let profile = null, color = '#3d517a', mode = 'yard', seated = false, seatNumber = null, target = null; const keys = {};
 let walkTime = 0;
@@ -123,6 +138,24 @@ drumButton.title = 'Đánh trống trường';
 drumButton.textContent = '🥁';
 drumButton.onclick = strikeDrum;
 document.querySelector('main')?.appendChild(drumButton) || document.body.appendChild(drumButton);
+
+const atmosphereButton = document.createElement('button');
+atmosphereButton.id = 'atmosphere-button';
+atmosphereButton.type = 'button';
+atmosphereButton.setAttribute('aria-label', 'Đổi ánh sáng sân trường');
+atmosphereButton.title = 'Đổi ánh sáng: Sáng / Trưa / Hoàng hôn';
+atmosphereButton.textContent = '☀️';
+atmosphereButton.onclick = () => {
+  const nextIndex = (MOOD_ORDER.indexOf(atmosphereMoodId) + 1) % MOOD_ORDER.length;
+  atmosphereMoodId = MOOD_ORDER[nextIndex];
+  const mood = applyAtmosphereMood(atmosphereMoodId, {
+    renderer, scene, sun, sky: skyDome, fillLight, hemiLight,
+    lightCenter: mode === 'yard' ? schoolCenter(activeSchool) : 0
+  });
+  atmosphereButton.textContent = mood.label.split(' ')[0];
+  toast(`Đã đổi ánh sáng: ${mood.label}`);
+};
+document.querySelector('main')?.appendChild(atmosphereButton) || document.body.appendChild(atmosphereButton);
 
 let activeEmote = null;
 const emoteManager = new EmoteManager({
@@ -447,7 +480,7 @@ studentChat = new StudentChat({ multiplayer, onFocus: () => Object.keys(keys).fo
 multiplayer.getChatKnownIds = mode => studentChat.knownIds(mode);
 multiplayer.onPresence = (data, sent) => { playgroundController.reconcile(data, sent); studentChat.receive(data, sent); };
 multiplayer.onConnectionChange = connected => { playgroundController.connected = connected; playgroundController.refresh(); studentChat.setConnection(connected); };
-function updateUI() { const studying = mode === 'class' && seated; document.body.classList.toggle('studying', studying); leaveSeat.classList.toggle('hidden', !studying); player.visible = !studying; drumButton.style.display = mode === 'yard' && activeSchool === 'primary' && !studying ? 'grid' : 'none'; emoteManager.setVisible(!studying && $('login').classList.contains('hidden')); $('location-text').textContent = mode === 'class' ? (seated ? `${currentGrade === 1 ? 'Lớp 1A' : 'Lớp ' + currentGrade} · Chỗ ngồi ${seatNumber} / 40` : `Lớp ${currentGrade === 1 ? '1A' : currentGrade} · ${currentGrade >= 6 ? 'Thầy Thái đang đợi em' : 'Cô đang đợi em'}, chọn chỗ ngồi`) : activeSchool === 'secondary' ? (player.position.z > 7 ? 'Cổng trường THCS Mão Điền' : 'Sân trường THCS · Nhà học 2 tầng') : player.position.z > 7 ? 'Cổng trường tiểu học · Đi ra cổng, sang phải để đến THCS' : player.position.z < -3 ? 'Hành lang lớp 1A' : 'Sân trường Mão Điền'; const near = mode === 'yard' && player.position.distanceTo(new THREE.Vector3(schoolCenter(activeSchool) + 4.4, 0, -5)) < 2.5; $('interaction').classList.toggle('hidden', !near); $('interaction-text').textContent = activeSchool === 'secondary' ? 'Thầy Thái đang đợi em ở cửa lớp' : 'Cô đang đợi em ở cửa lớp'; $('interact').innerHTML = activeSchool === 'secondary' ? 'Chào Thầy Thái & vào lớp <b>↗</b>' : 'Chào cô & vào lớp <b>↗</b>'; }
+function updateUI() { const studying = mode === 'class' && seated; document.body.classList.toggle('studying', studying); leaveSeat.classList.toggle('hidden', !studying); player.visible = !studying; drumButton.style.display = mode === 'yard' && activeSchool === 'primary' && !studying ? 'grid' : 'none'; atmosphereButton.style.display = !studying ? 'grid' : 'none'; emoteManager.setVisible(!studying && $('login').classList.contains('hidden')); $('location-text').textContent = mode === 'class' ? (seated ? `${currentGrade === 1 ? 'Lớp 1A' : 'Lớp ' + currentGrade} · Chỗ ngồi ${seatNumber} / 40` : `Lớp ${currentGrade === 1 ? '1A' : currentGrade} · ${currentGrade >= 6 ? 'Thầy Thái đang đợi em' : 'Cô đang đợi em'}, chọn chỗ ngồi`) : activeSchool === 'secondary' ? (player.position.z > 7 ? 'Cổng trường THCS Mão Điền' : 'Sân trường THCS · Nhà học 2 tầng') : player.position.z > 7 ? 'Cổng trường tiểu học · Đi ra cổng, sang phải để đến THCS' : player.position.z < -3 ? 'Hành lang lớp 1A' : 'Sân trường Mão Điền'; const near = mode === 'yard' && player.position.distanceTo(new THREE.Vector3(schoolCenter(activeSchool) + 4.4, 0, -5)) < 2.5; $('interaction').classList.toggle('hidden', !near); $('interaction-text').textContent = activeSchool === 'secondary' ? 'Thầy Thái đang đợi em ở cửa lớp' : 'Cô đang đợi em ở cửa lớp'; $('interact').innerHTML = activeSchool === 'secondary' ? 'Chào Thầy Thái & vào lớp <b>↗</b>' : 'Chào cô & vào lớp <b>↗</b>'; }
 async function enterClass() {
   if (cloudBusy) return;
   const entryGrade = activeSchool === 'secondary' ? 6 : (currentGrade >= 6 ? (primaryGrade || 1) : currentGrade);
@@ -593,10 +626,11 @@ let last = performance.now(); function animate(now) {
   const blend = 1 - Math.exp(-dt * 3.4);
   cameraShift.lerp(studying ? new THREE.Vector2(...studyFrame.offset) : classroomOverview ? new THREE.Vector2(...classroomFrame.offset) : new THREE.Vector2(), blend);
   camera.setViewOffset(viewport.width, viewport.height, cameraShift.x, cameraShift.y, viewport.width, viewport.height);
-  scene.fog.near = classroomOverview ? Math.max(45, classroomFrame.distance + 15) : 45; scene.fog.far = classroomOverview ? scene.fog.near + 60 : 100;
+  scene.fog.near = classroomOverview ? Math.max(48, classroomFrame.distance + 18) : 56; scene.fog.far = classroomOverview ? scene.fog.near + 75 : 148;
   camera.position.lerp(desired, blend);
   const lightCenter = mode === 'yard' ? outdoorCenter : 0;
-  sun.position.x = lightCenter - 16; sun.target.position.x = lightCenter; sun.target.updateMatrixWorld();
+  const moodSun = (ATMOSPHERE_MOODS[atmosphereMoodId] || ATMOSPHERE_MOODS.morning).sunOffset;
+  sun.position.set(lightCenter + moodSun[0], moodSun[1], moodSun[2]); sun.target.position.x = lightCenter; sun.target.updateMatrixWorld();
   // Keep the sky inside the far plane when the classroom view pulls back on phones.
   if (mode === 'class') skyDome.position.copy(camera.position); else skyDome.position.set(0, 0, 0);
   cameraFocus.lerp(focus, blend); camera.lookAt(cameraFocus); camera.fov = THREE.MathUtils.lerp(camera.fov, 38, blend); camera.updateProjectionMatrix();
@@ -614,13 +648,18 @@ let last = performance.now(); function animate(now) {
   for (const human of [player, teacherOutside, secondaryTeacher, secondaryClassroomTeacher, classroomTeacher]) animateHumanDetails(human, now * .001, reduceAvatarMotion);
   animateSky(skyDome, now);
   animateEnv(now, clouds, particles, groundDecor, butterflies, petals, pigeons, player.position);
-  if (flagMesh) {
-    flagMesh.rotation.y = Math.sin(now * 0.003) * 0.12;
-    flagMesh.position.y = 7.8 + Math.sin(now * 0.004) * 0.03;
+  if (!reduceAvatarMotion) {
+    updateFoliageWind(now);
+    animateFlag(flagMesh, now);
+    animateFlag(secondaryFlagMesh, now);
+    if (mode === 'class' && room.userData.fans) {
+      for (const fan of room.userData.fans) fan.rotation.y += dt * 3.8;
+    }
   }
+  updateSchoolClocks(clockHands);
   if (destPin) {
-    destPin.position.y = 1.35 + Math.sin(now * 0.005) * 0.12;
-    destPin.rotation.y += dt * 1.6;
+    destPin.position.y = 1.45 + Math.sin(now * 0.005) * 0.14;
+    destPin.rotation.y += dt * 1.9;
   }
 
   const pos = player.position.clone().add(new THREE.Vector3(0, 2.1, 0)).project(camera);
@@ -630,8 +669,8 @@ let last = performance.now(); function animate(now) {
   $('name-tag').style.display = profile && !studying ? 'block' : 'none';
   multiplayer.update(dt, camera, mode, viewport);
   speechBubbles.update({ camera, localPlayer: player, localId: multiplayer.clientId, remotes: multiplayer.remotePlayers, viewport });
-  destination.scale.setScalar(1 + Math.sin(now * .003) * .09);
-  renderer.render(scene, camera);
+  destination.scale.setScalar(1 + Math.sin(now * .0035) * .10);
+  renderer.render(scene,camera);
   if (updateStudyAd(studying && profile && seatNumber != null && !$('avatar-editor')?.open &&
     $('login').classList.contains('hidden') && exercises.length > 0 &&
     exercises.every(exercise => exercise.prompt))) resizeWorld();
@@ -646,41 +685,41 @@ window.addEventListener('pagehide', flushWorld);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushWorld(); });
 window.addEventListener('blur', flushWorld);
 
-const syncStatus=document.createElement('div');syncStatus.id='sync-status';syncStatus.textContent='Chơi trên máy này';document.body.appendChild(syncStatus);
-const authCard=document.createElement('form');authCard.id='account-form';authCard.className='login-card';authCard.innerHTML=`<div class="card-flower">✿</div><div class="eyebrow">LỚP 1A · CÙNG HỌC MỖI NGÀY</div><h2>Tài khoản của em</h2><p>Đăng nhập để tiếp tục bài học trên mọi thiết bị.</p><p class="public-learning-link"><a href="/hoc-lieu.html">Đọc bài học mẫu không cần đăng nhập ↗</a></p><div class="auth-tabs"><button type="button" data-auth="login" class="selected">Đăng nhập</button><button type="button" data-auth="register">Tạo tài khoản</button><button type="button" data-auth="change-password">Đổi mật khẩu</button></div><label for="account-username">Tên đăng nhập</label><input id="account-username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required placeholder="Ví dụ: minh_anh_1a"><label for="account-password" id="account-password-label">Mật khẩu</label><input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Ít nhất 8 ký tự"><div id="new-password-fields" class="hidden"><label for="account-new-password">Mật khẩu mới</label><input id="account-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="account-confirm-new-password">Xác nhận mật khẩu mới</label><input id="account-confirm-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"></div><div id="register-fields" class="hidden"><label for="account-name">Tên hiển thị trên nhân vật</label><input id="account-name" maxlength="20" placeholder="Ví dụ: Minh Anh"></div><p id="auth-error" role="alert"></p><button id="account-submit" type="submit" class="start">Đăng nhập & tiếp tục ↗</button><button id="play-local" type="button" class="text-button">Trải nghiệm trên máy này</button><small class="local-note">Điểm, môn học và vị trí được lưu theo tài khoản.</small>`;$('login').appendChild(authCard);
-const localForm=$('login-form');const returnToAccount=document.createElement('button');returnToAccount.type='button';returnToAccount.className='text-button';returnToAccount.textContent='← Đăng nhập tài khoản';localForm.appendChild(returnToAccount);
-const clearLocalBtn=document.createElement('button');clearLocalBtn.type='button';clearLocalBtn.className='text-button danger-link';clearLocalBtn.textContent='Xóa hồ sơ trên máy này';
-clearLocalBtn.onclick=()=>{
- const targetName=$('player-name').value.trim()||profile?.name;
- if(!targetName){toast('Chưa có tên hồ sơ để xóa.');return;}
- if(!confirm(`Xóa hồ sơ "${targetName}" trên thiết bị này?`))return;
- savedPlayers=savedPlayers.filter(p=>progressKey(p.name)!==progressKey(targetName));
- try{localStorage.setItem('mao-dien-players',JSON.stringify(savedPlayers));}catch{}
- if(profile&&progressKey(profile.name)===progressKey(targetName)){
-  profile=null;try{localStorage.removeItem('mao-dien-profile');}catch{}
-  restorePlayerWorld(null);$('player-name').value='';
-  $('profile').lastElementChild.textContent='Chưa đặt tên';
-  $('name-tag').textContent='Chưa đặt tên';
- }
- toast(`Đã xóa hồ sơ "${targetName}" trên máy.`);
- renderRanking();
+const syncStatus = document.createElement('div'); syncStatus.id = 'sync-status'; syncStatus.textContent = 'Chơi trên máy này'; document.body.appendChild(syncStatus);
+const authCard = document.createElement('form'); authCard.id = 'account-form'; authCard.className = 'login-card'; authCard.innerHTML = `<div class="card-flower">✿</div><div class="eyebrow">LỚP 1A · CÙNG HỌC MỖI NGÀY</div><h2>Tài khoản của em</h2><p>Đăng nhập để tiếp tục bài học trên mọi thiết bị.</p><p class="public-learning-link"><a href="/hoc-lieu.html">Đọc bài học mẫu không cần đăng nhập ↗</a></p><div class="auth-tabs"><button type="button" data-auth="login" class="selected">Đăng nhập</button><button type="button" data-auth="register">Tạo tài khoản</button><button type="button" data-auth="change-password">Đổi mật khẩu</button></div><label for="account-username">Tên đăng nhập</label><input id="account-username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required placeholder="Ví dụ: minh_anh_1a"><label for="account-password" id="account-password-label">Mật khẩu</label><input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Ít nhất 8 ký tự"><div id="new-password-fields" class="hidden"><label for="account-new-password">Mật khẩu mới</label><input id="account-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="account-confirm-new-password">Xác nhận mật khẩu mới</label><input id="account-confirm-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"></div><div id="register-fields" class="hidden"><label for="account-name">Tên hiển thị trên nhân vật</label><input id="account-name" maxlength="20" placeholder="Ví dụ: Minh Anh"></div><p id="auth-error" role="alert"></p><button id="account-submit" type="submit" class="start">Đăng nhập & tiếp tục ↗</button><button id="play-local" type="button" class="text-button">Trải nghiệm trên máy này</button><small class="local-note">Điểm, môn học và vị trí được lưu theo tài khoản.</small>`; $('login').appendChild(authCard);
+const localForm = $('login-form'); const returnToAccount = document.createElement('button'); returnToAccount.type = 'button'; returnToAccount.className = 'text-button'; returnToAccount.textContent = '← Đăng nhập tài khoản'; localForm.appendChild(returnToAccount);
+const clearLocalBtn = document.createElement('button'); clearLocalBtn.type = 'button'; clearLocalBtn.className = 'text-button danger-link'; clearLocalBtn.textContent = 'Xóa hồ sơ trên máy này';
+clearLocalBtn.onclick = () => {
+  const targetName = $('player-name').value.trim() || profile?.name;
+  if (!targetName) { toast('Chưa có tên hồ sơ để xóa.'); return; }
+  if (!confirm(`Xóa hồ sơ "${targetName}" trên thiết bị này?`)) return;
+  savedPlayers = savedPlayers.filter(p => progressKey(p.name) !== progressKey(targetName));
+  try { localStorage.setItem('mao-dien-players', JSON.stringify(savedPlayers)); } catch { }
+  if (profile && progressKey(profile.name) === progressKey(targetName)) {
+    profile = null; try { localStorage.removeItem('mao-dien-profile'); } catch { }
+    restorePlayerWorld(null); $('player-name').value = '';
+    $('profile').lastElementChild.textContent = 'Chưa đặt tên';
+    $('name-tag').textContent = 'Chưa đặt tên';
+  }
+  toast(`Đã xóa hồ sơ "${targetName}" trên máy.`);
+  renderRanking();
 };
 localForm.appendChild(clearLocalBtn);
-let authMode='login';function showAccountForm(){localForm.classList.add('hidden');authCard.classList.remove('hidden');$('login').classList.remove('hidden');}
-$('play-local').onclick=()=>{authCard.classList.add('hidden');localForm.classList.remove('hidden');};returnToAccount.onclick=showAccountForm;
-for(const button of authCard.querySelectorAll('[data-auth]'))button.onclick=()=>{
- authMode=button.dataset.auth;
- authCard.querySelectorAll('[data-auth]').forEach(b=>b.classList.toggle('selected',b===button));
- $('register-fields').classList.toggle('hidden',authMode!=='register');
- $('new-password-fields').classList.toggle('hidden',authMode!=='change-password');
- $('account-name').required=authMode==='register';
- $('account-password-label').textContent=authMode==='change-password'?'Mật khẩu hiện tại':'Mật khẩu';
- $('account-password').placeholder=authMode==='change-password'?'Nhập mật khẩu đang dùng':'Ít nhất 8 ký tự';
- $('account-password').autocomplete=authMode==='register'?'new-password':'current-password';
- $('account-submit').textContent=authMode==='register'?'Tạo tài khoản & đến trường ↗':authMode==='change-password'?'Lưu mật khẩu mới ↗':'Đăng nhập & tiếp tục ↗';
- $('auth-error').textContent='';
+let authMode = 'login'; function showAccountForm() { localForm.classList.add('hidden'); authCard.classList.remove('hidden'); $('login').classList.remove('hidden'); }
+$('play-local').onclick = () => { authCard.classList.add('hidden'); localForm.classList.remove('hidden'); }; returnToAccount.onclick = showAccountForm;
+for (const button of authCard.querySelectorAll('[data-auth]')) button.onclick = () => {
+  authMode = button.dataset.auth;
+  authCard.querySelectorAll('[data-auth]').forEach(b => b.classList.toggle('selected', b === button));
+  $('register-fields').classList.toggle('hidden', authMode !== 'register');
+  $('new-password-fields').classList.toggle('hidden', authMode !== 'change-password');
+  $('account-name').required = authMode === 'register';
+  $('account-password-label').textContent = authMode === 'change-password' ? 'Mật khẩu hiện tại' : 'Mật khẩu';
+  $('account-password').placeholder = authMode === 'change-password' ? 'Nhập mật khẩu đang dùng' : 'Ít nhất 8 ký tự';
+  $('account-password').autocomplete = authMode === 'register' ? 'new-password' : 'current-password';
+  $('account-submit').textContent = authMode === 'register' ? 'Tạo tài khoản & đến trường ↗' : authMode === 'change-password' ? 'Lưu mật khẩu mới ↗' : 'Đăng nhập & tiếp tục ↗';
+  $('auth-error').textContent = '';
 };
-const accountDialog=document.createElement('dialog');accountDialog.id='account-dialog';accountDialog.innerHTML=`<h2>Tài khoản của em</h2><p id="account-details"></p><p>Em có thể đăng nhập cùng tài khoản trên thiết bị khác để tiếp tục học.</p><p id="account-error" role="alert"></p><button id="edit-avatar">Chỉnh nhân vật</button><button id="toggle-change-password">Đổi mật khẩu</button><div id="account-password-box" class="hidden change-password-box"><label for="dialog-old-password">Mật khẩu hiện tại</label><input id="dialog-old-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu đang dùng"><label for="dialog-new-password">Mật khẩu mới</label><input id="dialog-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="dialog-confirm-password">Xác nhận mật khẩu mới</label><input id="dialog-confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"><p id="dialog-password-status" class="password-status" role="status"></p><div class="password-actions"><button type="button" id="save-new-password" class="primary-action-btn">Lưu mật khẩu mới</button><button type="button" id="cancel-password-box" class="text-button">Hủy</button></div></div><button id="logout-account">Lưu & đăng xuất</button><button id="delete-account">Xóa tài khoản này</button><button id="close-account">Tiếp tục học</button>`;document.body.appendChild(accountDialog);
+const accountDialog = document.createElement('dialog'); accountDialog.id = 'account-dialog'; accountDialog.innerHTML = `<h2>Tài khoản của em</h2><p id="account-details"></p><p>Em có thể đăng nhập cùng tài khoản trên thiết bị khác để tiếp tục học.</p><p id="account-error" role="alert"></p><button id="edit-avatar">Chỉnh nhân vật</button><button id="toggle-change-password">Đổi mật khẩu</button><div id="account-password-box" class="hidden change-password-box"><label for="dialog-old-password">Mật khẩu hiện tại</label><input id="dialog-old-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu đang dùng"><label for="dialog-new-password">Mật khẩu mới</label><input id="dialog-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="dialog-confirm-password">Xác nhận mật khẩu mới</label><input id="dialog-confirm-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"><p id="dialog-password-status" class="password-status" role="status"></p><div class="password-actions"><button type="button" id="save-new-password" class="primary-action-btn">Lưu mật khẩu mới</button><button type="button" id="cancel-password-box" class="text-button">Hủy</button></div></div><button id="logout-account">Lưu & đăng xuất</button><button id="delete-account">Xóa tài khoản này</button><button id="close-account">Tiếp tục học</button>`; document.body.appendChild(accountDialog);
 
 let avatarDraft = normalizeAvatar(null);
 const avatarSelectors = [];
@@ -694,126 +733,127 @@ for (const host of [localForm, $('register-fields')]) {
 }
 $('edit-avatar').onclick = () => { const id = profile?.id; avatarEditor.open({ ...profile?.avatar, grade: profile?.avatar?.grade ?? currentGrade }, profile?.color, async (value, nextColor) => { if (cloudBusy || profile?.id !== id) throw new Error('Em thử mở lại phần nhân vật nhé.'); cloudBusy = true; try { await cloud.flush(); await cloud.mutate('/avatar', { avatar: value, color: nextColor }); if (cloud.pendingWorld) cloud.pendingWorld.color = nextColor; } finally { cloudBusy = false; } }); };
 
-$('close-account').onclick=()=>accountDialog.close();$('logout-account').onclick=async()=>{if(cloudBusy)return;cloudBusy=true;try{saveProgress();await cloud.logout();clearTimeout(nextLessonTimer);nextLessonTimer=null;profile=null;cloudPlayers=null;pendingAnswer=null;accountDialog.close();for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();restorePlayerWorld(null);showAccountForm();$('account-password').value='';syncStatus.textContent='Đã đăng xuất';}catch(error){$('account-error').textContent=error.message;}finally{cloudBusy=false;}};
-$('toggle-change-password').onclick=()=>{
- const box=$('account-password-box');
- const isHidden=box.classList.toggle('hidden');
- $('dialog-password-status').textContent='';
- $('dialog-password-status').className='password-status';
- if(!isHidden){
-  $('dialog-old-password').value='';
-  $('dialog-new-password').value='';
-  $('dialog-confirm-password').value='';
-  $('dialog-old-password').focus();
- }
+$('close-account').onclick = () => accountDialog.close(); $('logout-account').onclick = async () => { if (cloudBusy) return; cloudBusy = true; try { saveProgress(); await cloud.logout(); clearTimeout(nextLessonTimer); nextLessonTimer = null; profile = null; cloudPlayers = null; pendingAnswer = null; accountDialog.close(); for (const d of [answerDialog, subjectDialog, rankingDialog, mathRoadmap, practiceDialog]) if (d.open) d.close(); restorePlayerWorld(null); showAccountForm(); $('account-password').value = ''; syncStatus.textContent = 'Đã đăng xuất'; } catch (error) { $('account-error').textContent = error.message; } finally { cloudBusy = false; } };
+$('toggle-change-password').onclick = () => {
+  const box = $('account-password-box');
+  const isHidden = box.classList.toggle('hidden');
+  $('dialog-password-status').textContent = '';
+  $('dialog-password-status').className = 'password-status';
+  if (!isHidden) {
+    $('dialog-old-password').value = '';
+    $('dialog-new-password').value = '';
+    $('dialog-confirm-password').value = '';
+    $('dialog-old-password').focus();
+  }
 };
-$('cancel-password-box').onclick=()=>{
- $('account-password-box').classList.add('hidden');
- $('dialog-password-status').textContent='';
+$('cancel-password-box').onclick = () => {
+  $('account-password-box').classList.add('hidden');
+  $('dialog-password-status').textContent = '';
 };
-$('save-new-password').onclick=async()=>{
- if(cloudBusy)return;
- const oldPassword=$('dialog-old-password').value;
- const newPassword=$('dialog-new-password').value;
- const confirmPassword=$('dialog-confirm-password').value;
- const statusEl=$('dialog-password-status');
- statusEl.className='password-status error';
- if(!oldPassword){statusEl.textContent='Em hãy nhập mật khẩu hiện tại.';return;}
- if(!newPassword||newPassword.length<8){statusEl.textContent='Mật khẩu mới từ 8–128 ký tự.';return;}
- if(newPassword!==confirmPassword){statusEl.textContent='Mật khẩu xác nhận không khớp.';return;}
- if(newPassword===oldPassword){statusEl.textContent='Mật khẩu mới phải khác mật khẩu hiện tại.';return;}
- cloudBusy=true;
- statusEl.textContent='Đang cập nhật mật khẩu…';
- statusEl.className='password-status';
- try{
-  await cloud.request('/auth/change-password','POST',{oldPassword,newPassword});
-  statusEl.className='password-status success';
-  statusEl.textContent='Đổi mật khẩu thành công!';
-  toast('Đã đổi mật khẩu thành công!');
-  $('dialog-old-password').value='';
-  $('dialog-new-password').value='';
-  $('dialog-confirm-password').value='';
-  setTimeout(()=>{
-   $('account-password-box').classList.add('hidden');
-   statusEl.textContent='';
-  },1800);
- }catch(error){
-  statusEl.className='password-status error';
-  statusEl.textContent=error.message;
- }finally{
-  cloudBusy=false;
- }
+$('save-new-password').onclick = async () => {
+  if (cloudBusy) return;
+  const oldPassword = $('dialog-old-password').value;
+  const newPassword = $('dialog-new-password').value;
+  const confirmPassword = $('dialog-confirm-password').value;
+  const statusEl = $('dialog-password-status');
+  statusEl.className = 'password-status error';
+  if (!oldPassword) { statusEl.textContent = 'Em hãy nhập mật khẩu hiện tại.'; return; }
+  if (!newPassword || newPassword.length < 8) { statusEl.textContent = 'Mật khẩu mới từ 8–128 ký tự.'; return; }
+  if (newPassword !== confirmPassword) { statusEl.textContent = 'Mật khẩu xác nhận không khớp.'; return; }
+  if (newPassword === oldPassword) { statusEl.textContent = 'Mật khẩu mới phải khác mật khẩu hiện tại.'; return; }
+  cloudBusy = true;
+  statusEl.textContent = 'Đang cập nhật mật khẩu…';
+  statusEl.className = 'password-status';
+  try {
+    await cloud.request('/auth/change-password', 'POST', { oldPassword, newPassword });
+    statusEl.className = 'password-status success';
+    statusEl.textContent = 'Đổi mật khẩu thành công!';
+    toast('Đã đổi mật khẩu thành công!');
+    $('dialog-old-password').value = '';
+    $('dialog-new-password').value = '';
+    $('dialog-confirm-password').value = '';
+    setTimeout(() => {
+      $('account-password-box').classList.add('hidden');
+      statusEl.textContent = '';
+    }, 1800);
+  } catch (error) {
+    statusEl.className = 'password-status error';
+    statusEl.textContent = error.message;
+  } finally {
+    cloudBusy = false;
+  }
 };
-$('delete-account').onclick=async()=>{
- if(!confirm('Em có chắc chắn muốn xóa tài khoản này không?\nMọi điểm số, bài làm và tiến độ học sẽ bị xóa vĩnh viễn và không thể khôi phục.'))return;
- if(cloudBusy)return;
- cloudBusy=true;
- try{
-  await cloud.request('/auth/delete-account','POST',{});
-  clearTimeout(nextLessonTimer);nextLessonTimer=null;
-  profile=null;cloudPlayers=null;pendingAnswer=null;
-  accountDialog.close();
-  for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();
-  restorePlayerWorld(null);
-  showAccountForm();
-  $('account-password').value='';
-  syncStatus.textContent='Đã xóa tài khoản';
-  toast('Đã xóa tài khoản thành công.');
-  void refreshRanking();
- }catch(error){
-  $('account-error').textContent=error.message;
- }finally{
-  cloudBusy=false;
- }
+$('delete-account').onclick = async () => {
+  if (!confirm('Em có chắc chắn muốn xóa tài khoản này không?\nMọi điểm số, bài làm và tiến độ học sẽ bị xóa vĩnh viễn và không thể khôi phục.')) return;
+  if (cloudBusy) return;
+  cloudBusy = true;
+  try {
+    await cloud.request('/auth/delete-account', 'POST', {});
+    clearTimeout(nextLessonTimer); nextLessonTimer = null;
+    profile = null; cloudPlayers = null; pendingAnswer = null;
+    accountDialog.close();
+    for (const d of [answerDialog, subjectDialog, rankingDialog, mathRoadmap, practiceDialog]) if (d.open) d.close();
+    restorePlayerWorld(null);
+    showAccountForm();
+    $('account-password').value = '';
+    syncStatus.textContent = 'Đã xóa tài khoản';
+    toast('Đã xóa tài khoản thành công.');
+    void refreshRanking();
+  } catch (error) {
+    $('account-error').textContent = error.message;
+  } finally {
+    cloudBusy = false;
+  }
 };
-function applyCloudPayload(data,restoreWorld){const state=data.state;const gradeChanged=currentGrade!==state.grade;const boardChanged=gradeChanged||currentSubject!==state.subject||lessonLevel!==state.subjects[state.subject].level;if(boardChanged||restoreWorld){clearTimeout(nextLessonTimer);nextLessonTimer=null;}currentGrade=state.grade||1;primaryGrade=state.primaryGrade||((currentGrade>=1&&currentGrade<=5)?currentGrade:1);otherGradeProgress=structuredClone(state.otherGrades||{});profile={id:data.player.id,name:data.player.name,color:data.player.color,avatar:normalizeAvatar(data.player.avatar)};score=state.score;currentSubject=state.subject;subjectProgress=structuredClone(state.subjects);lessonLevel=subjectProgress[currentSubject].level;setTasks(subjectProgress[currentSubject].tasks,!boardChanged&&!restoreWorld);drawBoard();if(gradeChanged||restoreWorld)renderSubjectGrid();if(gradeChanged&&!restoreWorld)updateUI();scoreBadge.textContent=`★ ${score} điểm · Bài ${lessonLevel}`;applyStudentAppearance(player,profile.avatar,profile.color);$('profile').lastElementChild.textContent=profile.name;$('name-tag').textContent=profile.name;$('account-details').textContent=`${profile.name} · @${data.player.username}`;
-if(restoreWorld){activeExercise=null;pendingAnswer=null;for(const d of [answerDialog,subjectDialog,rankingDialog,mathRoadmap,practiceDialog])if(d.open)d.close();restorePlayerWorld(state.world);lastWorldFingerprint=JSON.stringify(snapshotWorld());}else if(activeExercise)activeExercise=exercises.find(ex=>ex.id===activeExercise.id);
+function applyCloudPayload(data, restoreWorld) {
+  const state = data.state; const gradeChanged = currentGrade !== state.grade; const boardChanged = gradeChanged || currentSubject !== state.subject || lessonLevel !== state.subjects[state.subject].level; if (boardChanged || restoreWorld) { clearTimeout(nextLessonTimer); nextLessonTimer = null; } currentGrade = state.grade || 1; primaryGrade = state.primaryGrade || ((currentGrade >= 1 && currentGrade <= 5) ? currentGrade : 1); otherGradeProgress = structuredClone(state.otherGrades || {}); profile = { id: data.player.id, name: data.player.name, color: data.player.color, avatar: normalizeAvatar(data.player.avatar) }; score = state.score; currentSubject = state.subject; subjectProgress = structuredClone(state.subjects); lessonLevel = subjectProgress[currentSubject].level; setTasks(subjectProgress[currentSubject].tasks, !boardChanged && !restoreWorld); drawBoard(); if (gradeChanged || restoreWorld) renderSubjectGrid(); if (gradeChanged && !restoreWorld) updateUI(); scoreBadge.textContent = `★ ${score} điểm · Bài ${lessonLevel}`; applyStudentAppearance(player, profile.avatar, profile.color); $('profile').lastElementChild.textContent = profile.name; $('name-tag').textContent = profile.name; $('account-details').textContent = `${profile.name} · @${data.player.username}`;
+  if (restoreWorld) { activeExercise = null; pendingAnswer = null; for (const d of [answerDialog, subjectDialog, rankingDialog, mathRoadmap, practiceDialog]) if (d.open) d.close(); restorePlayerWorld(state.world); lastWorldFingerprint = JSON.stringify(snapshotWorld()); } else if (activeExercise) activeExercise = exercises.find(ex => ex.id === activeExercise.id);
 
 }
 cloud.onPayload = applyCloudPayload; cloud.onStatus = status => { syncStatus.dataset.status = status; syncStatus.textContent = ({ saved: '☁ Đã lưu trực tuyến', saving: '☁ Đang đồng bộ…', offline: '⚠ Mất kết nối · Chưa đồng bộ', expired: 'Hãy đăng nhập lại', local: 'Chơi trên máy này' })[status]; }; cloud.onExpired = () => { clearTimeout(nextLessonTimer); profile = null; cloudPlayers = null; for (const d of [answerDialog, subjectDialog, rankingDialog, mathRoadmap, practiceDialog]) if (d.open) d.close(); showAccountForm(); };
 authCard.onsubmit = async e => {
- e.preventDefault();
- if (cloudBusy) return;
- cloudBusy = true;
- $('account-submit').disabled = true;
- $('auth-error').textContent = '';
- try {
-  if (authMode === 'change-password') {
-   const username = $('account-username').value.trim();
-   const oldPassword = $('account-password').value;
-   const newPassword = $('account-new-password').value;
-   const confirmPassword = $('account-confirm-new-password').value;
-   if (!newPassword || newPassword.length < 8) throw new Error('Mật khẩu mới từ 8–128 ký tự.');
-   if (newPassword !== confirmPassword) throw new Error('Mật khẩu xác nhận không khớp.');
-   if (newPassword === oldPassword) throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
-   await cloud.request('/auth/change-password', 'POST', { username, oldPassword, newPassword });
-   $('account-password').value = '';
-   $('account-new-password').value = '';
-   $('account-confirm-new-password').value = '';
-   authMode = 'login';
-   authCard.querySelectorAll('[data-auth]').forEach(b => b.classList.toggle('selected', b.dataset.auth === 'login'));
-   $('new-password-fields').classList.add('hidden');
-   $('account-password-label').textContent = 'Mật khẩu';
-   $('account-password').placeholder = 'Ít nhất 8 ký tự';
-   $('account-submit').textContent = 'Đăng nhập & tiếp tục ↗';
-   toast('Đã đổi mật khẩu thành công! Em đăng nhập bằng mật khẩu mới nhé.');
-   $('auth-error').textContent = 'Đã đổi mật khẩu thành công! Em hãy nhập mật khẩu mới để đăng nhập.';
-   return;
+  e.preventDefault();
+  if (cloudBusy) return;
+  cloudBusy = true;
+  $('account-submit').disabled = true;
+  $('auth-error').textContent = '';
+  try {
+    if (authMode === 'change-password') {
+      const username = $('account-username').value.trim();
+      const oldPassword = $('account-password').value;
+      const newPassword = $('account-new-password').value;
+      const confirmPassword = $('account-confirm-new-password').value;
+      if (!newPassword || newPassword.length < 8) throw new Error('Mật khẩu mới từ 8–128 ký tự.');
+      if (newPassword !== confirmPassword) throw new Error('Mật khẩu xác nhận không khớp.');
+      if (newPassword === oldPassword) throw new Error('Mật khẩu mới phải khác mật khẩu hiện tại.');
+      await cloud.request('/auth/change-password', 'POST', { username, oldPassword, newPassword });
+      $('account-password').value = '';
+      $('account-new-password').value = '';
+      $('account-confirm-new-password').value = '';
+      authMode = 'login';
+      authCard.querySelectorAll('[data-auth]').forEach(b => b.classList.toggle('selected', b.dataset.auth === 'login'));
+      $('new-password-fields').classList.add('hidden');
+      $('account-password-label').textContent = 'Mật khẩu';
+      $('account-password').placeholder = 'Ít nhất 8 ký tự';
+      $('account-submit').textContent = 'Đăng nhập & tiếp tục ↗';
+      toast('Đã đổi mật khẩu thành công! Em đăng nhập bằng mật khẩu mới nhé.');
+      $('auth-error').textContent = 'Đã đổi mật khẩu thành công! Em hãy nhập mật khẩu mới để đăng nhập.';
+      return;
+    }
+    if (profile && !cloud.account) saveProgress();
+    await cloud.auth(authMode, { username: $('account-username').value, password: $('account-password').value, name: $('account-name').value, color, avatar: avatarDraft });
+    $('account-password').value = '';
+    localStorage.setItem('mao-dien-auth-mode', 'account');
+    $('login').classList.add('hidden');
+    await refreshRanking();
+    toast('Đã đăng nhập. Bài học của em được lưu trực tuyến.');
+  } catch (error) {
+    $('auth-error').textContent = error.message;
+  } finally {
+    cloudBusy = false;
+    $('account-submit').disabled = false;
+    updateLessonNavigation();
   }
-  if (profile && !cloud.account) saveProgress();
-  await cloud.auth(authMode, { username: $('account-username').value, password: $('account-password').value, name: $('account-name').value, color, avatar: avatarDraft });
-  $('account-password').value = '';
-  localStorage.setItem('mao-dien-auth-mode', 'account');
-  $('login').classList.add('hidden');
-  await refreshRanking();
-  toast('Đã đăng nhập. Bài học của em được lưu trực tuyến.');
- } catch (error) {
-  $('auth-error').textContent = error.message;
- } finally {
-  cloudBusy = false;
-  $('account-submit').disabled = false;
-  updateLessonNavigation();
- }
 };
 async function refreshRanking() { if (!cloud.account) return; const notes = rankingDialog.querySelectorAll('.ranking-note'); notes[0].textContent = 'Bảng xếp hạng chung · Đang tải…'; try { const data = await cloud.request('/leaderboard'); cloudPlayers = data.players; notes[0].textContent = `Bảng xếp hạng chung · ${data.total} bạn tham gia`; notes[1].textContent = `Em đang ở hạng ${data.myRank} với ${data.myScore} điểm. Cùng điểm, cùng hạng. Hiển thị tối đa 200 bạn.`; renderRanking(); } catch (error) { notes[0].textContent = 'Chưa tải được bảng xếp hạng chung. Em thử lại nhé.'; } }
 setInterval(() => { if (cloud.account && !cloudBusy) { cloud.flush().catch(() => { }); if (rankingDialog.open) void refreshRanking(); } }, 1500);
