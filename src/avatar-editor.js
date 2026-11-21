@@ -34,7 +34,7 @@ export class AvatarEditor {
         <div class="avatar-header">
           <div class="avatar-header-text">
             <h2>Thiết kế nhân vật học sinh</h2>
-            <p>Đồng phục chuẩn trường Tiểu học Mão Điền theo từng khối lớp</p>
+            <p>Đồng phục chuẩn học sinh Tiểu học theo từng khối lớp</p>
           </div>
           <div class="grade-banner" id="avatar-grade-banner">GRADE 1 / LỚP 1</div>
         </div>

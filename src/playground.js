@@ -265,8 +265,8 @@ export function buildPlayground(parent, makeLabel) {
     // Ergonomic stone backrest
     box(bench, 2.42, .54, .16, '#e2e8f0', 0, 1.02, -.29, 0.45, 0.02);
 
-    // Golden engraved school inscription: "TIỂU HỌC MÃO ĐIỀN"
-    makeLabel(bench, 'TIỂU HỌC MÃO ĐIỀN', 0, 1.05, -.202, 2.0, .24, 'transparent', '#15803d', 44);
+    // Golden engraved school inscription on stone bench
+    makeLabel(bench, 'TRƯỜNG TIỂU HỌC', 0, 1.05, -.202, 2.0, .24, 'transparent', '#15803d', 44);
 
     // Inset terrazzo mineral specks (thạch anh & hoa cương hạt nhuyễn)
     for (let i = 0; i < 12; i++) {

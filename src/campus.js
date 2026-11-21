@@ -662,7 +662,7 @@ export function buildSchoolCampus(yard) {
   createBicycle(campusGroup, 11.15, -2.4, Math.PI * 0.48, '#0ea5e9');
   createBicycle(campusGroup, 11.15, -1.3, Math.PI * 0.50, '#f59e0b');
 
-  // 3. School Entrance Gate ("CỔNG TRƯỜNG TIỂU HỌC MÃO ĐIỀN")
+  // 3. School Entrance Gate ("CỔNG TRƯỜNG TIỂU HỌC")
   const spearGeometry = new THREE.ConeGeometry(0.06, 0.15, 4);
   const gateCol = '#ead19c';
   const gateRoofCol = '#b94029';
@@ -741,7 +741,7 @@ export function buildSchoolCampus(yard) {
   createBox(campusGroup, 6.75, 0.82, 0.10, '#f5c542', 0, 4.3, 9.64, { metalness: 0.68, roughness: 0.26 });
   makeCanvasLabel(
     campusGroup,
-    'TRƯỜNG TIỂU HỌC MÃO ĐIỀN',
+    'TRƯỜNG TIỂU HỌC',
     0, 4.3, 9.71,
     6.5, 0.70,
     '#b91c1c', '#fff6a8', 62

@@ -124,7 +124,7 @@ function strikeDrum() {
   const barrel = campusGroup?.userData?.drumBarrel;
   const startY = barrel?.position.y ?? 0.82;
   schoolDrum.playCadence(3, 0.52, (beat) => {
-    toast(`TÙNG! (${beat}/3) — Tiếng trống trường Mão Điền rộn rã!`);
+    toast(`TÙNG! (${beat}/3) — Tiếng trống trường rộn rã!`);
     if (barrel) {
       barrel.position.y = startY + 0.04;
       setTimeout(() => { if (barrel) barrel.position.y = startY; }, 120);
@@ -480,7 +480,7 @@ studentChat = new StudentChat({ multiplayer, onFocus: () => Object.keys(keys).fo
 multiplayer.getChatKnownIds = mode => studentChat.knownIds(mode);
 multiplayer.onPresence = (data, sent) => { playgroundController.reconcile(data, sent); studentChat.receive(data, sent); };
 multiplayer.onConnectionChange = connected => { playgroundController.connected = connected; playgroundController.refresh(); studentChat.setConnection(connected); };
-function updateUI() { const studying = mode === 'class' && seated; document.body.classList.toggle('studying', studying); leaveSeat.classList.toggle('hidden', !studying); player.visible = !studying; drumButton.style.display = mode === 'yard' && activeSchool === 'primary' && !studying ? 'grid' : 'none'; atmosphereButton.style.display = !studying ? 'grid' : 'none'; emoteManager.setVisible(!studying && $('login').classList.contains('hidden')); $('location-text').textContent = mode === 'class' ? (seated ? `${currentGrade === 1 ? 'Lớp 1A' : 'Lớp ' + currentGrade} · Chỗ ngồi ${seatNumber} / 40` : `Lớp ${currentGrade === 1 ? '1A' : currentGrade} · ${currentGrade >= 6 ? 'Thầy Thái đang đợi em' : 'Cô đang đợi em'}, chọn chỗ ngồi`) : activeSchool === 'secondary' ? (player.position.z > 7 ? 'Cổng trường THCS Mão Điền' : 'Sân trường THCS · Nhà học 2 tầng') : player.position.z > 7 ? 'Cổng trường tiểu học · Đi ra cổng, sang phải để đến THCS' : player.position.z < -3 ? 'Hành lang lớp 1A' : 'Sân trường Mão Điền'; const near = mode === 'yard' && player.position.distanceTo(new THREE.Vector3(schoolCenter(activeSchool) + 4.4, 0, -5)) < 2.5; $('interaction').classList.toggle('hidden', !near); $('interaction-text').textContent = activeSchool === 'secondary' ? 'Thầy Thái đang đợi em ở cửa lớp' : 'Cô đang đợi em ở cửa lớp'; $('interact').innerHTML = activeSchool === 'secondary' ? 'Chào Thầy Thái & vào lớp <b>↗</b>' : 'Chào cô & vào lớp <b>↗</b>'; }
+function updateUI() { const studying = mode === 'class' && seated; document.body.classList.toggle('studying', studying); leaveSeat.classList.toggle('hidden', !studying); player.visible = !studying; drumButton.style.display = mode === 'yard' && activeSchool === 'primary' && !studying ? 'grid' : 'none'; atmosphereButton.style.display = !studying ? 'grid' : 'none'; emoteManager.setVisible(!studying && $('login').classList.contains('hidden')); $('location-text').textContent = mode === 'class' ? (seated ? `${currentGrade === 1 ? 'Lớp 1A' : 'Lớp ' + currentGrade} · Chỗ ngồi ${seatNumber} / 40` : `Lớp ${currentGrade === 1 ? '1A' : currentGrade} · ${currentGrade >= 6 ? 'Thầy Thái đang đợi em' : 'Cô đang đợi em'}, chọn chỗ ngồi`) : activeSchool === 'secondary' ? (player.position.z > 7 ? 'Cổng trường THCS' : 'Sân trường THCS · Nhà học 2 tầng') : player.position.z > 7 ? 'Cổng trường tiểu học · Đi ra cổng, sang phải để đến THCS' : player.position.z < -3 ? 'Hành lang lớp 1A' : 'Sân trường tiểu học'; const near = mode === 'yard' && player.position.distanceTo(new THREE.Vector3(schoolCenter(activeSchool) + 4.4, 0, -5)) < 2.5; $('interaction').classList.toggle('hidden', !near); $('interaction-text').textContent = activeSchool === 'secondary' ? 'Thầy Thái đang đợi em ở cửa lớp' : 'Cô đang đợi em ở cửa lớp'; $('interact').innerHTML = activeSchool === 'secondary' ? 'Chào Thầy Thái & vào lớp <b>↗</b>' : 'Chào cô & vào lớp <b>↗</b>'; }
 async function enterClass() {
   if (cloudBusy) return;
   const entryGrade = activeSchool === 'secondary' ? 6 : (currentGrade >= 6 ? (primaryGrade || 1) : currentGrade);
@@ -593,7 +593,7 @@ let last = performance.now(); function animate(now) {
         activeSchool = transfer.school; clearWalk();
         player.position.set(transfer.x, 0, transfer.z);
         player.rotation.y = Math.PI;
-        toast(activeSchool === 'secondary' ? 'Em đã đến cổng trường THCS Mão Điền — ngôi trường hai tầng!' : 'Em đã trở về cổng trường tiểu học Mão Điền.');
+        toast(activeSchool === 'secondary' ? 'Em đã đến cổng trường THCS — ngôi trường hai tầng!' : 'Em đã trở về cổng trường tiểu học.');
         $('scene-description').textContent = activeSchool === 'secondary' ? 'Khám phá trường THCS hai tầng. Ra cổng rồi đi sang trái để về trường tiểu học.' : 'Ra cổng rồi đi sang phải để đến trường THCS bên cạnh.';
         saveProgress(); void multiplayer.sync?.();
       }

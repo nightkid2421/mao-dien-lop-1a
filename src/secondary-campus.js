@@ -172,7 +172,7 @@ export function buildSecondaryCampus(yard, makeLabel, buildTree, helpers = {}) {
   box(8.1, 0.26, 1.65, roofRed, 0, 4.92, 9.2, { surface: 'roof' });
   box(8.3, 0.18, 0.28, roofRidge, 0, 5.10, 9.2);
   box(6.95, 0.76, 0.08, '#f0be46', 0, 4.25, 9.63, { metalness: 0.65, roughness: 0.28 });
-  makeLabel(school, 'TRƯỜNG THCS MÃO ĐIỀN', 0, 4.25, 9.69, 6.7, 0.65, accentBlue, '#fff4d7', 60);
+  makeLabel(school, 'TRƯỜNG TRUNG HỌC CƠ SỞ', 0, 4.25, 9.69, 6.7, 0.65, accentBlue, '#fff4d7', 58);
   box(6, 0.07, 4.5, '#d2c7ab', 0, 0.035, 11.2, { surface: 'paving' });
   makeLabel(school, '← VỀ TRƯỜNG TIỂU HỌC', -6, 1.4, 11.5, 4.5, 0.6, accentBlue, '#ffffff', 52);
 

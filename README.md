@@ -1,4 +1,4 @@
-# Lớp 1A — Tiểu học và THCS Mão Điền
+# Trường học 3D — Tiểu học & THCS (Lớp 1–9)
 
 Trò chơi web 3D đặt trường THCS hai tầng cạnh trường tiểu học. Ra cổng tiểu học rồi đi sang phải để đến cổng THCS; từ THCS đi qua cổng rồi sang trái để trở về. Học sinh vào lớp, chọn một trong 40 chỗ ngồi và học theo khối.
 

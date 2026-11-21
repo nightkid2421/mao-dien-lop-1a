@@ -1,5 +1,5 @@
 # THƯ MỤC CHỨA MÔ HÌNH 3D HỌC SINH (.GLB / .GLTF)
-## Trường Tiểu học Mão Điền — Chuẩn Đồ họa Disney/Pixar
+## Trường học 3D Tiểu học & THCS — Chuẩn Đồ họa Disney/Pixar
 
 Hệ thống đã tích hợp sẵn module `GLTFLoader` tự động nhận diện mô hình 3D thực tế (`.glb`). 
 Chỉ cần bạn copy các file `.glb` vào thư mục này, hệ thống sẽ tự động hiển thị mô hình 3D sắc nét 100% trong cả màn hình xem trước và toàn bộ thế giới 3D (sân trường, lớp học)!
