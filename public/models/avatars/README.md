@@ -1,44 +1,30 @@
-# THƯ MỤC CHỨA MÔ HÌNH 3D HỌC SINH (.GLB / .GLTF)
-## Trường học 3D Tiểu học & THCS — Chuẩn Đồ họa Disney/Pixar
+# THƯ MỤC MÔ HÌNH 3D NGƯỜI THẬT (.GLB / .GLTF)
+## Trường học 3D Tiểu học & THCS — `class.id.vn`
 
-Hệ thống đã tích hợp sẵn module `GLTFLoader` tự động nhận diện mô hình 3D thực tế (`.glb`). 
-Chỉ cần bạn copy các file `.glb` vào thư mục này, hệ thống sẽ tự động hiển thị mô hình 3D sắc nét 100% trong cả màn hình xem trước và toàn bộ thế giới 3D (sân trường, lớp học)!
+Hệ thống (`src/avatar-model-loader.js`) đã tích hợp sẵn **GLTFLoader + DRACOLoader + SkeletonUtils + Animation State Machine** (tự động chuyển mượt giữa `idle` / `walk` / `wave` / `sit`).
+
+Chỉ cần đặt file `.glb` vào thư mục `public/models/avatars/` này, web sẽ **tự động thay thế** nhân vật dựng bằng code sang mô hình **3D người thật** ở cả sân trường lẫn lớp học (nếu chưa có file nào thì tự fallback an toàn sang mô hình có sẵn, không bao giờ lỗi).
 
 ---
 
-### 1. Quy ước đặt tên file (10 File tương ứng 5 khối lớp)
+### 1. Bộ 4 ảnh mẫu A-Pose sẵn sàng tạo 3D (trong `references/`)
 
-| Khối lớp | Học sinh Nữ (Váy xếp ly / Tóc bồng) | Học sinh Nam (Quần soóc / Sơ mi) |
+| Nhân vật | Ảnh mẫu A-Pose đã tạo sẵn | Tên file `.glb` cần lưu vào `public/models/avatars/` |
 | :--- | :--- | :--- |
-| **Lớp 1** | `girl_grade1.glb` | `boy_grade1.glb` |
-| **Lớp 2** | `girl_grade2.glb` | `boy_grade2.glb` |
-| **Lớp 3** | `girl_grade3.glb` | `boy_grade3.glb` |
-| **Lớp 4** | `girl_grade4.glb` | `boy_grade4.glb` |
-| **Lớp 5** | `girl_grade5.glb` | `boy_grade5.glb` |
+| **Học sinh Nam (Lớp 1–5)** | `references/boy_primary_apose.jpg` | `boy_primary.glb` *(hoặc `boy_grade1.glb`..`boy_grade5.glb`)* |
+| **Học sinh Nữ (Lớp 1–5)** | `references/girl_primary_apose.jpg` | `girl_primary.glb` *(hoặc `girl_grade1.glb`..`girl_grade5.glb`)* |
+| **Cô giáo Tiểu học (Áo dài)** | `references/teacher_female_apose.jpg` | `teacher_female.glb` |
+| **Thầy Thái (THCS)** | `references/teacher_male_apose.jpg` | `teacher_male.glb` |
+
+> Với học sinh THCS (Lớp 6–9), bạn có thể thêm `boy_secondary.glb` / `girl_secondary.glb` (hoặc `boy_grade6.glb`..`girl_grade9.glb`) nếu muốn đồng phục riêng cấp THCS.
 
 ---
 
-### 2. Cách tạo file .GLB miễn phí trong 1-2 phút bằng AI 3D (Không cần biết vẽ 3D)
+### 2. Quy trình tạo file `.glb` người thật trong 3 phút (Tripo3D / Meshy AI)
 
-Bạn có thể dùng chính các bức ảnh mẫu đã cắt trong suốt trong thư mục `public/avatars/` hoặc các ảnh thiết kế Turnaround Sheet bạn đã gửi:
-
-#### Cách 1: Dùng Tripo3D (Rất nhanh, đẹp, miễn phí)
-1. Truy cập trang web: [https://www.tripo3d.ai/](https://www.tripo3d.ai/) (hoặc tải app Tripo).
-2. Bấm **"Generate 3D"** -> Chọn tính năng **"Image to 3D"**.
-3. Tải ảnh nhân vật lên (ví dụ tải `public/avatars/girl_grade1_pose.png` hoặc ảnh chính diện `girl_grade1_front.png`).
-4. Bấm **Generate** -> Chờ khoảng 40 giây, AI sẽ sinh ra mô hình 3D xoay 360 độ cực đẹp!
-5. Bấm **Export / Download** -> Chọn định dạng **`.glb`**.
-6. Đổi tên file tải về thành `girl_grade1.glb` và ném vào thư mục `public/models/avatars/` này.
-
-#### Cách 2: Dùng Meshy AI
-1. Truy cập: [https://www.meshy.ai/](https://www.meshy.ai/)
-2. Đăng nhập miễn phí -> Chọn **"Image to 3D"**.
-3. Tải ảnh nhân vật lên -> Chọn phong cách "Cartoon / Stylized" -> Bấm Generate.
-4. Tải file kết quả định dạng **`.glb`** về và lưu vào thư mục này.
-
----
-
-### 3. Cơ chế hoạt động của mã nguồn
-- Nếu có file `.glb`: Hệ thống sẽ tự động tắt mô hình ghép khối cũ và hiển thị mô hình 3D chuẩn Pixar xịn 100%.
-- Nếu chưa có file `.glb`: Hệ thống tự động kích hoạt chế độ Fallback, giữ nguyên hoạt động bình thường mà không gây lỗi trang web.
-
+1. Mở **Tripo3D** (`https://www.tripo3d.ai`) hoặc **Meshy AI** (`https://www.meshy.ai`) → chọn **Image to 3D**.
+2. Tải ảnh mẫu trong thư mục `references/` lên (ví dụ `teacher_female_apose.jpg`).
+3. Bật chế độ **Realistic PBR** + **Auto-Rigging** (nếu muốn nhân vật cử động xương tay chân).
+4. Xuất file định dạng **`.glb`** (nên chọn texture **1024×1024** và nén **Draco** để dung lượng ~2–4 MB, tải nhanh trên điện thoại).
+5. *(Tùy chọn để có hoạt ảnh đi bộ / vẫy tay / ngồi)*: Tải `.glb` lên **Adobe Mixamo** (`https://www.mixamo.com`), gán các clip đặt tên chứa `idle`, `walk`, `wave`, `sit` rồi xuất `.glb`.
+6. Đổi tên đúng bảng ở mục 1 và copy vào `public/models/avatars/`.

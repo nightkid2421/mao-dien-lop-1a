@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { syncTeacherGLB } from './avatar-model-loader.js';
 
 // ============================================================
 // STYLIZED PIXAR/GHIBLI VIETNAMESE TEACHER 3D AVATARS
@@ -807,4 +808,7 @@ export function buildTeacherAvatar(group, options = {}) {
     shoe.scale.set(1, 1, 1);
     shoe.material = shoeMat;
   }
+
+  // Automatically swap in realistic 3D GLB model if present in /models/avatars/
+  syncTeacherGLB(group, isFemale ? 'female' : 'male');
 }

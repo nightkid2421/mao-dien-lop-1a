@@ -31,6 +31,7 @@ import { normalizeAvatar } from './avatar-config.js';
 import { AvatarEditor } from './avatar-editor.js';
 import './avatar-editor.css';
 import { refineAvatar, applyStudentAppearance } from './avatar-details.js';
+import { updateAvatarGLBAnimation } from './avatar-model-loader.js';
 import { configureSchoolRendering, applyAtmosphereMood, ATMOSPHERE_MOODS, MOOD_ORDER } from './graphics-renderer.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
@@ -524,6 +525,7 @@ let last = performance.now(); function animate(now) {
   const dt = Math.min((now - last) / 1000, .05);
   last = now;
   updateYardMusic();
+  let playerMoving = false;
   if (profile && !cloudBusy && !answerDialog.open && !rankingDialog.open && !subjectDialog.open && !playgroundController.busy && !playgroundController.active && $('login').classList.contains('hidden')) {
     const move = new THREE.Vector3((keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), 0, (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0));
     if (move.lengthSq()) {
@@ -539,6 +541,7 @@ let last = performance.now(); function animate(now) {
       } else move.normalize();
     }
     if (move.lengthSq() && !seated && !playgroundController.active) {
+      playerMoving = true;
       walkTime += dt * 12;
       const previous = { x: player.position.x, z: player.position.z };
       player.position.addScaledVector(move, dt * 3.7);
@@ -643,7 +646,14 @@ let last = performance.now(); function animate(now) {
   teacherOutside.children[8].rotation.x = Math.sin(now * .002) * .2;
 
   const reduceAvatarMotion = avatarMotionPreference.matches;
-  for (const human of [player, teacherOutside, secondaryTeacher, secondaryClassroomTeacher, classroomTeacher]) animateHumanDetails(human, now * .001, reduceAvatarMotion);
+  const nowSec = now * 0.001;
+  for (const human of [player, teacherOutside, secondaryTeacher, secondaryClassroomTeacher, classroomTeacher]) animateHumanDetails(human, nowSec, reduceAvatarMotion);
+  const playerGlbState = seated ? 'sit' : (playerMoving ? 'walk' : (activeEmote?.type === 'wave' ? 'wave' : 'idle'));
+  updateAvatarGLBAnimation(player, playerGlbState, dt, nowSec, reduceAvatarMotion);
+  updateAvatarGLBAnimation(teacherOutside, 'wave', dt, nowSec, reduceAvatarMotion);
+  updateAvatarGLBAnimation(secondaryTeacher, 'wave', dt, nowSec, reduceAvatarMotion);
+  updateAvatarGLBAnimation(classroomTeacher, 'wave', dt, nowSec, reduceAvatarMotion);
+  updateAvatarGLBAnimation(secondaryClassroomTeacher, 'wave', dt, nowSec, reduceAvatarMotion);
   animateSky(skyDome, now);
   animateEnv(now, clouds, particles, groundDecor, butterflies, petals, pigeons, player.position);
   if (!reduceAvatarMotion) {

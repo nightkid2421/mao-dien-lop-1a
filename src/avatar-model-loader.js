@@ -1,52 +1,83 @@
 import * as THREE from 'three';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
 // ============================================================
-// 3D AVATAR GLTF/GLB MODEL LOADER (Option B: Industry Standard)
-// Loads, caches, normalizes, and animates authentic 3D student models (.glb)
-// generated from turnaround concept sheets.
-// Path convention: /models/avatars/{style}_grade{grade}.glb
-// Examples: /models/avatars/girl_grade1.glb, /models/avatars/boy_grade5.glb
+// 3D AVATAR & TEACHER GLTF/GLB MODEL LOADER (Draco + PBR + Animation)
+// Supports realistic & stylized .glb models for:
+// - Students (Lớp 1–9):
+//     1) /models/avatars/{style}_grade{grade}.glb   (exact grade override)
+//     2) /models/avatars/{style}_secondary.glb      (grades 6–9 fallback)
+//     3) /models/avatars/{style}_primary.glb        (grades 1–5 fallback)
+// - Teachers:
+//     /models/avatars/teacher_female.glb            (Cô giáo Tiểu học)
+//     /models/avatars/teacher_male.glb              (Thầy Thái THCS)
+// Automatically decodes Draco compression, preserves realistic PBR maps,
+// normalizes height/ground alignment, and crossfades Idle/Walk/Wave/Sit clips.
 // ============================================================
 
 const modelCache = new Map();
 const gltfLoader = new GLTFLoader();
 
-// Target height in meters per grade (matching school world coordinate scale)
+if (typeof window !== 'undefined') {
+  try {
+    const draco = new DRACOLoader();
+    draco.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
+    gltfLoader.setDRACOLoader(draco);
+  } catch {
+    // Graceful fallback if Draco decoder cannot initialize
+  }
+}
+
+// Target height in meters (matching school world coordinate scale)
 const targetHeights = {
-  1: 1.46,
-  2: 1.50,
-  3: 1.55,
-  4: 1.60,
-  5: 1.65
+  1: 1.44,
+  2: 1.49,
+  3: 1.54,
+  4: 1.59,
+  5: 1.64,
+  6: 1.66,
+  7: 1.69,
+  8: 1.72,
+  9: 1.75
 };
 
-/**
- * Resolves model URL for given style and grade.
- */
+const teacherHeights = {
+  female: 1.68,
+  male: 1.76
+};
+
 export function getAvatarModelUrl(style = 'boy', grade = 1) {
   const s = style === 'girl' ? 'girl' : 'boy';
-  const g = Math.max(1, Math.min(5, Number(grade) || 1));
+  const g = Math.max(1, Math.min(9, Number(grade) || 1));
   return `/models/avatars/${s}_grade${g}.glb`;
 }
 
-/**
- * Checks if a .glb model exists at the given URL (via HEAD request).
- */
+export function getAvatarModelCandidates(style = 'boy', grade = 1) {
+  const s = style === 'girl' ? 'girl' : 'boy';
+  const g = Math.max(1, Math.min(9, Number(grade) || 1));
+  const tier = g >= 6 ? 'secondary' : 'primary';
+  return [
+    `/models/avatars/${s}_grade${g}.glb`,
+    `/models/avatars/${s}_${tier}.glb`
+  ];
+}
+
+export function getTeacherModelUrl(gender = 'female') {
+  return `/models/avatars/teacher_${gender === 'male' ? 'male' : 'female'}.glb`;
+}
+
 export async function checkAvatarModelExists(url) {
   try {
     if (typeof fetch === 'undefined') return false;
-    const res = await fetch(url, {method: 'HEAD'});
+    const res = await fetch(url, { method: 'HEAD' });
     return res.ok;
   } catch {
     return false;
   }
 }
 
-/**
- * Loads and caches raw GLTF object from URL.
- */
 async function loadRawGLTF(url) {
   if (modelCache.has(url)) return modelCache.get(url);
 
@@ -54,29 +85,30 @@ async function loadRawGLTF(url) {
     gltfLoader.load(
       url,
       gltf => {
-        // Normalize materials and textures for bright, soft Pixar shading
         gltf.scene.traverse(node => {
           if (node.isMesh) {
             node.castShadow = true;
             node.receiveShadow = true;
-            if (node.geometry) {
+            if (node.geometry && !node.geometry.attributes.normal) {
               node.geometry.computeVertexNormals();
             }
-            if (node.material) {
-              node.material.flatShading = false;
-              if (node.material.map) {
-                node.material.map.colorSpace = THREE.SRGBColorSpace;
-                node.material.map.minFilter = THREE.LinearMipmapLinearFilter;
-                node.material.map.magFilter = THREE.LinearFilter;
-                node.material.map.generateMipmaps = true;
-                node.material.map.needsUpdate = true;
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            for (const m of mats) {
+              if (!m) continue;
+              m.flatShading = false;
+              if (m.map) {
+                m.map.colorSpace = THREE.SRGBColorSpace;
+                m.map.minFilter = THREE.LinearMipmapLinearFilter;
+                m.map.magFilter = THREE.LinearFilter;
+                m.map.generateMipmaps = true;
+                m.map.needsUpdate = true;
               }
-              // Prevent AI-generated models from appearing dark/metallic
-              if (node.material.metalness !== undefined) {
-                node.material.metalness = 0.0;
+              // Keep realistic PBR maps intact; only soften unmapped metallic artifacts
+              if (!m.metalnessMap && m.metalness !== undefined && m.metalness > 0.35) {
+                m.metalness = 0.05;
               }
-              if (node.material.roughness !== undefined) {
-                node.material.roughness = 0.52;
+              if (!m.roughnessMap && m.roughness !== undefined && m.roughness < 0.25) {
+                m.roughness = 0.52;
               }
             }
           }
@@ -84,10 +116,7 @@ async function loadRawGLTF(url) {
         resolve(gltf);
       },
       undefined,
-      err => {
-        // Return null instead of rejecting for graceful fallback
-        resolve(null);
-      }
+      () => resolve(null)
     );
   });
 
@@ -95,115 +124,201 @@ async function loadRawGLTF(url) {
   return promise;
 }
 
-/**
- * Instantiates an instance of the avatar 3D model for the given student.
- * Returns { wrapper, model, mixer, animations, height } or null if file not found.
- */
-export async function loadAvatarModel(style = 'boy', grade = 1) {
-  const url = getAvatarModelUrl(style, grade);
-  const gltf = await loadRawGLTF(url);
-  if (!gltf || !gltf.scene) return null;
+function buildAnimationController(clonedScene, animations = []) {
+  if (!animations || animations.length === 0) return null;
+  const mixer = new THREE.AnimationMixer(clonedScene);
+  const actions = {};
+  const matchers = {
+    idle: /idle|breath|stand/i,
+    walk: /walk|run|jog|move/i,
+    wave: /wave|greet|hello|talk|teach/i,
+    sit: /sit|seat|chair/i
+  };
 
-  // Clone using SkeletonUtils to preserve bone rigging if skinned
+  for (const [state, pattern] of Object.entries(matchers)) {
+    const clip = animations.find(c => pattern.test(c.name));
+    if (clip) actions[state] = mixer.clipAction(clip);
+  }
+  if (!actions.idle) {
+    actions.idle = mixer.clipAction(animations[0]);
+  }
+  actions.idle.play();
+
+  return {
+    mixer,
+    actions,
+    currentState: 'idle',
+    currentAction: actions.idle
+  };
+}
+
+function instantiateGLTF(gltf, targetH, meta) {
   const clonedScene = SkeletonUtils.clone(gltf.scene);
   clonedScene.name = 'avatar-glb-root';
 
-  // Compute bounding box to normalize scale and ground feet at y = 0
   const bbox = new THREE.Box3().setFromObject(clonedScene);
   const size = bbox.getSize(new THREE.Vector3());
   const center = bbox.getCenter(new THREE.Vector3());
 
-  const targetH = targetHeights[grade] || 1.48;
   const currentH = size.y || 1;
   const scale = targetH / currentH;
-
   clonedScene.scale.setScalar(scale);
 
-  // Re-compute ground alignment so model feet sit exactly at y = 0
   const scaledBbox = new THREE.Box3().setFromObject(clonedScene);
   clonedScene.position.set(-center.x * scale, -scaledBbox.min.y, -center.z * scale);
 
-  // Wrapper group to allow independent rotation & positioning
   const wrapper = new THREE.Group();
   wrapper.name = 'avatar-glb-container';
   wrapper.add(clonedScene);
-  wrapper.userData.isGLB = true;
-  wrapper.userData.style = style;
-  wrapper.userData.grade = grade;
+  wrapper.userData = { isGLB: true, ...meta };
 
-  // Setup AnimationMixer if clips exist
-  let mixer = null;
-  if (gltf.animations && gltf.animations.length > 0) {
-    mixer = new THREE.AnimationMixer(clonedScene);
-    const clip = gltf.animations.find(c => /idle|breath/i.test(c.name)) || gltf.animations[0];
-    const action = mixer.clipAction(clip);
-    action.play();
-  }
-
+  const animCtrl = buildAnimationController(clonedScene, gltf.animations);
   return {
     wrapper,
     model: clonedScene,
-    mixer,
+    mixer: animCtrl?.mixer || null,
+    animCtrl,
     animations: gltf.animations || [],
     height: targetH
   };
 }
 
-/**
- * Attaches or updates a GLB model onto an existing avatar group.
- * If .glb is available, it displays the real 3D mesh and hides procedural primitives.
- * If .glb is NOT available, it removes any old GLB and keeps the procedural mesh visible.
- */
+export async function loadAvatarModel(style = 'boy', grade = 1) {
+  const g = Math.max(1, Math.min(9, Number(grade) || 1));
+  const candidates = getAvatarModelCandidates(style, g);
+  let gltf = null;
+  let loadedUrl = null;
+  for (const url of candidates) {
+    const res = await loadRawGLTF(url);
+    if (res && res.scene) {
+      gltf = res;
+      loadedUrl = url;
+      break;
+    }
+  }
+  if (!gltf) return null;
+  const targetH = targetHeights[g] || 1.54;
+  return instantiateGLTF(gltf, targetH, { style, grade: g, url: loadedUrl });
+}
+
+export async function loadTeacherModel(gender = 'female') {
+  const g = gender === 'male' ? 'male' : 'female';
+  const url = getTeacherModelUrl(g);
+  const gltf = await loadRawGLTF(url);
+  if (!gltf || !gltf.scene) return null;
+  return instantiateGLTF(gltf, teacherHeights[g], { teacher: true, gender: g, url });
+}
+
+function toggleProceduralParts(group, visible, avatarValue = null) {
+  for (const child of group.children) {
+    if (child.name === 'avatar-glb-container') continue;
+    child.visible = visible;
+  }
+  if (visible && avatarValue) {
+    const skirt = group.getObjectByName('reference-skirt');
+    if (skirt) skirt.visible = avatarValue.outfit === 'skirt';
+    const shortHips = group.getObjectByName('reference-short-hips');
+    if (shortHips) shortHips.visible = avatarValue.outfit !== 'skirt';
+  }
+}
+
 export async function syncAvatarGLB(group, avatarValue) {
   if (!group || typeof window === 'undefined') return false;
 
   const style = avatarValue?.style === 'girl' ? 'girl' : 'boy';
-  const grade = Math.max(1, Math.min(5, Number(avatarValue?.grade || 1)));
+  const grade = Math.max(1, Math.min(9, Number(avatarValue?.grade || 1)));
   const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
 
   let container = group.getObjectByName('avatar-glb-container');
-
-  // If container matches requested style and grade, keep it
   if (container && container.userData.style === style && container.userData.grade === grade) {
     return true;
   }
-
-  // If container exists but belongs to a different style/grade, remove it immediately
   if (container) {
     group.remove(container);
     container = null;
   }
 
   const result = await loadAvatarModel(style, grade);
-
-  // If another sync was initiated while loading, discard this stale result
-  if (group.userData.lastGLBSyncId !== syncId) {
-    return false;
-  }
+  if (group.userData.lastGLBSyncId !== syncId) return false;
 
   if (!result) {
-    // No GLB model available for this specific style/grade; restore procedural primitives
-    for (let i = 0; i < Math.min(12, group.children.length); i++) {
-      group.children[i].visible = true;
-    }
-    const skirt = group.getObjectByName('reference-skirt');
-    if (skirt) skirt.visible = (avatarValue?.outfit === 'skirt');
-    const shortHips = group.getObjectByName('reference-short-hips');
-    if (shortHips) shortHips.visible = (avatarValue?.outfit !== 'skirt');
+    toggleProceduralParts(group, true, avatarValue);
+    group.userData.glbMixer = null;
+    group.userData.glbAnim = null;
     return false;
   }
 
-  // Hide procedural base primitives when true 3D GLB model is active
-  for (let i = 0; i < Math.min(12, group.children.length); i++) {
-    group.children[i].visible = false;
-  }
-  const skirt = group.getObjectByName('reference-skirt');
-  if (skirt) skirt.visible = false;
-  const shortHips = group.getObjectByName('reference-short-hips');
-  if (shortHips) shortHips.visible = false;
-
+  toggleProceduralParts(group, false);
   group.add(result.wrapper);
   group.userData.glbMixer = result.mixer;
-
+  group.userData.glbAnim = result.animCtrl;
   return true;
+}
+
+export async function syncTeacherGLB(group, gender = 'female') {
+  if (!group || typeof window === 'undefined') return false;
+
+  const g = gender === 'male' ? 'male' : 'female';
+  const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
+
+  let container = group.getObjectByName('avatar-glb-container');
+  if (container && container.userData.teacher && container.userData.gender === g) {
+    return true;
+  }
+  if (container) {
+    group.remove(container);
+    container = null;
+  }
+
+  const result = await loadTeacherModel(g);
+  if (group.userData.lastGLBSyncId !== syncId) return false;
+
+  if (!result) {
+    group.userData.glbMixer = null;
+    group.userData.glbAnim = null;
+    return false;
+  }
+
+  // Hide procedural teacher parts, keep only the realistic GLB
+  toggleProceduralParts(group, false);
+  group.scale.setScalar(1.0);
+  group.add(result.wrapper);
+  group.userData.glbMixer = result.mixer;
+  group.userData.glbAnim = result.animCtrl;
+  return true;
+}
+
+/**
+ * Advances GLB skeletal animation mixer and crossfades between idle/walk/wave/sit.
+ * For static GLBs without clips, applies subtle lifelike breathing motion.
+ */
+export function updateAvatarGLBAnimation(group, state = 'idle', dt = 0.016, seconds = 0, reducedMotion = false) {
+  const container = group?.getObjectByName?.('avatar-glb-container');
+  if (!container) return;
+
+  const anim = group.userData.glbAnim;
+  if (anim && anim.mixer) {
+    const desired = anim.actions[state] ? state : 'idle';
+    if (anim.currentState !== desired) {
+      const next = anim.actions[desired];
+      if (next && next !== anim.currentAction) {
+        next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+        if (anim.currentAction) anim.currentAction.crossFadeTo(next, 0.22, false);
+        anim.currentAction = next;
+        anim.currentState = desired;
+      }
+    }
+    if (!reducedMotion) anim.mixer.update(Math.min(dt, 0.1));
+    return;
+  }
+
+  // Static GLB (no Mixamo clips yet): subtle breathing & gentle walk bob
+  if (reducedMotion) {
+    container.position.y = 0;
+    container.scale.y = 1;
+    return;
+  }
+  const phase = group.userData.blinkPhase ?? 0;
+  container.scale.y = 1 + Math.sin(seconds * 2.1 + phase) * 0.005;
+  container.position.y = state === 'walk' ? Math.abs(Math.sin(seconds * 8.5)) * 0.032 : 0;
 }
