@@ -1,4 +1,5 @@
 import {buildReferenceAvatar,updateReferenceAvatar} from './reference-avatar.js';
+import {buildTeacherAvatar} from './teacher-avatar.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {normalizeAvatar,avatarKey,skinColors} from './avatar-config.js';
@@ -30,6 +31,9 @@ function hairStyle(style){
 }
 export function refineAvatar(group, teacher = false, avatar = null) {
   if (!teacher) { buildReferenceAvatar(group, avatar); return; }
+  const gender = typeof teacher === 'object' ? teacher.gender : (avatar?.gender || 'female');
+  buildTeacherAvatar(group, { gender });
+  return;
  const [torso,head,hair,left,right,shoeL,shoeR,armL,armR]=group.children;
  torsoGeometry??=lathe([[.145,-.32],[.15,-.26],[.139,-.09],[.151,.11],[.162,.20],[.14,.25],[.065,.30],[.053,.31]]);
  torso.geometry=torsoGeometry;torso.position.y=.98;torso.scale.set(1,1,.70);torso.material.map=surfaceTexture('fabric');torso.material.roughness=.96;

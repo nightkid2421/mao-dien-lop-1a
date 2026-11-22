@@ -32,11 +32,20 @@ const mat = (color, roughness = 0.72, metalness = 0) =>
 const SHIRT    = mat('#fbfcfd', 0.65);           // crisp white áo trắng
 const NAVY     = mat('#1e2b48', 0.82);           // school navy xanh đậm quần/váy
 const TRIM     = mat('#151e34', 0.84);           // collar trim, waistband, pocket piping
-const SCARF_R  = mat('#dc2626', 0.55);           // khăn quàng đỏ Đội TNTP
-const HAIR_MAT = new THREE.MeshStandardMaterial({
-  color: '#201511',
-  roughness: 0.52,
+const SCARF_R  = new THREE.MeshPhysicalMaterial({
+  color: '#c41b28',
+  roughness: 0.48,
+  metalness: 0.0,
+  sheen: 0.38,
+  sheenColor: new THREE.Color('#ff7a84'),
+  sheenRoughness: 0.52
+});
+const HAIR_MAT = new THREE.MeshPhysicalMaterial({
+  color: '#1b1412',
+  roughness: 0.42,
   metalness: 0.02,
+  clearcoat: 0.24,
+  clearcoatRoughness: 0.40,
   side: THREE.DoubleSide
 });
 const SOCK_W   = mat('#f8f9fb', 0.80);           // white socks
@@ -342,26 +351,28 @@ function createSmileTexture() {
 
   // Delicate upper lip line
   c.beginPath();
-  c.moveTo(cx - 118, cy - 9);
-  c.bezierCurveTo(cx - 50, cy - 22, cx + 50, cy - 22, cx + 118, cy - 9);
-  c.lineWidth = 4.8;
-  c.strokeStyle = '#9c3238';
+  c.moveTo(cx - 126, cy - 10);
+  c.bezierCurveTo(cx - 52, cy - 18, cx + 52, cy - 18, cx + 126, cy - 10);
+  c.lineWidth = 8.5;
+  c.lineCap = 'round';
+  c.strokeStyle = '#b43d48';
   c.stroke();
 
   // Cute upturned mouth corner dimples
   for (const s of [-1, 1]) {
     c.beginPath();
-    c.arc(cx + s * 116, cy - 10, 2.8, 0, Math.PI * 2);
-    c.fillStyle = '#882b30';
+    c.arc(cx + s * 124, cy - 11, 4.2, 0, Math.PI * 2);
+    c.fillStyle = '#9c323b';
     c.fill();
   }
 
   // Soft rosy lower lip contour and highlight
   c.beginPath();
-  c.moveTo(cx - 45, cy + 45);
-  c.bezierCurveTo(cx - 20, cy + 54, cx + 20, cy + 54, cx + 45, cy + 45);
-  c.lineWidth = 3.6;
-  c.strokeStyle = 'rgba(180, 60, 68, 0.38)';
+  c.moveTo(cx - 64, cy + 44);
+  c.bezierCurveTo(cx - 24, cy + 60, cx + 24, cy + 60, cx + 64, cy + 44);
+  c.lineWidth = 7.5;
+  c.lineCap = 'round';
+  c.strokeStyle = 'rgba(196, 68, 82, 0.62)';
   c.stroke();
 
   const tex = new THREE.CanvasTexture(cv);
@@ -411,9 +422,9 @@ function childHead() {
     for (let i = 0; i < p.count; i++) {
       let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
 
-      let hx = x * 0.170;
-      let hy = y * 0.170;
-      let hz = z * 0.160;
+      let hx = x * 0.162;
+      let hy = y * 0.178;
+      let hz = z * 0.156;
 
       if (z > 0) {
         // Recessed eye sockets: width 0.112 positioned at x = ±0.062, y = -0.010
@@ -496,12 +507,12 @@ function childHead() {
 // Curved to hug facial socket curvature seamlessly.
 // ============================================================
 function eyeGeo(isRight = false) {
-  return shared(`eye-geo-v22:${isRight ? 'R' : 'L'}`, () => {
-    const geo = new THREE.PlaneGeometry(0.112, 0.106, 16, 16);
+  return shared(`eye-geo-v23:${isRight ? 'R' : 'L'}`, () => {
+    const geo = new THREE.PlaneGeometry(0.104, 0.108, 16, 16);
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i);
-      const r2 = (x / 0.056) ** 2 + (y / 0.053) ** 2;
+      const r2 = (x / 0.052) ** 2 + (y / 0.054) ** 2;
       const zCurv = r2 < 1 ? Math.sqrt(1 - r2) * 0.010 : 0;
       p.setZ(i, zCurv - (x * x * 0.32 + y * y * 0.30));
     }
@@ -515,11 +526,11 @@ function eyeGeo(isRight = false) {
 }
 
 // ============================================================
-// SMILE GEOMETRY (Width 0.092, Height 0.046)
+// SMILE GEOMETRY (Width 0.100, Height 0.052)
 // ============================================================
 function smileGeo() {
-  return shared('smile-geo-v22', () => {
-    const geo = new THREE.PlaneGeometry(0.092, 0.046, 14, 10);
+  return shared('smile-geo-v23', () => {
+    const geo = new THREE.PlaneGeometry(0.100, 0.052, 14, 10);
     const p = geo.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i);
@@ -567,10 +578,10 @@ function addFace(head, skinMat) {
   earMat.color.offsetHSL(0, -0.02, -0.06);
   mkMesh(head, 'reference-inner-ears', innerEarGeo, earMat);
 
-  // Eyes group
+  // Eyes group (slightly lower so bangs never cut into eyes)
   const eyes = new THREE.Group();
   eyes.name = 'reference-eyes';
-  eyes.position.set(0, -0.010, 0);
+  eyes.position.set(0, -0.016, 0);
   head.add(eyes);
 
   if (!_eyeTexG.tex) _eyeTexG.tex = createEyeTexture(true);
@@ -592,11 +603,11 @@ function addFace(head, skinMat) {
   const eyeMatGirl = mkEyeMat(_eyeTexG.tex);
   const eyeMatBoy  = mkEyeMat(_eyeTexB.tex);
 
-  // Eyes positioned at x = ±0.062 for natural chibi spacing
-  const eyeL = mkMesh(eyes, 'reference-eye-L', eyeGeo(false), eyeMatGirl, -0.062, 0, 0.150);
-  eyeL.rotation.y = -0.08;
-  const eyeR = mkMesh(eyes, 'reference-eye-R', eyeGeo(true),  eyeMatGirl,  0.062, 0, 0.150);
-  eyeR.rotation.y = 0.08;
+  // Eyes positioned at x = ±0.058, z = 0.156 (cleanly in front of cheek apples, zero clipping)
+  const eyeL = mkMesh(eyes, 'reference-eye-L', eyeGeo(false), eyeMatGirl, -0.058, 0, 0.156);
+  eyeL.rotation.y = -0.10;
+  const eyeR = mkMesh(eyes, 'reference-eye-R', eyeGeo(true),  eyeMatGirl,  0.058, 0, 0.156);
+  eyeR.rotation.y = 0.10;
   eyes.userData = { eyeL, eyeR, eyeMatGirl, eyeMatBoy };
 
   // Eyebrows: soft, friendly arched curves positioned naturally above eyes
@@ -605,17 +616,17 @@ function addFace(head, skinMat) {
     browParts.push(
       tube(
         [
-          [side * 0.024, 0.046, 0.150],
-          [side * 0.062, 0.056, 0.154],
-          [side * 0.098, 0.042, 0.146]
+          [side * 0.022, 0.038, 0.152],
+          [side * 0.058, 0.049, 0.156],
+          [side * 0.092, 0.036, 0.144]
         ],
-        0.0036
+        0.0032
       )
     );
   }
   mkMesh(head, 'reference-brows', merged(browParts), HAIR_MAT);
 
-  // Smile: placed at z = 0.154 to sit flush on mouth surface
+  // Smile: placed at z = 0.158 to sit cleanly flush on mouth surface
   if (!_smileTex.tex) _smileTex.tex = createSmileTexture();
   const smileMat = new THREE.MeshStandardMaterial({
     map: _smileTex.tex,
@@ -628,7 +639,7 @@ function addFace(head, skinMat) {
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3
   });
-  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -0.078, 0.154);
+  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -0.084, 0.158);
 
   // Cheek blush: soft airbrushed rosy flush on chubby cheeks
   if (!_blushTex.tex) _blushTex.tex = createBlushTexture();
@@ -748,8 +759,8 @@ function sculptedBangs(isGirl) {
 
   for (let j = 0; j <= segsV; j++) {
     const v = j / segsV;
-    // Polar angle theta goes from 0.08 (crown apex) down to 1.38 (eyebrow fringe)
-    const theta = THREE.MathUtils.lerp(0.08, 1.38, v);
+    // Polar angle theta goes from 0.08 (crown apex) down to 1.14 (cleanly framing eyebrows, never covering eyes)
+    const theta = THREE.MathUtils.lerp(0.08, isGirl ? 1.12 : 1.16, v);
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
 
@@ -759,9 +770,9 @@ function sculptedBangs(isGirl) {
       const angle = (u - 0.5) * Math.PI * 0.94;
       const cosA = Math.cos(angle), sinA = Math.sin(angle);
 
-      // Sized with +18mm volume outside cranial vault
-      const rX = 0.190;
-      const rZ = 0.178;
+      // Sized cleanly over the updated oval child head
+      const rX = 0.184;
+      const rZ = 0.174;
       const x = sinA * rX * sinT;
 
       // Bottom fringe anime teeth
@@ -1424,23 +1435,30 @@ function sailorCollar(isBoy) {
 // KHĂN QUÀNG ĐỎ — Vibrant red pioneer scarf with 3D knot and draped silk tails
 // ============================================================
 function scarfGeo() {
-  return shared('ref-scarf-v22', () => {
+  return shared('ref-scarf-v23', () => {
     const parts = [];
+    // Soft collar neckband wrapping around the shirt collar
+    const neckPts = [];
+    for (let i = 0; i <= 18; i++) {
+      const a = -Math.PI * 0.85 + (i / 18) * Math.PI * 1.70;
+      neckPts.push([Math.sin(a) * 0.072, 0.022 + Math.cos(a) * 0.008, -0.075 + Math.cos(a) * 0.072]);
+    }
+    parts.push(tube(neckPts, 0.011, 20));
     for (const side of [-1, 1]) {
       const g = polygon(
         [
           [0, 0],
-          [side * 0.032, -0.018],
-          [side * 0.048, -0.165],
-          [side * 0.012, -0.130]
+          [side * 0.032, -0.016],
+          [side * 0.044, -0.155],
+          [side * 0.010, -0.125]
         ],
         0.008
       );
-      g.rotateZ(side * 0.08);
+      g.rotateZ(side * 0.06);
       parts.push(g);
     }
     // 3D central knot ring
-    parts.push(ball(0, -0.006, 0.008, 0.022, 0.018, 0.016));
+    parts.push(ball(0, -0.004, 0.008, 0.022, 0.018, 0.016));
     return merged(parts);
   });
 }
@@ -1449,13 +1467,13 @@ function scarfGeo() {
 // WRISTWATCH
 // ============================================================
 function wristwatchGeo() {
-  return shared('ref-wristwatch-v22', () => {
+  return shared('ref-wristwatch-v23', () => {
     const parts = [];
-    const strap = new THREE.TorusGeometry(0.034, 0.005, 8, 22);
+    const strap = new THREE.TorusGeometry(0.028, 0.0045, 8, 22);
     strap.rotateX(Math.PI / 2);
     parts.push(strap);
-    const dial = rounded(0.018, 0.024, 0.009, 0.002).clone();
-    dial.translate(0, 0, 0.036);
+    const dial = rounded(0.016, 0.020, 0.008, 0.002).clone();
+    dial.translate(0, 0, 0.029);
     parts.push(dial);
     return merged(parts);
   });
@@ -1470,13 +1488,13 @@ function addBackpackStraps(group) {
     straps.push(
       tube(
         [
-          [side * 0.105, 1.050, -0.125],
-          [side * 0.136, 1.075, -0.030],
-          [side * 0.122, 0.985, 0.102],
-          [side * 0.110, 0.835, 0.096],
-          [side * 0.105, 0.765, -0.075]
+          [side * 0.095, 1.055, -0.115],
+          [side * 0.112, 1.080, -0.020],
+          [side * 0.106, 0.985, 0.092],
+          [side * 0.098, 0.835, 0.088],
+          [side * 0.095, 0.770, -0.070]
         ],
-        0.013
+        0.011
       )
     );
   }
@@ -1521,11 +1539,14 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   head.geometry = childHead();
   head.position.set(0, 1.34, 0);
   head.scale.set(1, 1, 1);
-  head.material = new THREE.MeshStandardMaterial({
+  head.material = new THREE.MeshPhysicalMaterial({
     color: skinPalette.warm,
     vertexColors: true,
-    roughness: 0.58,
-    metalness: 0.0
+    roughness: 0.54,
+    metalness: 0.0,
+    sheen: 0.22,
+    sheenColor: new THREE.Color('#ffd9c4'),
+    sheenRoughness: 0.72
   });
   addFace(head, head.material);
 
@@ -1536,17 +1557,17 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   hair.material = HAIR_MAT;
   hair.castShadow = false;
 
-  // Arms / sleeves (relaxed child pose with gentle outward slope)
+  // Arms / sleeves (natural tailored shoulders, no bulky shoulder pads)
   for (const [arm, side] of [[armL, -1], [armR, 1]]) {
-    arm.geometry = shared('ref-sleeve-v22', () =>
+    arm.geometry = shared('ref-sleeve-v23', () =>
       lathe([
-        [0.058, -0.042], [0.068, -0.022], [0.072, 0.030],
-        [0.062, 0.100], [0.035, 0.120], [0, 0.125]
+        [0.048, -0.042], [0.055, -0.018], [0.056, 0.030],
+        [0.050, 0.095], [0.030, 0.116], [0, 0.122]
       ], 26));
-    arm.position.set(side * 0.185, 0.975, 0);
-    arm.scale.set(1, 1, 0.95);
-    arm.rotation.z = side * 0.10;
-    arm.rotation.x = 0.05;
+    arm.position.set(side * 0.156, 0.975, 0);
+    arm.scale.set(1, 1, 0.94);
+    arm.rotation.z = side * 0.07;
+    arm.rotation.x = 0.04;
     arm.material = SHIRT;
     addHands(arm, head.material, side);
 
@@ -1557,7 +1578,7 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
     }
 
     // Navy sleeve cuff (girl uniform)
-    const cuffGeo = lathe([[0.054, -0.044], [0.060, -0.044], [0.060, -0.036], [0.054, -0.036]], 24);
+    const cuffGeo = lathe([[0.046, -0.044], [0.052, -0.044], [0.052, -0.036], [0.046, -0.036]], 24);
     const cuff = mkMesh(arm, 'reference-sleeve-cuff', cuffGeo, NAVY, 0, 0, 0);
     cuff.visible = false;
   }
@@ -1600,16 +1621,22 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   const skirt = mkMesh(group, 'reference-skirt', pleatedSkirt(), NAVY, 0, 0.655, 0);
   skirt.scale.set(1.02, 1.0, 1.02);
 
-  // Short hips (boy uniform base pelvis)
-  const shortHips = mkMesh(group, 'reference-short-hips', rounded(0.245, 0.155, 0.170, 0.020), NAVY, 0, 0.665, 0);
+  // Short hips (smooth contoured boy uniform pelvis — no boxy waist horns)
+  const shortHipsGeo = shared('ref-short-hips-v23', () =>
+    lathe([[0.120, -0.085], [0.136, 0.0], [0.134, 0.075], [0.128, 0.088]], 28));
+  const shortHips = mkMesh(group, 'reference-short-hips', shortHipsGeo, NAVY, 0, 0.675, 0);
+  shortHips.scale.set(1.0, 1.0, 0.88);
   shortHips.visible = false;
 
-  // Belt & loops (boys Grade 3+)
-  const beltLoops = mkMesh(group, 'reference-belt-loops', rounded(0.252, 0.032, 0.176, 0.004), TRIM, 0, 0.725, 0);
+  // Belt & loops (sleek fitted waist ring for boys Grade 3+)
+  const beltRingGeo = shared('ref-belt-ring-v23', () => lathe([[0.137, -0.015], [0.139, 0.015]], 28));
+  const beltLoops = mkMesh(group, 'reference-belt-loops', beltRingGeo, TRIM, 0, 0.742, 0);
+  beltLoops.scale.set(1.01, 1.0, 0.89);
   beltLoops.visible = false;
-  const boyBelt = mkMesh(group, 'reference-boy-belt', rounded(0.250, 0.022, 0.174, 0.003), mat('#111827', 0.50), 0, 0.725, 0);
+  const boyBelt = mkMesh(group, 'reference-boy-belt', beltRingGeo, mat('#1e2430', 0.48), 0, 0.742, 0);
+  boyBelt.scale.set(1.02, 0.82, 0.90);
   boyBelt.visible = false;
-  const beltBuckle = mkMesh(group, 'reference-belt-buckle', rounded(0.030, 0.026, 0.006, 0.002), mat('#d4af37', 0.30, 0.85), 0, 0.725, 0.090);
+  const beltBuckle = mkMesh(group, 'reference-belt-buckle', rounded(0.028, 0.024, 0.008, 0.002), mat('#d4af37', 0.30, 0.85), 0, 0.742, 0.124);
   beltBuckle.visible = false;
 
   // Peter Pan sailor collar (Girl) with navy piping
@@ -1727,11 +1754,11 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   const watch = armL.getObjectByName('reference-wristwatch');
   if (watch) watch.visible = !girl && grade >= 3;
 
-  // Sleeve shape (girls puffed, boys straight)
-  const boySlv = shared('ref-sleeve-boy-v22', () =>
-    lathe([[0.058, -0.042], [0.068, -0.022], [0.072, 0.030], [0.062, 0.100], [0.035, 0.120], [0, 0.125]], 26));
-  const girlSlv = shared('ref-sleeve-girl-v22', () =>
-    lathe([[0.050, -0.038], [0.082, -0.010], [0.085, 0.040], [0.068, 0.100], [0.036, 0.120], [0, 0.125]], 26));
+  // Sleeve shape (girls soft puff, boys clean tailored short sleeve)
+  const boySlv = shared('ref-sleeve-boy-v23', () =>
+    lathe([[0.048, -0.042], [0.055, -0.018], [0.056, 0.030], [0.050, 0.095], [0.030, 0.116], [0, 0.122]], 26));
+  const girlSlv = shared('ref-sleeve-girl-v23', () =>
+    lathe([[0.046, -0.038], [0.066, -0.008], [0.068, 0.038], [0.056, 0.095], [0.032, 0.116], [0, 0.122]], 26));
 
   for (const arm of [armL, armR]) {
     arm.geometry = girl ? girlSlv : boySlv;

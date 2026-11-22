@@ -92,9 +92,8 @@ function person(parent, x, z, color = '#3d517a', teacher = false, avatar) {
 }
 
 const { campusGroup, secondaryCampus, flagMesh, secondaryFlagMesh, playground, clockHands } = buildSchoolCampus(yard);
-const teacherOutside = person(yard, 4.5, -5.8, '#b78c9a', true);
-const secondaryTeacher = person(yard, 40.5, -5.8, '#688c9b', true);
-box(secondaryTeacher, .12, .34, .05, '#36536b', 0, 1.1, .15);
+const teacherOutside = person(yard, 4.5, -5.8, '#e0829c', { gender: 'female' });
+const secondaryTeacher = person(yard, 40.5, -5.8, '#688c9b', { gender: 'male' });
 label(yard, 'THẦY THÁI', 40.5, 2.25, -5.8, 1.9, .34, '#f6edcf', '#28556b');
 const destination = new THREE.Group();
 destination.position.set(4.4, .035, -4.8);
@@ -370,9 +369,8 @@ function drawBoard() {
 }
 drawBoard();
 const lessonBoard = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.87), new THREE.MeshBasicMaterial({ map: boardTexture, toneMapped: false })); lessonBoard.position.set(0, 2.55, -7.59); room.add(lessonBoard);
-const classroomTeacher = person(room, 4.5, -7, '#b78c9a', true);
-const secondaryClassroomTeacher = person(room, 4.5, -7, '#547d91', true);
-box(secondaryClassroomTeacher, .12, .34, .05, '#36536b', 0, 1.1, .15);
+const classroomTeacher = person(room, 4.5, -7, '#e0829c', { gender: 'female' });
+const secondaryClassroomTeacher = person(room, 4.5, -7, '#547d91', { gender: 'male' });
 label(room, 'THẦY THÁI', 4.5, 2.35, -6.35, 2.1, .36, '#f6edcf', '#28556b');
 let lastWorldFingerprint = '';
 function snapshotWorld() { return { mode, school: activeSchool, grade: currentGrade, primaryGrade, seated, seatNumber, position: (playgroundController?.active ? playground.exitPoint(playgroundController.activitySlot) : player.position).toArray(), rotation: playgroundController?.active ? playground.slots.get(playgroundController.activitySlot).rotation : player.rotation.y, target: target?.toArray() ?? null, chooseSubject: subjectDialog.open }; }
