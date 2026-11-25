@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { syncTeacherGLB } from './avatar-model-loader.js';
+import { attachContactShadow } from './pro-animator.js';
 
 // ============================================================
 // STYLIZED PIXAR/GHIBLI VIETNAMESE TEACHER 3D AVATARS
@@ -143,14 +144,20 @@ const SILK_PANTS_MAT = new THREE.MeshPhysicalMaterial({
   sheenColor: new THREE.Color('#ffffff')
 });
 
-const MALE_SHIRT_MAT = new THREE.MeshStandardMaterial({
+const MALE_SHIRT_MAT = new THREE.MeshPhysicalMaterial({
   color: '#d6e7f7',
-  roughness: 0.68
+  roughness: 0.58,
+  sheen: 0.30,
+  sheenColor: new THREE.Color('#ffffff'),
+  sheenRoughness: 0.62
 });
 
-const MALE_PANTS_MAT = new THREE.MeshStandardMaterial({
+const MALE_PANTS_MAT = new THREE.MeshPhysicalMaterial({
   color: '#1f2d42',
-  roughness: 0.80
+  roughness: 0.72,
+  sheen: 0.24,
+  sheenColor: new THREE.Color('#6a82a8'),
+  sheenRoughness: 0.70
 });
 
 const TIE_MAT = new THREE.MeshPhysicalMaterial({
@@ -800,14 +807,17 @@ export function buildTeacherAvatar(group, options = {}) {
     return g;
   });
   const shoeMat = isFemale
-    ? new THREE.MeshStandardMaterial({ color: '#e6cfc0', roughness: 0.48 })
-    : new THREE.MeshStandardMaterial({ color: '#3b261d', roughness: 0.38 });
+    ? new THREE.MeshPhysicalMaterial({ color: '#e6cfc0', roughness: 0.42, clearcoat: 0.36, clearcoatRoughness: 0.35 })
+    : new THREE.MeshPhysicalMaterial({ color: '#3b261d', roughness: 0.34, clearcoat: 0.45, clearcoatRoughness: 0.32 });
   for (const [shoe, side] of [[shoeL, -1], [shoeR, 1]]) {
     shoe.geometry = shoeGeo;
     shoe.position.set(side * (isFemale ? 0.068 : 0.078), 0.028, 0.025);
     shoe.scale.set(1, 1, 1);
     shoe.material = shoeMat;
   }
+
+  // Ground teacher cleanly with soft contact shadow
+  attachContactShadow(group, 0.90, 0.90);
 
   // Automatically swap in realistic 3D GLB model if present in /models/avatars/
   syncTeacherGLB(group, isFemale ? 'female' : 'male');

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { applySquash } from './pro-animator.js';
 
 // ============================================================
 // 3D AVATAR & TEACHER GLTF/GLB MODEL LOADER (Draco + PBR + Animation)
@@ -211,7 +212,7 @@ export async function loadTeacherModel(gender = 'female') {
 
 function toggleProceduralParts(group, visible, avatarValue = null) {
   for (const child of group.children) {
-    if (child.name === 'avatar-glb-container') continue;
+    if (child.name === 'avatar-glb-container' || child.name === 'pro-contact-shadow') continue;
     child.visible = visible;
   }
   if (visible && avatarValue) {
@@ -312,13 +313,22 @@ export function updateAvatarGLBAnimation(group, state = 'idle', dt = 0.016, seco
     return;
   }
 
-  // Static GLB (no Mixamo clips yet): subtle breathing & gentle walk bob
+  // Static GLB (no Mixamo clips yet): volume-preserving breathing, sway & walk hop
   if (reducedMotion) {
     container.position.y = 0;
-    container.scale.y = 1;
+    container.scale.set(1, 1, 1);
+    container.rotation.z = 0;
     return;
   }
   const phase = group.userData.blinkPhase ?? 0;
-  container.scale.y = 1 + Math.sin(seconds * 2.1 + phase) * 0.005;
-  container.position.y = state === 'walk' ? Math.abs(Math.sin(seconds * 8.5)) * 0.032 : 0;
+  if (state === 'walk') {
+    const hop = Math.abs(Math.cos(seconds * 5.6));
+    container.position.y = hop * 0.042;
+    applySquash(container, 1 + (hop - 0.5) * 0.06);
+    container.rotation.z = Math.sin(seconds * 5.6) * 0.035;
+  } else {
+    container.position.y = 0;
+    applySquash(container, 1 + Math.sin(seconds * 2.1 + phase) * 0.012);
+    container.rotation.z = Math.sin(seconds * 1.2 + phase) * 0.018;
+  }
 }

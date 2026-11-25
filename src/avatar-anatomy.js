@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import anatomy from './assets/human-anatomy.json' with {type: 'json'};
+import {blinkCurve} from './pro-animator.js';
 
 let headGeometry, scalpGeometry, handGeometry;
 function buffer(data) {
@@ -107,9 +108,19 @@ export function addForearmAndHand(arm,skin,side) {
 export function animateHumanDetails(group,seconds,reducedMotion=false) {
   const head=group.children[1],phase=group.userData.blinkPhase??0;
   const cycle=(seconds+phase)%4.7;
-  const blink=reducedMotion?0:cycle<.16?1-Math.abs(cycle-.08)/.08:0;
+  const blink=reducedMotion?0:blinkCurve(cycle,.16);
   if(group.userData.referenceModel){const eyes=head.getObjectByName('reference-eyes');if(eyes)eyes.scale.y=Math.max(.05,1-blink);}
   else if(head?.morphTargetInfluences)head.morphTargetInfluences[0]=blink;
   const torso=group.children[0];
-  if(torso)torso.scale.y=reducedMotion?1:1+Math.sin(seconds*1.8+phase)*.003;
+  if(torso){
+    if(!torso.userData._baseScale)torso.userData._baseScale=torso.scale.clone();
+    const base=torso.userData._baseScale;
+    if(reducedMotion){
+      torso.scale.copy(base);
+    }else{
+      const breath=1+Math.sin(seconds*2.1+phase)*.014;
+      const inv=1/Math.sqrt(breath);
+      torso.scale.set(base.x*inv,base.y*breath,base.z*inv);
+    }
+  }
 }

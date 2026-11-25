@@ -27,3 +27,40 @@ test('batching keeps surfaces with different roughness maps separate',()=>{
  assert.deepEqual(batches.map(n=>n.count),[3,3]);
  assert.notEqual(batches[0].material.roughnessMap,batches[1].material.roughnessMap);
 });
+
+test('pro-3d-animator preserves squash volume, smooth turns, walk footsteps and reduced motion',async()=>{
+ const {applySquash,blinkCurve,easeOutBack,dampAngle,arcPoint,updateProCharacterLocomotion,animateTeacherPro}=await import('../src/pro-animator.js');
+ const obj=new THREE.Group();obj.scale.set(1.05,1.05,1.05);
+ const base=obj.scale.clone();
+ applySquash(obj,0.8,base,'y');
+ const origVol=base.x*base.y*base.z;
+ const newVol=obj.scale.x*obj.scale.y*obj.scale.z;
+ assert.ok(Math.abs(newVol-origVol)<1e-6,'squash must preserve volume');
+ assert.ok(easeOutBack(0.75)>1.0,'easeOutBack must overshoot for settle');
+ assert.equal(blinkCurve(0.08,0.16),1,'blink curve holds peak closure');
+ const turned=dampAngle(0,Math.PI*0.5,12,0.05);
+ assert.ok(turned>0&&turned<Math.PI*0.5,'turning eases smoothly instead of snapping');
+ const mid=arcPoint(new THREE.Vector3(0,0,0),new THREE.Vector3(2,0,0),1.5,0.5);
+ assert.ok(mid.y>0.7,'arc peaks above straight line');
+
+ // Procedural character locomotion + footstep trigger + reduced motion reset
+ const actor=new THREE.Group();
+ for(let i=0;i<12;i++)actor.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+ let triggered=0;
+ for(let i=0;i<24;i++){
+  const res=updateProCharacterLocomotion(actor,{dt:0.03,moving:true,targetYaw:1.0,nowMs:i*30});
+  if(res.stepTriggered)triggered++;
+ }
+ assert.ok(triggered>=1,'walk stride fires footstep contact cues');
+ assert.ok(Math.abs(actor.children[0].rotation.y)>0.001,'torso counter-rotates while walking');
+ updateProCharacterLocomotion(actor,{dt:0.03,moving:false,reducedMotion:true,nowMs:1000});
+ assert.equal(actor.children[0].rotation.y,0,'reducedMotion restores neutral torso');
+
+ // Teacher pro greeting cycle
+ const teacher=new THREE.Group();
+ for(let i=0;i<10;i++)teacher.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+ animateTeacherPro(teacher,'yard-greet',1.5,0,false);
+ assert.ok(teacher.children[8].rotation.z<-0.3,'yard teacher waves warmly');
+ animateTeacherPro(teacher,'yard-greet',1.5,0,true);
+ assert.equal(teacher.children[0].rotation.z,0,'reducedMotion neutralizes teacher');
+});

@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {normalizeAvatar, avatarKey} from './avatar-config.js';
-import {syncAvatarGLB} from './avatar-model-loader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { normalizeAvatar, avatarKey } from './avatar-config.js';
+import { syncAvatarGLB } from './avatar-model-loader.js';
+import { attachContactShadow } from './pro-animator.js';
 
 // ============================================================
 // GRADE 1-5 Vietnamese Primary School 3D Avatars
@@ -28,37 +29,68 @@ const cache = new Map();
 const mat = (color, roughness = 0.72, metalness = 0) =>
   new THREE.MeshStandardMaterial({ color, roughness, metalness });
 
-// Canonical uniform palette (extracted from turnaround design sheets)
-const SHIRT    = mat('#fbfcfd', 0.65);           // crisp white áo trắng
-const NAVY     = mat('#1e2b48', 0.82);           // school navy xanh đậm quần/váy
-const TRIM     = mat('#151e34', 0.84);           // collar trim, waistband, pocket piping
-const SCARF_R  = new THREE.MeshPhysicalMaterial({
-  color: '#c41b28',
-  roughness: 0.48,
+// Canonical uniform palette (Stylized Pixar PBR — soft sheen & clearcoat, zero flat gray)
+const SHIRT = new THREE.MeshPhysicalMaterial({
+  color: '#fbfcfd',
+  roughness: 0.54,
   metalness: 0.0,
-  sheen: 0.38,
-  sheenColor: new THREE.Color('#ff7a84'),
-  sheenRoughness: 0.52
+  sheen: 0.34,
+  sheenColor: new THREE.Color('#ffffff'),
+  sheenRoughness: 0.62
+});
+const NAVY = new THREE.MeshPhysicalMaterial({
+  color: '#1e2b48',
+  roughness: 0.70,
+  metalness: 0.0,
+  sheen: 0.28,
+  sheenColor: new THREE.Color('#7088ba'),
+  sheenRoughness: 0.68
+});
+const TRIM = mat('#151e34', 0.76);           // collar trim, waistband, pocket piping
+const SCARF_R = new THREE.MeshPhysicalMaterial({
+  color: '#c41b28',
+  roughness: 0.44,
+  metalness: 0.0,
+  sheen: 0.44,
+  sheenColor: new THREE.Color('#ff8a93'),
+  sheenRoughness: 0.48
 });
 const HAIR_MAT = new THREE.MeshPhysicalMaterial({
   color: '#1b1412',
-  roughness: 0.42,
+  roughness: 0.38,
   metalness: 0.02,
-  clearcoat: 0.24,
-  clearcoatRoughness: 0.40,
+  clearcoat: 0.32,
+  clearcoatRoughness: 0.36,
+  sheen: 0.22,
+  sheenColor: new THREE.Color('#6b5344'),
   side: THREE.DoubleSide
 });
-const SOCK_W   = mat('#f8f9fb', 0.80);           // white socks
-const SHOE_BOY = mat('#25355a', 0.72);           // navy canvas shoes (nam)
-const SHOE_GRL = mat('#ffffff', 0.56);           // white sneakers (nữ)
-const LACE_W   = mat('#ffffff', 0.80);
-const SOLE_W   = mat('#f4f4f4', 0.65);
+const SOCK_W = new THREE.MeshPhysicalMaterial({
+  color: '#f8f9fb',
+  roughness: 0.72,
+  sheen: 0.26,
+  sheenColor: new THREE.Color('#ffffff')
+});
+const SHOE_BOY = new THREE.MeshPhysicalMaterial({
+  color: '#25355a',
+  roughness: 0.58,
+  clearcoat: 0.28,
+  clearcoatRoughness: 0.45
+});
+const SHOE_GRL = new THREE.MeshPhysicalMaterial({
+  color: '#ffffff',
+  roughness: 0.44,
+  clearcoat: 0.38,
+  clearcoatRoughness: 0.38
+});
+const LACE_W = mat('#ffffff', 0.76);
+const SOLE_W = mat('#f4f4f4', 0.60);
 
 const skinPalette = {
   light: '#f5cba8',
-  warm:  '#ebb894',
-  tan:   '#cf9670',
-  deep:  '#9c6442'
+  warm: '#ebb894',
+  tan: '#cf9670',
+  deep: '#9c6442'
 };
 
 // Backpack colors matching reference sheets: boy=navy, girl=pink
@@ -561,7 +593,7 @@ function addFace(head, skinMat) {
   const faceDetails = shared('ref-face-skin-v23', () =>
     skinGeo([
       ball(-0.168, -0.010, -0.010, 0.024, 0.035, 0.018), // left ear
-      ball( 0.168, -0.010, -0.010, 0.024, 0.035, 0.018), // right ear
+      ball(0.168, -0.010, -0.010, 0.024, 0.035, 0.018), // right ear
       neckGeo                                             // slender cute neck
     ])
   );
@@ -570,7 +602,7 @@ function addFace(head, skinMat) {
   const innerEarGeo = shared('ref-inner-ears-v22', () =>
     merged([
       ball(-0.176, -0.010, 0.002, 0.009, 0.019, 0.007),
-      ball( 0.176, -0.010, 0.002, 0.009, 0.019, 0.007)
+      ball(0.176, -0.010, 0.002, 0.009, 0.019, 0.007)
     ])
   );
   const earMat = skinMat.clone();
@@ -601,12 +633,12 @@ function addFace(head, skinMat) {
     });
 
   const eyeMatGirl = mkEyeMat(_eyeTexG.tex);
-  const eyeMatBoy  = mkEyeMat(_eyeTexB.tex);
+  const eyeMatBoy = mkEyeMat(_eyeTexB.tex);
 
-  // Eyes positioned at x = ±0.058, z = 0.156 (cleanly in front of cheek apples, zero clipping)
-  const eyeL = mkMesh(eyes, 'reference-eye-L', eyeGeo(false), eyeMatGirl, -0.058, 0, 0.156);
+  // Eyes positioned at x = ±0.058 for warm bright chibi spacing
+  const eyeL = mkMesh(eyes, 'reference-eye-L', eyeGeo(false), eyeMatGirl, -0.058, 0, 0.148);
   eyeL.rotation.y = -0.10;
-  const eyeR = mkMesh(eyes, 'reference-eye-R', eyeGeo(true),  eyeMatGirl,  0.058, 0, 0.156);
+  const eyeR = mkMesh(eyes, 'reference-eye-R', eyeGeo(true), eyeMatGirl, 0.058, 0, 0.148);
   eyeR.rotation.y = 0.10;
   eyes.userData = { eyeL, eyeR, eyeMatGirl, eyeMatBoy };
 
@@ -616,17 +648,17 @@ function addFace(head, skinMat) {
     browParts.push(
       tube(
         [
-          [side * 0.022, 0.038, 0.152],
-          [side * 0.058, 0.049, 0.156],
-          [side * 0.092, 0.036, 0.144]
+          [side * 0.022, 0.046, 0.148],
+          [side * 0.058, 0.058, 0.152],
+          [side * 0.092, 0.044, 0.142]
         ],
-        0.0032
+        0.0034
       )
     );
   }
   mkMesh(head, 'reference-brows', merged(browParts), HAIR_MAT);
 
-  // Smile: placed at z = 0.158 to sit cleanly flush on mouth surface
+  // Smile: placed at z = 0.152 to sit flush on mouth surface
   if (!_smileTex.tex) _smileTex.tex = createSmileTexture();
   const smileMat = new THREE.MeshStandardMaterial({
     map: _smileTex.tex,
@@ -639,7 +671,7 @@ function addFace(head, skinMat) {
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3
   });
-  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -0.084, 0.158);
+  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -0.084, 0.152);
 
   // Cheek blush: soft airbrushed rosy flush on chubby cheeks
   if (!_blushTex.tex) _blushTex.tex = createBlushTexture();
@@ -925,7 +957,7 @@ function hairGeometry(style) {
             [
               [x * 0.5, 0.188, 0.02],
               [x * 0.8, 0.174, -0.07],
-              [x,       0.098, -0.14],
+              [x, 0.098, -0.14],
               [x * 0.8, -0.04, -0.14]
             ],
             0.060,
@@ -939,10 +971,10 @@ function hairGeometry(style) {
       // ---- Boy: Modern Layered Side-Parted Schoolboy Cut ----
       // Accent locks following the diagonal side-swept fringe
       const boyAccents = [
-        [[ 0.065, 0.182, 0.035], [ 0.028, 0.146, 0.118], [-0.020, 0.098, 0.158], [-0.062, 0.052, 0.150]],
-        [[ 0.070, 0.180, 0.032], [ 0.090, 0.142, 0.112], [ 0.072, 0.095, 0.150], [ 0.038, 0.052, 0.148]],
+        [[0.065, 0.182, 0.035], [0.028, 0.146, 0.118], [-0.020, 0.098, 0.158], [-0.062, 0.052, 0.150]],
+        [[0.070, 0.180, 0.032], [0.090, 0.142, 0.112], [0.072, 0.095, 0.150], [0.038, 0.052, 0.148]],
         [[-0.032, 0.178, 0.032], [-0.065, 0.138, 0.110], [-0.096, 0.092, 0.146], [-0.108, 0.046, 0.138]],
-        [[ 0.010, 0.186, 0.040], [-0.035, 0.144, 0.125], [-0.075, 0.088, 0.152], [-0.090, 0.035, 0.142]]
+        [[0.010, 0.186, 0.040], [-0.035, 0.144, 0.125], [-0.075, 0.088, 0.152], [-0.090, 0.035, 0.142]]
       ];
       for (const pts of boyAccents) parts.push(hairRibbon(pts, 0.052, 0.015, 0.18));
 
@@ -953,9 +985,9 @@ function hairGeometry(style) {
           hairRibbon(
             [
               [x * 0.6, 0.176, -0.02],
-              [x * 0.8, 0.182,  0.03],
-              [x,       0.165,  0.08],
-              [x * 0.9, 0.118,  0.10]
+              [x * 0.8, 0.182, 0.03],
+              [x, 0.165, 0.08],
+              [x * 0.9, 0.118, 0.10]
             ],
             0.054,
             0.015,
@@ -989,7 +1021,7 @@ function hairGeometry(style) {
             [
               [x * 0.5, 0.185, -0.032],
               [x * 0.8, 0.130, -0.118],
-              [x,       0.032, -0.146],
+              [x, 0.032, -0.146],
               [x * 0.8, -0.06, -0.132]
             ],
             0.058,
@@ -1026,7 +1058,7 @@ function hairGeometry(style) {
           hairRibbon(
             [
               [side * 0.142, 0.040, -0.010],
-              [side * 0.215, 0.038,  0.018],
+              [side * 0.215, 0.038, 0.018],
               [side * 0.242, -0.035, 0.032],
               [side * 0.190, -0.125, 0.038]
             ],
@@ -1042,7 +1074,7 @@ function hairGeometry(style) {
             [
               [side * 0.144, 0.080, -0.025],
               [side * 0.222, 0.082, -0.015],
-              [side * 0.248, 0.020,  0.006],
+              [side * 0.248, 0.020, 0.006],
               [side * 0.202, -0.070, 0.018]
             ],
             0.070,
@@ -1057,12 +1089,12 @@ function hairGeometry(style) {
       parts.push(
         hairRibbon(
           [
-            [ 0.09, 0.12, -0.06],
-            [ 0.16, 0.16, -0.08],
-            [ 0.22, 0.08, -0.04],
-            [ 0.23, -0.03, 0.01],
-            [ 0.19, -0.15, 0.05],
-            [ 0.13, -0.24, 0.04]
+            [0.09, 0.12, -0.06],
+            [0.16, 0.16, -0.08],
+            [0.22, 0.08, -0.04],
+            [0.23, -0.03, 0.01],
+            [0.19, -0.15, 0.05],
+            [0.13, -0.24, 0.04]
           ],
           0.095,
           0.055,
@@ -1073,11 +1105,11 @@ function hairGeometry(style) {
       parts.push(
         hairRibbon(
           [
-            [ 0.10, 0.11, -0.04],
-            [ 0.17, 0.13, -0.04],
-            [ 0.21, 0.04,  0.01],
-            [ 0.19, -0.10, 0.05],
-            [ 0.12, -0.20, 0.05]
+            [0.10, 0.11, -0.04],
+            [0.17, 0.13, -0.04],
+            [0.21, 0.04, 0.01],
+            [0.19, -0.10, 0.05],
+            [0.12, -0.20, 0.05]
           ],
           0.078,
           0.042,
@@ -1359,16 +1391,26 @@ function sneakerBaseGeo() {
 }
 
 function addShoeDetails(shoe, side, isGirl) {
-  const soles = shared('ref-shoe-details-v22', () => {
+  const soles = shared('ref-shoe-details-v24', () => {
     const parts = [];
 
-    // Contoured rubber sole with toe spring
-    const sole = rounded(0.134, 0.026, 0.248, 0.012).clone();
-    sole.translate(0, -0.028, 0);
+    // Sculpted contoured sneaker outsole (rounded ergonomic profile — zero boxy plate)
+    const sole = new THREE.SphereGeometry(1, 24, 14);
+    const sp = sole.attributes.position;
+    for (let i = 0; i < sp.count; i++) {
+      let x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i);
+      const taper = z > 0.2 ? 1 - (z - 0.2) * 0.14 : 1;
+      let sx = x * 0.065 * taper;
+      let sy = Math.max(-0.55, Math.min(0.55, y)) * 0.022;
+      let sz = z * 0.124;
+      if (z > 0.45) sy += (z - 0.45) * 0.012;
+      sp.setXYZ(i, sx, sy - 0.022, sz);
+    }
+    sole.computeVertexNormals();
     parts.push(sole);
 
     // Front rubber toe cap
-    const toe = ball(0, -0.005, 0.088, 0.056, 0.022, 0.038);
+    const toe = ball(0, -0.006, 0.090, 0.054, 0.020, 0.036);
     parts.push(toe);
 
     // White shoe laces
@@ -1376,9 +1418,9 @@ function addShoeDetails(shoe, side, isGirl) {
       parts.push(
         tube(
           [
-            [-0.036, 0.034, -0.026 + i * 0.025],
-            [0,      0.040, -0.020 + i * 0.025],
-            [0.036,  0.034, -0.026 + i * 0.025]
+            [-0.034, 0.033, -0.026 + i * 0.024],
+            [0, 0.039, -0.020 + i * 0.024],
+            [0.034, 0.033, -0.026 + i * 0.024]
           ],
           0.0028
         )
@@ -1391,12 +1433,12 @@ function addShoeDetails(shoe, side, isGirl) {
   // Side decorative panel / swoosh
   const accentParts = [];
   for (const s of [-1, 1]) {
-    const g = rounded(0.004, 0.032, 0.105, 0.003).clone();
-    g.translate(s * 0.064, -0.002, -0.022);
+    const g = rounded(0.004, 0.028, 0.095, 0.002).clone();
+    g.translate(s * 0.062, -0.003, -0.020);
     accentParts.push(g);
   }
   const accentColor = isGirl ? '#f47ab6' : '#364c78';
-  mkMesh(shoe, 'reference-shoe-accent', merged(accentParts), mat(accentColor, 0.75));
+  mkMesh(shoe, 'reference-shoe-accent', merged(accentParts), mat(accentColor, 0.65));
 }
 
 // ============================================================
@@ -1488,17 +1530,19 @@ function addBackpackStraps(group) {
     straps.push(
       tube(
         [
-          [side * 0.095, 1.055, -0.115],
-          [side * 0.112, 1.080, -0.020],
-          [side * 0.106, 0.985, 0.092],
-          [side * 0.098, 0.835, 0.088],
-          [side * 0.095, 0.770, -0.070]
+          [side * 0.088, 1.045, -0.115],
+          [side * 0.106, 1.092, -0.005],
+          [side * 0.118, 1.005, 0.104],
+          [side * 0.122, 0.875, 0.095],
+          [side * 0.126, 0.785, -0.015],
+          [side * 0.102, 0.770, -0.110]
         ],
-        0.011
+        0.010,
+        22
       )
     );
   }
-  mkMesh(group, 'reference-backpack-straps', merged(straps), mat('#3a4f78', 0.78));
+  mkMesh(group, 'reference-backpack-straps', merged(straps), mat('#3a4f78', 0.68));
 
   const piping = [];
   for (const side of [-1, 1]) {
@@ -1667,18 +1711,34 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   scarfMesh.scale.set(1.08, 1.08, 1.08);
   scarfMesh.material = SCARF_R;
 
-  // Backpack
+  // Backpack (soft satin-sheen school bag)
   bag.geometry = shared('ref-bag-v22', () => rounded(0.255, 0.315, 0.145, 0.028));
   bag.position.set(0, 0.905, -0.145);
   bag.scale.set(1, 1, 1);
-  bag.material = mat(bagColors.girl, 0.72);
+  bag.material = new THREE.MeshPhysicalMaterial({
+    color: bagColors.girl,
+    roughness: 0.56,
+    sheen: 0.30,
+    sheenColor: new THREE.Color('#ffffff'),
+    clearcoat: 0.14,
+    clearcoatRoughness: 0.55
+  });
 
   pocket.geometry = shared('ref-bag-pocket-v22', () => rounded(0.198, 0.165, 0.055, 0.016));
   pocket.position.set(0, 0.855, -0.222);
   pocket.scale.set(1, 1, 1);
-  pocket.material = mat(bagColors.girl, 0.72);
+  pocket.material = new THREE.MeshPhysicalMaterial({
+    color: bagColors.girl,
+    roughness: 0.58,
+    sheen: 0.28,
+    sheenColor: new THREE.Color('#ffffff')
+  });
 
   addBackpackStraps(group);
+
+  // Store ground foot anchors for pro walk animation & attach grounded contact shadow
+  group.userData.humanProportions = { footX: 0.072, footY: 0.032, footZ: 0.015, legY: 0.450 };
+  attachContactShadow(group, 0.78, 0.88);
 
   // Hair submesh
   hair.userData = { style: null, grade: null };
@@ -1735,17 +1795,17 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   }
 
   // Collars
-  const boyCollar  = group.getObjectByName('reference-boy-collar');
+  const boyCollar = group.getObjectByName('reference-boy-collar');
   if (boyCollar) boyCollar.visible = !girl;
   const girlCollar = group.getObjectByName('reference-girl-collar');
   if (girlCollar) girlCollar.visible = girl;
-  const girlTrim   = group.getObjectByName('reference-girl-collar-trim');
+  const girlTrim = group.getObjectByName('reference-girl-collar-trim');
   if (girlTrim) girlTrim.visible = girl;
 
   // Belt (boys Grade 3+)
-  const beltLoops  = group.getObjectByName('reference-belt-loops');
+  const beltLoops = group.getObjectByName('reference-belt-loops');
   if (beltLoops) beltLoops.visible = !skirtMode;
-  const boyBelt    = group.getObjectByName('reference-boy-belt');
+  const boyBelt = group.getObjectByName('reference-boy-belt');
   if (boyBelt) boyBelt.visible = !skirtMode && grade >= 3;
   const beltBuckle = group.getObjectByName('reference-belt-buckle');
   if (beltBuckle) beltBuckle.visible = !skirtMode && grade >= 3;
@@ -1789,7 +1849,7 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
 
   // Backpack color
   const defaultBag = girl ? bagColors.girl : bagColors.boy;
-  const bagAccent  = accent && accent !== '#3d517a' ? accent : defaultBag;
+  const bagAccent = accent && accent !== '#3d517a' ? accent : defaultBag;
   bag.material.color.set(bagAccent);
   pocket.material.color.set(bagAccent).offsetHSL(0, -0.04, 0.06);
   const straps = group.getObjectByName('reference-backpack-straps');

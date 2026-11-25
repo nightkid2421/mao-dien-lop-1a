@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {normalizeAvatar,skinColors} from './avatar-config.js';
 import {applyStudentAppearance} from './avatar-details.js';
 import {syncAvatarGLB} from './avatar-model-loader.js';
+import {dampAngle} from './pro-animator.js';
 
 const gradeDescriptions = {
   1: {label: 'Lớp 1', title: 'GRADE 1 / LỚP 1', desc: 'Nhỏ nhắn, đáng yêu · Nơ hồng hai bên'},
@@ -267,7 +268,10 @@ export class AvatarEditor {
           this.updateArtwork();
         }
         if (this.model) {
-          this.model.rotation.y = Number(btn.dataset.angle);
+          this.targetRotY = Number(btn.dataset.angle);
+          if (this.motionPreference.matches) {
+            this.model.rotation.y = this.targetRotY;
+          }
           this.draw();
         }
       };
@@ -288,7 +292,10 @@ export class AvatarEditor {
 
         this.updateArtwork();
         if (this.model) {
-          this.model.rotation.y += Number(btn.dataset.turn) * Math.PI / 4;
+          this.targetRotY = (this.targetRotY ?? this.model.rotation.y) + Number(btn.dataset.turn) * Math.PI / 4;
+          if (this.motionPreference.matches) {
+            this.model.rotation.y = this.targetRotY;
+          }
           this.draw();
         }
       };
@@ -354,6 +361,7 @@ export class AvatarEditor {
 
       if (this.model) {
         this.model.rotation.y += dx * 0.015;
+        this.targetRotY = this.model.rotation.y;
         this.draw();
       }
 
@@ -458,24 +466,30 @@ export class AvatarEditor {
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
       this.renderer.setSize(280, 350);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.05;
+      this.renderer.toneMappingExposure = 1.10;
+      this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.dialog.querySelector('.avatar-preview').appendChild(this.renderer.domElement);
 
       this.scene = new THREE.Scene();
       const studioEnvironment = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(this.renderer);
       this.scene.environment = pmrem.fromScene(studioEnvironment, .04).texture;
-      this.scene.environmentIntensity = .35;
+      this.scene.environmentIntensity = .52;
       studioEnvironment.dispose();
       pmrem.dispose();
 
-      this.scene.add(new THREE.HemisphereLight('#edf5ff', '#8d816b', 1.3));
-      const sun = new THREE.DirectionalLight('#fff4e8', 2.3);
-      sun.position.set(3, 5, 4);
+      // Pro 3-point soft-box rig + pastel peach rim light (pro-3d-animator §1)
+      this.scene.add(new THREE.HemisphereLight('#fff4e6', '#d8c8be', 0.95));
+      const sun = new THREE.DirectionalLight('#fff6eb', 2.25);
+      sun.position.set(2.8, 4.8, 3.8);
       this.scene.add(sun);
 
-      const fill = new THREE.DirectionalLight('#dce9f5', 0.9);
-      fill.position.set(-3, 3, -2);
+      const fill = new THREE.DirectionalLight('#d4e7ff', 0.85);
+      fill.position.set(-3.2, 2.8, 1.8);
       this.scene.add(fill);
+
+      const rim = new THREE.DirectionalLight('#ffd6e2', 1.15);
+      rim.position.set(-1.6, 3.4, -3.5);
+      this.scene.add(rim);
 
       this.camera = new THREE.PerspectiveCamera(30, 280 / 350, .1, 20);
       this.camera.position.set(0, 0.94, 2.95);
@@ -488,6 +502,7 @@ export class AvatarEditor {
     this.currentPreset = 'pose';
     this.dialog.querySelectorAll('.btn-angle').forEach(b => b.classList.toggle('active', b.dataset.preset === 'pose'));
     this.model.rotation.y = 0.35; // Default 3/4 pleasing angle
+    this.targetRotY = 0.35;
     this.update();
 
     if (!this.frame) {
@@ -495,8 +510,11 @@ export class AvatarEditor {
       const animate = now => {
         this.frame = null;
         if (!this.dialog.open) return;
-        const delta = (now - lastTime) * 0.001;
+        const delta = Math.min((now - lastTime) * 0.001, 0.05);
         lastTime = now;
+        if (this.model && this.targetRotY !== undefined && !this.motionPreference.matches) {
+          this.model.rotation.y = dampAngle(this.model.rotation.y, this.targetRotY, 10, delta);
+        }
         if (this.model?.userData?.glbMixer) {
           this.model.userData.glbMixer.update(delta);
         } else if (this.model) {

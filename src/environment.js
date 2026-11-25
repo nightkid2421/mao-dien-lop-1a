@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sharedSphere, sharedCylinder, schoolMaterial, batchStaticMeshes } from './graphics-assets.js';
+import { applySquash, easeOutBack, easeOutCubic, easeInOutCubic, seg } from './pro-animator.js';
 
 function mergeParts(group, material) {
   const parts = group.children.filter(p => p.isMesh);
@@ -651,13 +652,24 @@ export function animateEnv(time, clouds, particles, grassTufts, butterflies, pet
     }
   }
 
-  /* Pigeons pecking and fluttering */
+  /* Pigeons pecking, anticipating takeoff, arcing, and settling with squash & stretch */
   for (const pig of pigeons) {
     const ud = pig.userData;
     if (ud.state === 'idle') {
-      ud.head.rotation.x = Math.sin(t * 6.5 + ud.phase) * 0.28;
+      // Rhythmic curious peck with soft hold (never constant robotic sine)
+      const peckCycle = (t * 0.9 + ud.phase) % 2.4;
+      const peck = seg(peckCycle, 0, 0.22, easeOutCubic) * (1 - seg(peckCycle, 0.22, 0.48, easeInOutCubic));
+      ud.head.rotation.x = peck * 0.42;
       ud.wingL.rotation.z = 0;
       ud.wingR.rotation.z = 0;
+      // Settle bounce after landing
+      if (ud.settleTime > 0) {
+        ud.settleTime = Math.max(0, ud.settleTime - 0.04);
+        const s = 1 - Math.sin(ud.settleTime * Math.PI * 2) * ud.settleTime * 0.22;
+        applySquash(pig, s);
+      } else {
+        pig.scale.set(1, 1, 1);
+      }
       if (!ud.onRoof && playerPos) {
         const dist = pig.position.distanceTo(playerPos);
         if (dist < 3.2) {
@@ -667,16 +679,36 @@ export function animateEnv(time, clouds, particles, grassTufts, butterflies, pet
       }
     } else if (ud.state === 'flying') {
       ud.flightTime += 0.024;
-      const progress = ud.flightTime / 2.2;
-      const flap = Math.sin(t * 34) * 0.85;
-      ud.wingL.rotation.z = flap;
-      ud.wingR.rotation.z = -flap;
-      pig.position.y = ud.basePos.y + Math.sin(progress * Math.PI) * 1.6;
-      pig.position.x = ud.basePos.x + Math.sin(progress * Math.PI * 2) * 1.2;
-      pig.position.z = ud.basePos.z + (1 - Math.cos(progress * Math.PI * 2)) * 0.8;
+      const progress = Math.min(1, ud.flightTime / 2.4);
+      if (progress < 0.12) {
+        // Anticipation crouch before liftoff (pro-3d-animator §5)
+        const c = seg(progress, 0, 0.12, easeInOutCubic);
+        applySquash(pig, 1 - c * 0.24);
+        ud.wingL.rotation.z = 0.25 * c;
+        ud.wingR.rotation.z = -0.25 * c;
+      } else {
+        const flyP = (progress - 0.12) / 0.88;
+        const arcY = Math.sin(flyP * Math.PI);
+        const flap = Math.sin(t * 36) * 0.92;
+        ud.wingL.rotation.z = flap;
+        ud.wingR.rotation.z = -flap;
+        pig.position.y = ud.basePos.y + arcY * 1.85;
+        pig.position.x = ud.basePos.x + Math.sin(flyP * Math.PI * 2) * 1.35;
+        pig.position.z = ud.basePos.z + (1 - Math.cos(flyP * Math.PI * 2)) * 0.88;
+        pig.rotation.y = Math.atan2(
+          Math.cos(flyP * Math.PI * 2) * 1.35,
+          Math.sin(flyP * Math.PI * 2) * 0.88
+        );
+        // Stretch on takeoff rise, ease to neutral at apex
+        const stretch = 1 + (1 - Math.abs(flyP - 0.18) * 2.2) * 0.14;
+        applySquash(pig, Math.max(0.95, stretch));
+      }
       if (progress >= 1) {
         ud.state = 'idle';
+        ud.settleTime = 1.0; // trigger landing squash + settle overshoot
         pig.position.copy(ud.basePos);
+        pig.rotation.y = 0;
+        applySquash(pig, 0.78);
       }
     }
   }

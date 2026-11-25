@@ -1,6 +1,7 @@
 import {animateHumanDetails} from './avatar-anatomy.js';
 import * as THREE from 'three';
 import {normalizeAvatar,avatarKey} from './avatar-config.js';
+import {updateProCharacterLocomotion} from './pro-animator.js';
 
 export function estimateServerClockOffset(data,sentAt,receivedAt) {
   return Number.isFinite(data.serverReceivedAt)
@@ -278,36 +279,23 @@ export class MultiplayerManager {
         const dx = remote.targetPos.x - remote.mesh.position.x;
         const dz = remote.targetPos.z - remote.mesh.position.z;
         const dist = Math.sqrt(dx * dx + dz * dz);
+        const moving = dist > 0.05;
 
-        if (dist > 0.05) {
-          remote.walkTime += dt * 11;
+        if (moving) {
           const lerpFactor = Math.min(1, dt * 7);
           remote.mesh.position.x += dx * lerpFactor;
           remote.mesh.position.z += dz * lerpFactor;
-          remote.mesh.position.y = Math.abs(Math.sin(remote.walkTime)) * 0.04;
-
-          // Rotation smoothing
-          let diff = remote.targetRot - remote.mesh.rotation.y;
-          while (diff < -Math.PI) diff += Math.PI * 2;
-          while (diff > Math.PI) diff -= Math.PI * 2;
-          remote.mesh.rotation.y += diff * Math.min(1, dt * 10);
-
-          // Walk limb swinging
-          if (remote.mesh.children[3]) remote.mesh.children[3].rotation.x = Math.sin(remote.walkTime) * 0.55;
-          if (remote.mesh.children[4]) remote.mesh.children[4].rotation.x = -Math.sin(remote.walkTime) * 0.55;
-          if (remote.mesh.children[5]) remote.mesh.children[5].position.z = 0.07 + Math.sin(remote.mesh.children[3].rotation.x) * 0.14;
-          if (remote.mesh.children[6]) remote.mesh.children[6].position.z = 0.07 + Math.sin(remote.mesh.children[4].rotation.x) * 0.14;
-          if (remote.mesh.children[7]) remote.mesh.children[7].rotation.x = -Math.sin(remote.walkTime) * 0.55;
-          if (remote.mesh.children[8]) remote.mesh.children[8].rotation.x = Math.sin(remote.walkTime) * 0.55;
-        } else {
-          remote.mesh.position.y = 0;
-          if (remote.mesh.children[3]) remote.mesh.children[3].rotation.x *= 0.85;
-          if (remote.mesh.children[4]) remote.mesh.children[4].rotation.x *= 0.85;
-          if (remote.mesh.children[5]) remote.mesh.children[5].position.z = 0.07;
-          if (remote.mesh.children[6]) remote.mesh.children[6].position.z = 0.07;
-          if (remote.mesh.children[7]) remote.mesh.children[7].rotation.x *= 0.85;
-          if (remote.mesh.children[8]) remote.mesh.children[8].rotation.x *= 0.85;
         }
+
+        updateProCharacterLocomotion(remote.mesh, {
+          dt,
+          moving,
+          targetYaw: moving ? remote.targetRot : null,
+          seated: false,
+          nowMs: performance.now(),
+          reducedMotion: this.avatarMotionPreference.matches,
+          cadence: 10.2
+        });
       }
 
       // Name tag projection
