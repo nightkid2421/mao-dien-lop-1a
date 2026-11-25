@@ -130,6 +130,36 @@ export function createApp(store){
   await store.query('UPDATE players SET password_hash=$1,salt=$2 WHERE id=$3',[newHash,newSalt,rows[0].id]);
   res.json({ok:true,player:rows[0]});
  });
+ app.post('/api/admin/set-score',async(req,res)=>{
+  const secret=req.body?.secret||req.headers['x-admin-secret'];
+  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
+  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+  const username=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase():'';
+  const name=typeof req.body?.name==='string'?req.body.name.trim():'';
+  const id=typeof req.body?.id==='string'?req.body.id.trim():'';
+  const score=req.body?.score;
+  if(!username&&!name&&!id)throw fail(400,'Thiếu username, tên hoặc ID tài khoản.');
+  if(!Number.isInteger(score)||score<-100000||score>1000000)throw fail(400,'Điểm phải là số nguyên hợp lệ.');
+  const updated=await store.transaction(async tx=>{
+   const {rows}=id
+    ? await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[id])
+    : username
+     ? await tx.query('SELECT * FROM players WHERE LOWER(username)=LOWER($1) FOR UPDATE',[username])
+     : await tx.query('SELECT * FROM players WHERE LOWER(name)=LOWER($1) FOR UPDATE',[name]);
+   if(!rows.length)throw fail(404,'Không tìm thấy tài khoản.');
+   if(rows.length>1){
+    const err=fail(409,'Tìm thấy nhiều tài khoản trùng tên. Hãy truyền username hoặc id chính xác.');
+    err.matches=rows.map(r=>({id:r.id,username:r.username,name:r.name,score:r.state?.score??0}));
+    throw err;
+   }
+   const row=rows[0];
+   const previousScore=row.state?.score??0;
+   row.state={...row.state,score};
+   const saved=(await tx.query('UPDATE players SET state=$1,revision=revision+1 WHERE id=$2 RETURNING id,username,name,revision,state',[JSON.stringify(row.state),row.id])).rows[0];
+   return {id:saved.id,username:saved.username,name:saved.name,previousScore,score:saved.state.score,revision:saved.revision};
+  });
+  res.json({ok:true,player:updated});
+ });
 
  async function mutate(req,change){const identity=await session(req);return store.transaction(async tx=>{
   const {rows}=await tx.query('SELECT * FROM players WHERE id=$1 FOR UPDATE',[identity.id]);const row=rows[0];

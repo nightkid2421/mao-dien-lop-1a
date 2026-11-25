@@ -100,4 +100,16 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
 
  const loginAdminReset=await request('/auth/login',{method:'POST',body:{username:'student_pw',password:'adminSetPass999'}});
  assert.equal(loginAdminReset.status,200);
+
+ // Admin set score
+ const badScoreAuth=await request('/admin/set-score',{method:'POST',body:{secret:'wrong',username:'student_pw',score:502}});
+ assert.equal(badScoreAuth.status,403);
+ const badScoreVal=await request('/admin/set-score',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',score:'502'}});
+ assert.equal(badScoreVal.status,400);
+ const setScore=await request('/admin/set-score',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',score:502}});
+ assert.equal(setScore.status,200);
+ assert.equal(setScore.data.player.previousScore,0);
+ assert.equal(setScore.data.player.score,502);
+ const meAfterScore=await request('/auth/me',{cookie:loginAdminReset.cookie});
+ assert.equal(meAfterScore.data.state.score,502);
 });
