@@ -1,0 +1,172 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import * as THREE from 'three';
+
+// Replace only the network GLB loader; keep real Three.js transforms, bones and mixer.
+const fixtureLoader = `export class GLTFLoader {
+  load(url, onLoad, _onProgress, onError) {
+    globalThis.__avatarGLBFixtureLoad(url, onLoad, onError);
+  }
+}`;
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'three/addons/loaders/GLTFLoader.js') {
+      return { url: `data:text/javascript,${encodeURIComponent(fixtureLoader)}`, shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  }
+});
+
+const fixtures = new Map();
+const requests = [];
+globalThis.__avatarGLBFixtureLoad = (url, onLoad, onError) => {
+  requests.push(url);
+  queueMicrotask(() => {
+    const create = fixtures.get(url);
+    if (create) onLoad(create());
+    else onError(new Error(`GLB fixture unavailable: ${url}`));
+  });
+};
+
+const { loadAvatarModel, syncAvatarGLB, updateAvatarGLBAnimation } =
+  await import('../src/avatar-model-loader.js');
+
+function staticGLB() {
+  const scene = new THREE.Group();
+  scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial()));
+  return { scene, animations: [] };
+}
+
+function skeletalGLB() {
+  const scene = new THREE.Group();
+  const mesh = new THREE.SkinnedMesh(new THREE.BoxGeometry(1, 2, 1), new THREE.MeshBasicMaterial());
+  const count = mesh.geometry.attributes.position.count;
+  const skinIndex = new Uint16Array(count * 4);
+  const skinWeight = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) skinWeight[i * 4] = 1;
+  mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+  mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+  const hip = new THREE.Bone();
+  hip.name = 'Hip';
+  mesh.add(hip);
+  mesh.bind(new THREE.Skeleton([hip]));
+  scene.add(mesh);
+  const clip = (name, angle) => new THREE.AnimationClip(name, 1, [
+    new THREE.NumberKeyframeTrack('Hip.rotation[z]', [0, 0.5, 1], [0, angle, 0])
+  ]);
+  return { scene, animations: [clip('Idle_Breath', 0.08), clip('Walk_Cycle', 0.6), clip('Wave_Greet', 0.3)] };
+}
+
+function actor(result) {
+  const group = new THREE.Group();
+  group.userData.blinkPhase = 0.25;
+  group.add(result.wrapper);
+  group.userData.glbAnim = result.animCtrl;
+  group.userData.glbMixer = result.mixer;
+  return group;
+}
+
+test('static GLB breathes at rest, hops while walking and resets when motion is reduced', async () => {
+  fixtures.set('/models/avatars/boy_grade1.glb', staticGLB);
+  const loaded = await loadAvatarModel('boy', 1);
+  assert.ok(loaded);
+  assert.equal(loaded.animCtrl, null);
+  assert.equal(loaded.wrapper.userData.grade, 1);
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(loaded.wrapper).getSize(new THREE.Vector3()).y - 1.44) < 1e-6);
+  const group = actor(loaded);
+  updateAvatarGLBAnimation(group, 'idle', 0.016, 0.5);
+  assert.equal(loaded.wrapper.position.y, 0);
+  assert.notEqual(loaded.wrapper.rotation.z, 0);
+  assert.notEqual(loaded.wrapper.scale.y, 1);
+  updateAvatarGLBAnimation(group, 'walk', 0.016, 0.2);
+  assert.ok(loaded.wrapper.position.y > 0);
+  assert.notEqual(loaded.wrapper.rotation.z, 0);
+  const walkVolume = loaded.wrapper.scale.x * loaded.wrapper.scale.y * loaded.wrapper.scale.z;
+  assert.ok(Math.abs(walkVolume - 1) < 1e-6);
+
+  updateAvatarGLBAnimation(group, 'walk', 0.016, 0.2, true);
+  assert.equal(loaded.wrapper.position.y, 0);
+  assert.deepEqual(loaded.wrapper.scale.toArray(), [1, 1, 1]);
+  assert.equal(loaded.wrapper.rotation.z, 0);
+  updateAvatarGLBAnimation(group, 'idle', 0.016, 0.5, false);
+  assert.notEqual(loaded.wrapper.scale.y, 1, 'turning reduced motion off resumes breathing');
+});
+
+test('skeletal GLB crossfades between clips and pauses mixer while motion is reduced', async () => {
+  fixtures.set('/models/avatars/girl_grade2.glb', skeletalGLB);
+  const loaded = await loadAvatarModel('girl', 2);
+  assert.ok(loaded?.animCtrl);
+  const group = actor(loaded);
+  const anim = loaded.animCtrl;
+  assert.equal(anim.currentState, 'idle');
+  assert.equal(anim.actions.idle.isRunning(), true);
+  const hip = loaded.model.getObjectByName('Hip');
+  assert.ok(hip?.isBone);
+  updateAvatarGLBAnimation(group, 'idle', 0.5);
+  assert.equal(anim.mixer.time, 0.1, 'large frame intervals are capped');
+  assert.notEqual(hip.rotation.z, 0, 'the mixer animates a cloned bone');
+
+  const fades = [];
+  const fade = anim.actions.idle.crossFadeTo;
+  anim.actions.idle.crossFadeTo = function (...args) {
+    fades.push(args);
+    return fade.apply(this, args);
+  };
+  updateAvatarGLBAnimation(group, 'walk', 0.05);
+  assert.equal(anim.currentState, 'walk');
+  assert.equal(anim.currentAction, anim.actions.walk);
+  assert.equal(anim.actions.walk.isRunning(), true);
+  assert.deepEqual(fades[0], [anim.actions.walk, 0.22, false]);
+  const frozenTime = anim.mixer.time;
+  const frozenAngle = hip.rotation.z;
+  updateAvatarGLBAnimation(group, 'wave', 0.05, 0, true);
+  assert.equal(anim.currentState, 'wave');
+  assert.equal(anim.mixer.time, frozenTime);
+  assert.equal(hip.rotation.z, frozenAngle);
+  updateAvatarGLBAnimation(group, 'wave', 0.05, 0, false);
+  assert.ok(anim.mixer.time > frozenTime);
+  updateAvatarGLBAnimation(group, 'unavailable', 0.016);
+  assert.equal(anim.currentState, 'idle', 'unknown states fall back to idle');
+});
+
+test('missing exact GLB tries the tier model before using procedural fallback', async () => {
+  fixtures.set('/models/avatars/boy_secondary.glb', staticGLB);
+  const loaded = await loadAvatarModel('boy', 6);
+  assert.ok(loaded);
+  assert.equal(loaded.wrapper.userData.url, '/models/avatars/boy_secondary.glb');
+  assert.deepEqual(requests.slice(-2), [
+    '/models/avatars/boy_grade6.glb', '/models/avatars/boy_secondary.glb'
+  ]);
+});
+
+test('failed GLB replacement restores procedural avatar and clears stale animation', async t => {
+  const oldWindow = globalThis.window;
+  globalThis.window = {};
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  });
+  const group = new THREE.Group();
+  for (const name of ['body', 'reference-skirt', 'reference-short-hips', 'pro-contact-shadow']) {
+    const part = new THREE.Group();
+    part.name = name;
+    group.add(part);
+  }
+  assert.equal(await syncAvatarGLB(group, { style: 'boy', grade: 1 }), true);
+  assert.equal(group.getObjectByName('body').visible, false);
+  assert.ok(group.getObjectByName('avatar-glb-container'));
+
+  assert.equal(await syncAvatarGLB(group, { style: 'girl', grade: 9, outfit: 'skirt' }), false);
+  assert.deepEqual(requests.slice(-2), [
+    '/models/avatars/girl_grade9.glb', '/models/avatars/girl_secondary.glb'
+  ]);
+  assert.equal(group.getObjectByName('avatar-glb-container'), undefined);
+  assert.equal(group.getObjectByName('body').visible, true);
+  assert.equal(group.getObjectByName('reference-skirt').visible, true);
+  assert.equal(group.getObjectByName('reference-short-hips').visible, false);
+  assert.equal(group.getObjectByName('pro-contact-shadow').visible, true);
+  assert.equal(group.userData.glbMixer, null);
+  assert.equal(group.userData.glbAnim, null);
+  assert.doesNotThrow(() => updateAvatarGLBAnimation(group, 'walk', 0.016, 1));
+});
