@@ -6,18 +6,11 @@ Trò chơi web 3D đặt trường THCS hai tầng cạnh trường tiểu học
 
 Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn).
 
-Bản sửa 10/11/2026 gỡ bộ tải AdSense và hai vị trí quảng cáo khỏi toàn bộ game, gồm đăng nhập, chọn nhân vật, sân trường và bài học trong game. Theo yêu cầu tiếp theo, chỉ 5 trang bài học công khai `/hoc-lieu/*.html` được đặt lại một đơn vị hiển thị trong luồng sau 10 câu hỏi, trước phần thực hành. Không có quảng cáo trên `/`, `/hoc-lieu.html`, `/gioi-thieu.html`, `/huong-dan.html` và `/privacy.html`. Thẻ xác minh publisher trong index.html và /ads.txt được giữ; chúng không tự tải quảng cáo. Không bật Auto ads.
-
-- `/gioi-thieu.html`: mục đích, phạm vi và giới hạn của học liệu.
-- `/huong-dan.html`: cách vào lớp, chọn môn và lưu tiến độ.
-- `/hoc-lieu.html`: bài mẫu công khai, có đề, gợi ý/đáp án và hoạt động thực hành; không cần đăng nhập hoặc WebGL.
-- `scripts/build-public-learning.mjs` dựng trang mẫu từ dữ liệu thật và sinh allowlist chính xác 5 URL trong `public/lesson-ads-config.js` khi `npm run build`.
-- `public/lesson-ads.js` chỉ gọi SDK trên hostname production class.id.vn/www.class.id.vn và đúng allowlist; môi trường localhost, preview và kiểm thử mặc định không gọi Google. Tests bật riêng hàm khởi tạo trong module đã chặn network và dùng SDK giả.
-- Mỗi trang chỉ khởi tạo một lần, dùng publisher `ca-pub-3118526872076971`, slot banner đã có `9245322165`. Kích thước CSS 250×250 / 468×60 / 728×90 theo viewport, trong luồng đọc, không sticky/overlay. Quảng cáo có nhãn riêng và khoảng cách 64px với các mục nội dung hai bên.
-- Mỗi đơn vị có `data-tag-for-age-treatment="1"` (TFAT CHILD), theo [tài liệu AdSense hiện hành](https://support.google.com/adsense/answer/3248194?hl=en-GB). Không gửi dữ liệu tài khoản/học tập/chat trong tham số quảng cáo. CSS responsive theo [hướng dẫn Google](https://support.google.com/adsense/answer/9183363?hl=en).
-- Các liên kết công khai hiển thị cả trước đăng nhập. `/privacy.html` mô tả đúng phạm vi 5 trang có thể tải quảng cáo.
-
-Việc sửa mã không tự gỡ lỗi xét duyệt. Chỉ gửi yêu cầu xem xét sau khi kiểm tra bản production. Tài khoản còn cần hoàn tất xác minh địa chỉ riêng; việc sửa website không thay thế bước đó và không bảo đảm Google phê duyệt.
+- `/gioi-thieu.html`, `/huong-dan.html` và `/hoc-lieu.html` mở trực tiếp từ trang chủ. Kho học liệu có 36 bài mẫu cho lớp 1–9, mỗi bài có đề, gợi ý, đáp án và phần thực hành. Nội dung đọc không yêu cầu tài khoản hoặc WebGL.
+- `scripts/build-public-learning.mjs` dựng HTML tĩnh, sơ đồ trang và danh sách URL được phép tải quảng cáo. `/robots.txt` trỏ tới sơ đồ trên tên miền chuẩn.
+- `public/lesson-ads.js` chỉ tải SDK trên `class.id.vn` hoặc `www.class.id.vn` và đúng URL trong danh sách. Mỗi bài mẫu có hai vị trí trong luồng đọc. Trang Học liệu và Hướng dẫn có mỗi trang một vị trí. Các khung trống được ẩn khi SDK lỗi hoặc Google không trả quảng cáo.
+- Trong trường 3D, `src/study-ads.js` chỉ hiển thị một vị trí tách khỏi bảng và nút điều khiển trên máy tính đủ lớn khi đã vào bài và có nội dung học. Trang đăng nhập, sân trường, Giới thiệu và Quyền riêng tư không tải quảng cáo.
+- Các đơn vị quảng cáo dùng `data-tag-for-age-treatment="1"` ([tài liệu AdSense](https://support.google.com/adsense/answer/3248194?hl=en-GB)). Thẻ xác minh trong `index.html` và tệp `/ads.txt` dùng cùng mã nhà xuất bản. Xem `/privacy.html` để biết phạm vi và cách xử lý dữ liệu.
 
 ## Tài khoản và đồng bộ
 

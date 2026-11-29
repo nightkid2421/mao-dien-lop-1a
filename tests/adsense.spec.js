@@ -276,12 +276,30 @@ for (const width of [320, 390, 768, 1280]) {
 test('a blocked SDK leaves the article and answer controls usable without retrying', async ({ page }) => {
   const state = await fakeSdk(page, { fail: true });
   await page.goto(base + lessonPaths[0]);
+  const panels = page.locator('[data-lesson-ad]');
+  await expect(panels).toHaveCount(2);
+  for (const panel of await panels.all()) await expect(panel).toBeHidden();
   await requestTestAd(page);
-  await expect(page.locator('[data-lesson-ad="mid"]')).toHaveAttribute('data-ad-state', 'unavailable');
-  await expect(page.locator('[data-lesson-ad="end"]')).toHaveAttribute('data-ad-state', 'unavailable');
+  for (const panel of await panels.all()) {
+    await expect(panel).toHaveAttribute('data-ad-state', 'unavailable');
+    await expect(panel).toBeHidden();
+  }
   await page.locator('summary').first().click();
   await expect(page.locator('details').first()).toHaveAttribute('open', '');
   await requestTestAd(page);
   expect(state.scripts).toHaveLength(1);
   expect(state.errors).toEqual([]);
+});
+
+test('an unfilled ad collapses while the other ad stays visible', async ({ page }) => {
+  await fakeSdk(page);
+  await page.goto(base + lessonPaths[0]);
+  await requestTestAd(page);
+  const mid = page.locator('[data-lesson-ad="mid"]');
+  const end = page.locator('[data-lesson-ad="end"]');
+  await expect(mid).toHaveAttribute('data-ad-state', 'requested');
+  await expect(mid).toBeVisible();
+  await mid.locator('ins.adsbygoogle').evaluate(unit => unit.dataset.adStatus = 'unfilled');
+  await expect(mid).toBeHidden();
+  await expect(end).toBeVisible();
 });

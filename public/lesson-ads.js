@@ -28,6 +28,7 @@ export function initLessonAds({ serveAds = productionHosts.has(location.hostname
     unit.dataset.adSlot = adSlot;
     unit.dataset.tagForAgeTreatment = '1';
     host.replaceChildren(unit);
+    panel.dataset.adState = 'loading';
     return { panel, unit };
   });
 
