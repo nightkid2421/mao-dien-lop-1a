@@ -20,7 +20,18 @@ const payload=row=>({player:publicPlayer(row),state:row.state,revision:row.revis
 const cookieToken=req=>(req.headers.cookie||'').split(';').map(p=>p.trim()).find(p=>p.startsWith(cookieName+'='))?.slice(cookieName.length+1);
 const cookieOptions={httpOnly:true,sameSite:'strict',secure:process.env.VERCEL==='1'||process.env.COOKIE_SECURE==='true',path:'/',maxAge:30*86400000};
 
-export function createApp(store){
+export function createApp(store,{adminSecret=process.env.ADMIN_SECRET}={}){
+ const adminSecretHash=typeof adminSecret==='string'&&adminSecret.trim()
+  ? Buffer.from(hash(adminSecret),'hex')
+  : null;
+ function requireAdmin(req,_res,next){
+  const supplied=req.body?.secret||req.get('x-admin-secret');
+  if(!adminSecretHash||typeof supplied!=='string'||!supplied||
+     !timingSafeEqual(Buffer.from(hash(supplied),'hex'),adminSecretHash)){
+   return next(fail(403,'Không có quyền quản trị.'));
+  }
+  next();
+ }
  const app=express();app.disable('x-powered-by');
  app.use('/api',(_req,res,next)=>{res.set('Cache-Control','no-store');res.set('X-Content-Type-Options','nosniff');next();});
  app.use('/api',express.json({limit:'64kb'}));
@@ -99,10 +110,7 @@ export function createApp(store){
   res.clearCookie(cookieName,{...cookieOptions,maxAge:undefined});
   res.json({ok:true});
  });
- app.post('/api/admin/remove-player',async(req,res)=>{
-  const secret=req.body?.secret||req.headers['x-admin-secret'];
-  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
-  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+ app.post('/api/admin/remove-player',requireAdmin,async(req,res)=>{
   const target=typeof req.body?.name==='string'?req.body.name.trim():'';
   const id=typeof req.body?.id==='string'?req.body.id.trim():'';
   if(!target&&!id)throw fail(400,'Thiếu tên hoặc ID tài khoản cần xóa.');
@@ -115,10 +123,7 @@ export function createApp(store){
   }
   res.json({ok:true,deleted:rows});
  });
- app.post('/api/admin/reset-password',async(req,res)=>{
-  const secret=req.body?.secret||req.headers['x-admin-secret'];
-  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
-  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+ app.post('/api/admin/reset-password',requireAdmin,async(req,res)=>{
   const target=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase():'';
   const newPassword=req.body?.newPassword;
   if(!target)throw fail(400,'Thiếu tên đăng nhập cần đổi mật khẩu.');
@@ -130,10 +135,7 @@ export function createApp(store){
   await store.query('UPDATE players SET password_hash=$1,salt=$2 WHERE id=$3',[newHash,newSalt,rows[0].id]);
   res.json({ok:true,player:rows[0]});
  });
- app.post('/api/admin/set-score',async(req,res)=>{
-  const secret=req.body?.secret||req.headers['x-admin-secret'];
-  const expected=process.env.ADMIN_SECRET||'mao-dien-admin-sec-98f2b7a1e0c4';
-  if(!secret||secret!==expected)throw fail(403,'Không có quyền quản trị.');
+ app.post('/api/admin/set-score',requireAdmin,async(req,res)=>{
   const username=typeof req.body?.username==='string'?req.body.username.trim().toLowerCase():'';
   const name=typeof req.body?.name==='string'?req.body.name.trim():'';
   const id=typeof req.body?.id==='string'?req.body.id.trim():'';

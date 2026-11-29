@@ -1,12 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {randomBytes} from 'node:crypto';
 import {createStore} from '../server/store.js';
 import {MATH_VERSION} from '../src/math-curriculum.js';
 import {createApp} from '../server/app.js';
 
 test('accounts synchronize across clients; server owns scores, sessions and revisions',async t=>{
- const store=await createStore({url:'',localPath:':memory:'});const server=createApp(store).listen(0,'127.0.0.1');await once(server,'listening');
+ const adminSecret=randomBytes(32).toString('hex');
+ const store=await createStore({url:'',localPath:':memory:'});const server=createApp(store,{adminSecret}).listen(0,'127.0.0.1');await once(server,'listening');
  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await store.close();});
  const base='http://127.0.0.1:'+server.address().port;
  async function request(path,{cookie,method='GET',body,origin}={}){const response=await fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json','X-School-Client':'1',...(cookie?{Cookie:cookie}:{}),...(origin?{Origin:origin}:{})},...(body?{body:JSON.stringify(body)}:{})});return {status:response.status,data:await response.json(),cookie:response.headers.get('set-cookie')?.split(';')[0]};}
@@ -55,7 +57,7 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
 
  const delForbidden=await request('/admin/remove-player',{method:'POST',body:{secret:'wrong-secret',name:'student_b'}});
  assert.equal(delForbidden.status,403);
- const delAdmin=await request('/admin/remove-player',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',name:'student_b'}});
+ const delAdmin=await request('/admin/remove-player',{method:'POST',body:{secret:adminSecret,name:'student_b'}});
  assert.equal(delAdmin.status,200);
  assert.equal(delAdmin.data.deleted.length,1);
  assert.equal(delAdmin.data.deleted[0].username,'student_b');
@@ -94,7 +96,7 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  assert.equal(changeFromLogin.status,200);
 
  // Admin reset password
- const adminReset=await request('/admin/reset-password',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',newPassword:'adminSetPass999'}});
+ const adminReset=await request('/admin/reset-password',{method:'POST',body:{secret:adminSecret,username:'student_pw',newPassword:'adminSetPass999'}});
  assert.equal(adminReset.status,200);
  assert.equal(adminReset.data.player.username,'student_pw');
 
@@ -104,12 +106,40 @@ test('accounts synchronize across clients; server owns scores, sessions and revi
  // Admin set score
  const badScoreAuth=await request('/admin/set-score',{method:'POST',body:{secret:'wrong',username:'student_pw',score:502}});
  assert.equal(badScoreAuth.status,403);
- const badScoreVal=await request('/admin/set-score',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',score:'502'}});
+ const badScoreVal=await request('/admin/set-score',{method:'POST',body:{secret:adminSecret,username:'student_pw',score:'502'}});
  assert.equal(badScoreVal.status,400);
- const setScore=await request('/admin/set-score',{method:'POST',body:{secret:'mao-dien-admin-sec-98f2b7a1e0c4',username:'student_pw',score:502}});
+ const setScore=await request('/admin/set-score',{method:'POST',body:{secret:adminSecret,username:'student_pw',score:502}});
  assert.equal(setScore.status,200);
  assert.equal(setScore.data.player.previousScore,0);
  assert.equal(setScore.data.player.score,502);
  const meAfterScore=await request('/auth/me',{cookie:loginAdminReset.cookie});
  assert.equal(meAfterScore.data.state.score,502);
+});
+
+
+test('admin mutations deny access before touching storage when configuration is disabled',async t=>{
+ const original=process.env.ADMIN_SECRET;
+ delete process.env.ADMIN_SECRET;
+ t.after(()=>{
+  if(original===undefined)delete process.env.ADMIN_SECRET;
+  else process.env.ADMIN_SECRET=original;
+ });
+ for(const [label,options] of [['unset',undefined],['empty',{adminSecret:''}],['blank',{adminSecret:'   '}]]) {
+  await t.test(label,async sub=>{
+   let access=0;
+   const store={query(){access++;throw new Error('Unexpected storage access');},transaction(){access++;throw new Error('Unexpected storage access');}};
+   const server=createApp(store,options).listen(0,'127.0.0.1');
+   sub.after(()=>new Promise((resolve,reject)=>server.close(err=>err?reject(err):resolve())));
+   await once(server,'listening');
+   for(const path of ['remove-player','reset-password','set-score']){
+    const response=await fetch(`http://127.0.0.1:${server.address().port}/api/admin/${path}`,{
+     method:'POST',headers:{'Content-Type':'application/json','X-School-Client':'1'},
+     body:JSON.stringify({secret:randomBytes(32).toString('hex')})
+    });
+    assert.equal(response.status,403);
+    await response.json();
+   }
+   assert.equal(access,0);
+  });
+ }
 });

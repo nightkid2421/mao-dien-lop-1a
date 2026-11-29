@@ -62,6 +62,8 @@ Kiểm thử trình duyệt cần chạy `npx playwright install chromium`. Ki�
 
 Không commit .env, .vercel, data, node_modules, kết quả kiểm thử hoặc bản build. Push main sau khi nối GitHub sẽ kích hoạt deployment mới. GitHub Actions kiểm tra server và build trên mỗi lần push.
 
+Các thao tác quản trị tài khoản và điểm mặc định bị khóa. Chỉ khi thực sự cần, đặt một khóa máy chủ ngẫu nhiên, riêng cho môi trường đó, trong biến `ADMIN_SECRET` rồi triển khai lại. Không đưa khóa vào mã nguồn, không dùng lại khóa cũ và không thêm tiền tố `VITE_`. Không cần biến này để người dùng đã đăng nhập tự xóa tài khoản.
+
 Nếu đăng nhập báo chưa kết nối database, kiểm tra database đã nối đúng project/môi trường và redeploy. Hiện chưa có quên mật khẩu/email xác minh hoặc quản trị giáo viên; có hiện diện nhiều người, trò chuyện theo khu vực và khóa chỗ chơi dùng chung; chưa có cổng chấm/duyệt bài của giáo viên.
 
 ## Nội dung và điều khiển
