@@ -155,7 +155,12 @@ test('failed GLB replacement restores procedural avatar and clears stale animati
   }
   assert.equal(await syncAvatarGLB(group, { style: 'boy', grade: 1 }), true);
   assert.equal(group.getObjectByName('body').visible, false);
-  assert.ok(group.getObjectByName('avatar-glb-container'));
+  const active = group.getObjectByName('avatar-glb-container');
+  assert.ok(active);
+  group.getObjectByName('body').visible = true;
+  assert.equal(await syncAvatarGLB(group, { style: 'boy', grade: 1 }), true);
+  assert.equal(group.getObjectByName('avatar-glb-container'), active);
+  assert.equal(group.getObjectByName('body').visible, false);
 
   assert.equal(await syncAvatarGLB(group, { style: 'girl', grade: 9, outfit: 'skirt' }), false);
   assert.deepEqual(requests.slice(-2), [

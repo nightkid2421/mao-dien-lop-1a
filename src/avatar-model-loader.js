@@ -232,6 +232,7 @@ export async function syncAvatarGLB(group, avatarValue) {
 
   let container = group.getObjectByName('avatar-glb-container');
   if (container && container.userData.style === style && container.userData.grade === grade) {
+    if (grade === 1) toggleProceduralParts(group, false);
     return true;
   }
   if (container) {
