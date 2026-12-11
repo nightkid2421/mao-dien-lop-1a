@@ -20,6 +20,9 @@ import { applySquash } from './pro-animator.js';
 
 const modelCache = new Map();
 const gltfLoader = new GLTFLoader();
+const availableTeacherModels = new Set(
+  typeof __TEACHER_MODEL_URLS__ === 'undefined' ? [] : __TEACHER_MODEL_URLS__
+);
 
 if (typeof window !== 'undefined') {
   try {
@@ -205,6 +208,7 @@ export async function loadAvatarModel(style = 'boy', grade = 1) {
 export async function loadTeacherModel(gender = 'female') {
   const g = gender === 'male' ? 'male' : 'female';
   const url = getTeacherModelUrl(g);
+  if (!availableTeacherModels.has(url)) return null;
   const gltf = await loadRawGLTF(url);
   if (!gltf || !gltf.scene) return null;
   return instantiateGLTF(gltf, teacherHeights[g], { teacher: true, gender: g, url });
@@ -276,6 +280,7 @@ export async function syncTeacherGLB(group, gender = 'female') {
   if (group.userData.lastGLBSyncId !== syncId) return false;
 
   if (!result) {
+    toggleProceduralParts(group, true);
     group.userData.glbMixer = null;
     group.userData.glbAnim = null;
     return false;

@@ -29,8 +29,11 @@ globalThis.__avatarGLBFixtureLoad = (url, onLoad, onError) => {
   });
 };
 
-const { loadAvatarModel, syncAvatarGLB, updateAvatarGLBAnimation } =
+// Model the build's discovery of a female asset but no male asset.
+globalThis.__TEACHER_MODEL_URLS__ = ['/models/avatars/teacher_female.glb'];
+const { loadAvatarModel, syncAvatarGLB, updateAvatarGLBAnimation, loadTeacherModel, syncTeacherGLB } =
   await import('../src/avatar-model-loader.js');
+delete globalThis.__TEACHER_MODEL_URLS__;
 
 function staticGLB() {
   const scene = new THREE.Group();
@@ -174,4 +177,38 @@ test('failed GLB replacement restores procedural avatar and clears stale animati
   assert.equal(group.userData.glbMixer, null);
   assert.equal(group.userData.glbAnim, null);
   assert.doesNotThrow(() => updateAvatarGLBAnimation(group, 'walk', 0.016, 1));
+});
+
+test('teacher assets absent from the build cause no network request', async () => {
+  const before = requests.length;
+  assert.equal(await loadTeacherModel('male'), null);
+  assert.equal(await loadTeacherModel('male'), null);
+  assert.equal(requests.length, before);
+});
+
+test('available teacher GLB loads and missing replacement restores the existing teacher', async t => {
+  const oldWindow = globalThis.window;
+  globalThis.window = {};
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  });
+  fixtures.set('/models/avatars/teacher_female.glb', staticGLB);
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = 'teacher-body';
+  group.add(body);
+  assert.equal(await syncTeacherGLB(group, 'female'), true);
+  assert.equal(body.visible, false);
+  const model = group.getObjectByName('avatar-glb-container');
+  assert.equal(model.userData.url, '/models/avatars/teacher_female.glb');
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3()).y - 1.68) < 1e-6);
+
+  const before = requests.length;
+  assert.equal(await syncTeacherGLB(group, 'male'), false);
+  assert.equal(requests.length, before);
+  assert.equal(group.getObjectByName('avatar-glb-container'), undefined);
+  assert.equal(body.visible, true);
+  assert.equal(group.userData.glbMixer, null);
+  assert.equal(group.userData.glbAnim, null);
 });

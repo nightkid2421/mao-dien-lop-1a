@@ -3,7 +3,9 @@
 
 Hệ thống (`src/avatar-model-loader.js`) đã tích hợp sẵn **GLTFLoader + DRACOLoader + SkeletonUtils + Animation State Machine** (tự động chuyển mượt giữa `idle` / `walk` / `wave` / `sit`).
 
-Chỉ cần đặt file `.glb` vào thư mục `public/models/avatars/` này, web sẽ **tự động thay thế** nhân vật dựng bằng code sang mô hình **3D người thật** ở cả sân trường lẫn lớp học (nếu chưa có file nào thì tự fallback an toàn sang mô hình có sẵn, không bao giờ lỗi).
+Đặt file `.glb` vào thư mục `public/models/avatars/` để dùng thay cho nhân vật dựng bằng code. Khi chưa có mô hình giáo viên, ứng dụng giữ nguyên cô giáo và Thầy Thái dựng sẵn, không gửi yêu cầu tới tệp bị thiếu.
+
+Vite xác định danh sách GLB giáo viên có trên đĩa khi khởi động hoặc dựng bản phát hành. Sau khi thêm `teacher_female.glb` hoặc `teacher_male.glb`, khởi động lại dev server hoặc chạy `npm run build` và triển khai lại. Nếu một GLB đã được phát hành nhưng tải thất bại, ứng dụng vẫn dùng nhân vật dựng sẵn.
 
 ---
 
