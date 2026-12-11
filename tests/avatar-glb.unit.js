@@ -198,6 +198,13 @@ test('available teacher GLB loads and missing replacement restores the existing 
   const body = new THREE.Group();
   body.name = 'teacher-body';
   group.add(body);
+  const placeholder = new THREE.Group();
+  placeholder.name = 'legacy-placeholder';
+  placeholder.visible = false;
+  group.add(placeholder);
+  assert.equal(await syncTeacherGLB(group, 'male'), false);
+  assert.equal(body.visible, true);
+  assert.equal(placeholder.visible, false);
   assert.equal(await syncTeacherGLB(group, 'female'), true);
   assert.equal(body.visible, false);
   const model = group.getObjectByName('avatar-glb-container');
@@ -209,6 +216,7 @@ test('available teacher GLB loads and missing replacement restores the existing 
   assert.equal(requests.length, before);
   assert.equal(group.getObjectByName('avatar-glb-container'), undefined);
   assert.equal(body.visible, true);
+  assert.equal(placeholder.visible, false);
   assert.equal(group.userData.glbMixer, null);
   assert.equal(group.userData.glbAnim, null);
 });

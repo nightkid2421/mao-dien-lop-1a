@@ -39,6 +39,7 @@ for (const target of targets) for (const width of [390, 1280]) {
           window.teacherTestState = () => [teacherOutside, secondaryTeacher, classroomTeacher, secondaryClassroomTeacher].map(group => ({
             gender: group.userData.teacherStyle,
             visibleBodyParts: group.children.filter(part => part.visible && part.isMesh).length,
+            hiddenPlaceholders: group.children.slice(9, 11).every(part => !part.visible),
             height: new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).y
           }));
         ` });
@@ -52,6 +53,7 @@ for (const target of targets) for (const width of [390, 1280]) {
       expect(teachers.map(teacher => teacher.gender).sort()).toEqual(['female', 'female', 'male', 'male']);
       for (const teacher of teachers) {
         expect(teacher.visibleBodyParts).toBeGreaterThanOrEqual(9);
+        expect(teacher.hiddenPlaceholders).toBe(true);
         expect(teacher.height).toBeGreaterThan(1.4);
         expect(teacher.height).toBeLessThan(2.5);
       }

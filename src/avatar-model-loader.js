@@ -19,6 +19,7 @@ import { applySquash } from './pro-animator.js';
 // ============================================================
 
 const modelCache = new Map();
+const teacherProceduralVisibility = new WeakMap();
 const gltfLoader = new GLTFLoader();
 const availableTeacherModels = new Set(
   typeof __TEACHER_MODEL_URLS__ === 'undefined' ? [] : __TEACHER_MODEL_URLS__
@@ -280,12 +281,19 @@ export async function syncTeacherGLB(group, gender = 'female') {
   if (group.userData.lastGLBSyncId !== syncId) return false;
 
   if (!result) {
-    toggleProceduralParts(group, true);
+    for (const [part, visible] of teacherProceduralVisibility.get(group) || []) {
+      part.visible = visible;
+    }
     group.userData.glbMixer = null;
     group.userData.glbAnim = null;
     return false;
   }
 
+  // Remember authored visibility: legacy placeholders must stay hidden when
+  // returning from an external model to the built-in teacher.
+  if (!teacherProceduralVisibility.has(group)) {
+    teacherProceduralVisibility.set(group, group.children.map(part => [part, part.visible]));
+  }
   // Hide procedural teacher parts, keep only the realistic GLB
   toggleProceduralParts(group, false);
   group.scale.setScalar(1.0);
