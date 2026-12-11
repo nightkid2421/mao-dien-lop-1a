@@ -1,8 +1,9 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { course, lessonInfo, buildCourseLesson, subjectForGrade } from '../src/curriculum/index.js';
+import { lessonNotes, publicTaskEdits } from './public-lesson-notes.mjs';
 
-// Curated SEO public library across Grades 1-9 (preserves all 9 original URLs + expands to 36 lessons).
+// Public lessons keep stable URLs and include topic-specific teaching notes.
 export const selections = [
   // Grade 1
   { grade: 1, subject: 'math', level: 10, slug: 'toan-1-cong-trong-pham-vi-10', intro: 'Dùng que tính hoặc chấm tròn để ghép hai nhóm. Em thử đếm tất cả, rồi viết phép cộng tương ứng. Chỉ xem đáp án sau khi đã tự làm.' },
@@ -58,7 +59,7 @@ const nav = `<a class="skip" href="#noi-dung">Đến nội dung</a><header><a cl
 export function page(title, description, body, path, { lessonAds = false, jsonLd = null } = {}) {
   const ldTag = jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : '';
   return `<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Trường học 3D Tiểu học &amp; THCS</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://www.class.id.vn${path}"><link rel="stylesheet" href="/reading.css">${lessonAds ? adSizeStyle : ''}${ldTag}</head><body>${nav}<main id="noi-dung">${body}</main><footer><p>Học liệu bổ trợ do dự án tự biên soạn theo CT GDPT 2018 (Lớp 1–9). Mô hình trường 3D mang tính minh họa.</p><a href="/privacy.html">Quyền riêng tư</a> · <a href="/huong-dan.html">Cách sử dụng</a></footer>${lessonAds ? '<script type="module" src="/lesson-ads.js"></script>' : ''}</body></html>\n`;
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} · Trường học 3D Tiểu học &amp; THCS</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="https://www.class.id.vn${path}"><link rel="stylesheet" href="/reading.css">${lessonAds ? adSizeStyle : ''}${ldTag}</head><body>${nav}<main id="noi-dung">${body}</main><footer><p>Học liệu luyện tập bổ trợ lớp 1–9 do dự án biên soạn. Mô hình trường 3D mang tính minh họa.</p><a href="/privacy.html">Quyền riêng tư</a> · <a href="/huong-dan.html">Cách sử dụng</a> · <a href="/bien-soan.html">Biên soạn học liệu</a></footer>${lessonAds ? '<script type="module" src="/lesson-ads.js"></script>' : ''}</body></html>\n`;
 }
 
 const makeAdSlot = slotPos => `<aside class="lesson-ad" aria-label="Quảng cáo" data-lesson-ad="${slotPos}"><p class="ad-label">Quảng cáo</p><div class="lesson-ad-slot"></div></aside>`;
@@ -67,12 +68,17 @@ await mkdir(root + 'hoc-lieu', { recursive: true });
 const write = (path, html) => writeFile(root + path, html.replace(/[ \t]+$/gm, ''));
 
 const renderExercise = task => `<li><p class="question">${esc(task.prompt)}</p>${task.options ? `<p class="options">Lựa chọn: ${task.options.map(esc).join(' · ')}</p>` : ''}<details><summary>Gợi ý và đáp án</summary><p>${esc(task.hint)}</p><p><strong>Đáp án:</strong> ${esc(task.answer)}</p></details></li>`;
+const renderNotes = notes => `<section id="bai-giang" class="teaching-notes"><h2>Hiểu bài trước khi luyện</h2><p>${esc(notes.explanation)}</p><div class="worked-example"><h3>Ví dụ có lời giải</h3><p>${esc(notes.example)}</p></div><h3>Chỗ dễ nhầm</h3><p>${esc(notes.misconception)}</p></section>`;
 
 for (const item of selections) {
-  const { grade, subject, level, slug, intro } = item;
+  const { grade, subject, level, slug } = item;
   const info = lessonInfo(grade, subject, level);
-  const tasks = buildCourseLesson(grade, subject, level);
-  if (!info || tasks.length !== 10 || tasks.some(t => !t.prompt || t.answer == null || !t.hint)) {
+  const notes = lessonNotes[slug];
+  const tasks = publicTaskEdits[slug]
+    ? publicTaskEdits[slug].map(([prompt, answer, hint]) => ({ prompt, answer, hint }))
+    : buildCourseLesson(grade, subject, level);
+  const uniqueTasks = new Set(tasks.map(t => JSON.stringify([t.prompt, t.options ?? []])));
+  if (!info || !notes || ['focus', 'explanation', 'example', 'misconception', 'practice', 'check'].some(key => !notes[key]) || tasks.length !== 10 || uniqueTasks.size !== 10 || tasks.some(t => !t.prompt || t.answer == null || !t.hint)) {
     throw new Error(`Invalid public lesson: ${slug}`);
   }
   const passages = [...new Set(tasks.map(t => t.passage).filter(Boolean))];
@@ -83,24 +89,27 @@ for (const item of selections) {
   const firstHalf = tasks.slice(0, 5).map(renderExercise).join('');
   const secondHalf = tasks.slice(5).map(renderExercise).join('');
 
-  const content = `<p class="eyebrow">LỚP ${grade} · ${esc(subName.toUpperCase())} · BÀI MẪU</p><h1>${esc(info.title)}</h1><p class="lead">${esc(intro)}</p><p>Trong lộ trình ${esc(course(grade, subject).title)}: bài luyện ${level} · ${esc(info.focus)}. Đây là bài luyện của website, số thứ tự không phải số bài trong sách giáo khoa.</p>
+  const content = `<p class="eyebrow">LỚP ${grade} · ${esc(subName)} · BÀI MẪU</p><h1>${esc(info.title)}</h1><p class="lead">${esc(notes.focus)}</p><p>Trong lộ trình ${esc(course(grade, subject).title)}: bài luyện ${level} · ${esc(info.focus)}. Đây là bài luyện của website, số thứ tự không phải số bài trong sách giáo khoa.</p><p class="lesson-meta">Phần hướng dẫn cập nhật ngày <time datetime="2026-12-11">11/12/2026</time> · <a href="/bien-soan.html">Cách biên soạn và phạm vi sử dụng</a></p>
+ <nav class="lesson-toc" aria-label="Mục lục bài học"><a href="#bai-giang">Hiểu bài</a><a href="#bai-tap">10 câu tự luyện</a><a href="#thuc-hanh">Vận dụng</a><button type="button" data-print-lesson hidden>In phiếu tự luyện</button></nav>
  <section><h2>Cách học bài này</h2><ol><li>Đọc đề và làm vào vở hoặc trả lời thành tiếng.</li><li>Mở từng mục “Gợi ý và đáp án” để tự kiểm tra, rồi giải thích cách làm.</li><li>Thực hiện phần luyện tập cuối bài cùng người thân khi cần.</li></ol></section>
  ${reading.map(text => `<section class="reading"><h2>${info.reading ? 'Đoạn đọc' : 'Ghi nhớ của chủ đề'}</h2><p class="passage">${esc(text)}</p></section>`).join('')}
- <section><h2>Tự luyện ${tasks.length} câu</h2><p>Đáp án giúp em đối chiếu. Trang đọc này không chấm điểm và không lưu bài làm.</p><ol class="exercises">${firstHalf}</ol>${makeAdSlot('mid')}<ol class="exercises" start="6">${secondHalf}</ol></section>
+ ${renderNotes(notes)}
+ <section id="bai-tap"><h2>Tự luyện ${tasks.length} câu</h2><p>Đáp án giúp em đối chiếu. Trang đọc này không chấm điểm và không lưu bài làm. Bản in dành chỗ viết và ẩn đáp án để em tự làm trước.</p><ol class="exercises">${firstHalf}</ol>${makeAdSlot('mid')}<ol class="exercises" start="6">${secondHalf}</ol></section>
  ${makeAdSlot('end')}
- <section class="reading"><h2>Thực hành sau bài học</h2><p>${esc(info.activity || 'Dùng đồ vật quen thuộc để minh họa một phép tính trong bài. Nói lại em đã làm như thế nào; nhờ người thân hoặc thầy cô kiểm tra.')}</p>${info.rubric ? `<ul>${info.rubric.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p>Phần thực hành cần nhận xét của người lớn hoặc giáo viên; xem đáp án không thay thế việc quan sát cách làm.</p></section>
+ <section class="reading" id="thuc-hanh"><h2>Thực hành sau bài học</h2><p>${esc(notes.practice)}</p><h3>Cách tự đối chiếu</h3><p>${esc(notes.check)}</p><p>Người hướng dẫn nghe em giải thích và xem cách làm trước khi chuyển bài. Trang đọc không xác nhận kết quả đánh giá chính khóa.</p></section>
  <section><h2>Bài học liên quan</h2><ul>${related.map(r => `<li><a href="/hoc-lieu/${r.slug}.html">Lớp ${r.grade} · ${esc(subjectForGrade(r.grade, r.subject).name)}: ${esc(lessonInfo(r.grade, r.subject, r.level).title)}</a></li>`).join('')}</ul></section>
  <section><h2>Học tiếp trong trường 3D</h2><p>Vào không gian trường học 3D, ${grade >= 6 ? 'đi ra cổng rẽ sang phải để đến trường THCS hai tầng, gặp Thầy Thái ở cửa lớp' : 'đến cô giáo ở cửa lớp 1A'} và bấm “${grade >= 6 ? 'Chào Thầy Thái' : 'Chào cô'} &amp; vào lớp”. Chọn chỗ ngồi, chọn lớp ${grade}, môn ${esc(subName)} rồi mở lộ trình để tìm bài luyện ${level}.</p><p><a class="button" href="/">Vào trường 3D</a> <a href="/hoc-lieu.html">Xem tất cả ${selections.length} bài mẫu</a></p></section>
- <p class="source-note">Nguồn nội dung: dữ liệu bài luyện tự biên soạn của dự án đối chiếu CT GDPT 2018 (Kết nối tri thức), cùng bài đang dùng trong trường 3D. Học liệu bổ trợ, không phải bản sao sách giáo khoa hoặc kết quả đánh giá chính khóa.</p>`;
+ <div class="source-note"><p>Nội dung: bài luyện của dự án kèm hướng dẫn riêng cho trang đọc.${publicTaskEdits[slug] ? ' Bộ câu hỏi của trang này đã được biên tập riêng để tránh lặp câu.' : ''} Học liệu bổ trợ, không phải bản sao sách giáo khoa. <a href="/bien-soan.html">Phạm vi học liệu và cách góp ý</a>.</p>${notes.sources ? `<p>Tài liệu đọc thêm:</p><ul>${notes.sources.map(([label, url]) => `<li><a href="${esc(url)}" rel="external">${esc(label)}</a></li>`).join('')}</ul>` : ''}</div><script type="module" src="/reading-tools.js"></script>`;
 
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LearningResource',
     name: `${subName} ${grade}: ${info.title}`,
-    description: intro,
+    description: notes.focus,
     inLanguage: 'vi',
     educationalLevel: `Lớp ${grade}`,
     learningResourceType: 'Practice Exercises',
+    teaches: notes.focus,
     isAccessibleForFree: true,
     url: `https://www.class.id.vn/hoc-lieu/${slug}.html`
   };
@@ -129,17 +138,18 @@ export const adSlot='9245322165';
 const renderCard = item => {
   const info = lessonInfo(item.grade, item.subject, item.level);
   const subName = subjectForGrade(item.grade, item.subject).name;
-  return `<article><p class="eyebrow">LỚP ${item.grade} · ${esc(subName.toUpperCase())}</p><h2><a href="/hoc-lieu/${item.slug}.html">${esc(info.title)}</a></h2><p>${esc(item.intro)}</p><a href="/hoc-lieu/${item.slug}.html">Đọc bài và tự luyện →</a></article>`;
+  return `<article><p class="eyebrow">LỚP ${item.grade} · ${esc(subName)}</p><h4><a href="/hoc-lieu/${item.slug}.html">${esc(info.title)}</a></h4><p>${esc(lessonNotes[item.slug].focus)}</p><a href="/hoc-lieu/${item.slug}.html">Đọc bài và tự luyện →</a></article>`;
 };
-const primaryCards = selections.filter(s => s.grade <= 5).map(renderCard).join('');
-const secondaryCards = selections.filter(s => s.grade >= 6).map(renderCard).join('');
+const renderGrade = grade => `<section id="lop-${grade}" class="grade-group"><h3>Lớp ${grade}</h3><div class="cards">${selections.filter(s => s.grade === grade).map(renderCard).join('')}</div></section>`;
+const primaryCards = [1, 2, 3, 4, 5].map(renderGrade).join('');
+const secondaryCards = [6, 7, 8, 9].map(renderGrade).join('');
 
 await write(
   'hoc-lieu.html',
   page(
     'Học liệu mẫu lớp 1–9',
     `Kho ${selections.length} bài luyện công khai lớp 1–9 với đề bài, ngữ liệu, gợi ý và đáp án. Đọc ngay không cần đăng nhập.`,
-    `<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN · LỚP 1 ĐẾN LỚP 9</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">${selections.length} bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian Trường học 3D Tiểu học &amp; THCS. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><p><a class="button" href="#tieu-hoc">Tiểu học (Lớp 1–5)</a> <a class="button" href="#thcs">THCS (Lớp 6–9)</a></p><section id="tieu-hoc"><h2>Khối Tiểu học (Lớp 1–5)</h2><div class="cards">${primaryCards}</div></section>${makeAdSlot('index')}<section id="thcs"><h2>Khối Trung học cơ sở (Lớp 6–9)</h2><div class="cards">${secondaryCards}</div></section><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Các bài do dự án tự biên soạn theo chuẩn CT GDPT 2018 (Kết nối tri thức) để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`,
+    `<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN · LỚP 1 ĐẾN LỚP 9</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">${selections.length} bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian Trường học 3D Tiểu học &amp; THCS. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><nav class="grade-links" aria-label="Chọn khối lớp">${[1,2,3,4,5,6,7,8,9].map(grade => `<a href="#lop-${grade}">Lớp ${grade}</a>`).join('')}</nav><section id="tieu-hoc"><h2>Khối Tiểu học (Lớp 1–5)</h2>${primaryCards}</section>${makeAdSlot('index')}<section id="thcs"><h2>Khối Trung học cơ sở (Lớp 6–9)</h2>${secondaryCards}</section><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Mỗi bài có mục tiêu, phần giải thích, ví dụ và một nhiệm vụ vận dụng riêng. Các bài do dự án biên soạn để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. <a href="/bien-soan.html">Đọc phạm vi và cách biên soạn học liệu</a>. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`,
     '/hoc-lieu.html',
     { lessonAds: true }
   )
@@ -150,7 +160,7 @@ await write(
   page(
     'Giới thiệu không gian học tập',
     'Tìm hiểu trường học 3D, các môn lớp 1–9, cách luyện tập và phạm vi học liệu của dự án.',
-    `<p class="eyebrow">KHÁM PHÁ · LUYỆN TẬP · LỚN LÊN</p><h1>Mỗi ngày đến trường là một ngày vui.</h1><p class="lead">Một không gian trường học 3D hoàn chỉnh bao gồm Trường Tiểu học và Trường Trung học cơ sở, phục vụ học sinh cả 9 khối lớp (Lớp 1 đến Lớp 9) với hơn 3.900 bài học và gần 40.000 câu hỏi luyện tập.</p><p><a class="button" href="/hoc-lieu.html">Đọc học liệu mẫu →</a> <a href="/">Khám phá trường 3D</a></p><section><h2>Hai không gian trường học liên thông</h2><p>Học sinh có thể đi lại tự do trong sân trường tiểu học với xích đu, đu quay, bập bênh, sân khấu; hoặc đi qua cổng sang trường THCS hai tầng bên phải để gặp Thầy Thái và các anh chị lớp 6–9.</p><p>Trong lớp học có 40 chỗ ngồi tiện nghi. Tại chỗ ngồi, học sinh chọn khối lớp 1–9 và môn học yêu thích. Bảng học hiển thị câu hỏi rõ nét với gợi ý sư phạm, giọng đọc tự động và phím tắt trả lời nhanh.</p></section><section><h2>Các môn học theo khối lớp</h2><ul><li><strong>Khối 1–2:</strong> Toán, Tiếng Việt, Tiếng Anh (tự chọn), Tự nhiên &amp; Xã hội, Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm.</li><li><strong>Khối 3:</strong> Thêm Tin học và Công nghệ.</li><li><strong>Khối 4–5:</strong> Tự nhiên &amp; Xã hội chuyển thành Khoa học, Lịch sử &amp; Địa lí.</li><li><strong>Khối 6–9 (THCS):</strong> Đầy đủ 12 môn học THCS: Toán, Ngữ văn, Tiếng Anh, Khoa học tự nhiên, Lịch sử &amp; Địa lí, Tin học, Công nghệ, Giáo dục công dân, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm hướng nghiệp.</li></ul></section><section><h2>Dành cho người hướng dẫn và thầy cô</h2><p>Học liệu được xây dựng cẩn trọng bám sát Chương trình GDPT 2018 (định hướng bộ sách Kết nối tri thức với cuộc sống). Mỗi bài học gồm 10 câu hỏi nhận biết và vận dụng, kèm theo nhiệm vụ thực hành và tiêu chí đánh giá cụ thể.</p><p><a href="/hoc-lieu.html">Học liệu mẫu</a> · <a href="/huong-dan.html">Hướng dẫn sử dụng</a> · <a href="/privacy.html">Quyền riêng tư</a></p></section>`,
+    `<p class="eyebrow">KHÁM PHÁ · LUYỆN TẬP · LỚN LÊN</p><h1>Mỗi ngày đến trường là một ngày vui.</h1><p class="lead">Một không gian trường học 3D để học sinh lớp 1–9 vào lớp và luyện tập. Bên cạnh trải nghiệm Tiểu học và THCS trong trường, website có 36 trang học liệu đọc ngay với phần giải thích, ví dụ và câu hỏi tự luyện.</p><p><a class="button" href="/hoc-lieu.html">Đọc học liệu mẫu →</a> <a href="/">Khám phá trường 3D</a></p><section><h2>Hai không gian trường học liên thông</h2><p>Học sinh có thể đi lại tự do trong sân trường tiểu học với xích đu, đu quay, bập bênh, sân khấu; hoặc đi qua cổng sang trường THCS hai tầng bên phải để gặp Thầy Thái và các anh chị lớp 6–9.</p><p>Trong lớp học có 40 chỗ ngồi tiện nghi. Tại chỗ ngồi, học sinh chọn khối lớp 1–9 và môn học yêu thích. Bảng học hiển thị câu hỏi rõ nét với gợi ý sư phạm, giọng đọc tự động và phím tắt trả lời nhanh.</p></section><section><h2>Các môn học theo khối lớp</h2><ul><li><strong>Khối 1–2:</strong> Toán, Tiếng Việt, Tiếng Anh (tự chọn), Tự nhiên &amp; Xã hội, Đạo đức, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm.</li><li><strong>Khối 3:</strong> Thêm Tin học và Công nghệ.</li><li><strong>Khối 4–5:</strong> Tự nhiên &amp; Xã hội chuyển thành Khoa học, Lịch sử &amp; Địa lí.</li><li><strong>Khối 6–9 (THCS):</strong> Đầy đủ 12 môn học THCS: Toán, Ngữ văn, Tiếng Anh, Khoa học tự nhiên, Lịch sử &amp; Địa lí, Tin học, Công nghệ, Giáo dục công dân, Âm nhạc, Mĩ thuật, Giáo dục thể chất, Hoạt động trải nghiệm hướng nghiệp.</li></ul></section><section><h2>Dành cho người hướng dẫn và thầy cô</h2><p>Mỗi trang mẫu tập trung vào một số kĩ năng cụ thể. Hãy xem mục tiêu đầu bài, để học sinh tự làm rồi nghe em giải thích. Dữ liệu bài luyện có sử dụng quy tắc sinh câu hỏi; số lượng câu không thể thay thế việc kiểm tra chất lượng và mức phù hợp của nội dung. <a href="/bien-soan.html">Xem nguồn, cách biên soạn và giới hạn học liệu</a>.</p><p><a href="/hoc-lieu.html">Học liệu mẫu</a> · <a href="/huong-dan.html">Hướng dẫn sử dụng</a> · <a href="/privacy.html">Quyền riêng tư</a></p></section>`,
     '/gioi-thieu.html'
   )
 );
@@ -166,6 +176,20 @@ await write(
   )
 );
 
-const paths = ['/', '/gioi-thieu.html', '/huong-dan.html', '/hoc-lieu.html', '/privacy.html', ...selections.map(s => `/hoc-lieu/${s.slug}.html`)];
+await write('bien-soan.html', page(
+  'Cách biên soạn và sử dụng học liệu',
+  'Nguồn bài luyện, phần hướng dẫn riêng, giới hạn của đáp án mẫu và cách dùng học liệu cùng người hướng dẫn.',
+  `<p class="eyebrow">THÔNG TIN HỌC LIỆU</p><h1>Cách biên soạn và sử dụng học liệu</h1>
+  <p class="lead">Các trang đọc giúp người học hiểu cách làm trước khi tự luyện. Mỗi bài có một trọng tâm cụ thể, ví dụ giải thích, chỗ dễ nhầm và nhiệm vụ vận dụng.</p>
+  <section><h2>Nội dung đến từ đâu?</h2><p>Website dùng dữ liệu bài luyện của dự án cho các khối lớp 1–9. Một phần câu hỏi được tạo theo quy tắc từ dữ liệu môn học. Phần hướng dẫn trên trang đọc được soạn riêng theo từng chủ đề, không chỉ lặp lại đề và đáp án.</p><p>Hai bộ câu hỏi công khai về chữ ă lớp 1 và đại từ lớp 5 đã được biên tập riêng để thay các câu trùng lặp. Vì vậy chúng có thể khác bộ câu hỏi ở cùng bài trong trường 3D. Những trang có tài liệu đọc thêm ghi liên kết ngay cuối bài để người hướng dẫn đối chiếu.</p></section>
+  <section><h2>Một trang mẫu bao quát đến đâu?</h2><p>Tên chủ đề trong lộ trình có thể rộng hơn phần luyện tập của một trang. Hãy đọc dòng mục tiêu ở đầu bài: chẳng hạn bài ôn phân số lớp 5 tập trung vào rút gọn, còn bài ôn số lớp 4 tập trung vào chữ số hàng trăm.</p><p>Học liệu dùng để luyện tập bổ trợ. Website không công bố đây là tài liệu đã được Bộ Giáo dục và Đào tạo, nhà xuất bản hoặc giáo viên chuyên môn thẩm định. Không dùng số câu đúng làm kết luận về toàn bộ năng lực của học sinh hoặc mức hoàn thành chương trình.</p></section>
+  <section><h2>Dùng đáp án như thế nào?</h2><p>Để người học tự trả lời trước, sau đó mới mở gợi ý và đối chiếu. Câu hỏi toán cần giải thích phép biến đổi; câu đọc hiểu cần chỉ ra căn cứ trong đoạn đọc. Với câu mở, cách diễn đạt khác mẫu vẫn có thể đúng nếu giữ đúng ý.</p><p>Nhiệm vụ vận dụng có cách tự đối chiếu ở cuối bài. Người hướng dẫn cần xem quá trình làm, nhất là bài đọc, viết, quan sát và hoạt động có dụng cụ. Không thực hiện thao tác điện, đun nóng hoặc thử chất lạ để kiểm tra một đáp án trên website.</p></section>
+  <section><h2>Học trên giấy hoặc trên thiết bị</h2><p>Nút “In phiếu tự luyện” mở hộp thoại in của trình duyệt. Bản in ẩn đáp án, quảng cáo và các nút điều hướng, đồng thời chừa chỗ viết dưới câu hỏi. Người học có thể quay lại trang để đối chiếu sau khi làm.</p><p>Các trang đọc hoạt động không cần tài khoản hoặc WebGL. Khi tắt JavaScript, nội dung và mục gợi ý vẫn đọc được; chức năng in có thể mở từ menu trình duyệt. Trang đọc không lưu câu trả lời và không gửi bài làm đi.</p></section>
+  <section><h2>Khi một câu hỏi chưa rõ</h2><p>Ghi lại đường dẫn bài, số câu, nội dung chưa rõ và cách em hiểu câu hỏi. Người hướng dẫn nên kiểm tra lại bằng ngữ liệu hoặc tài liệu môn học trước khi yêu cầu người học ghi nhớ đáp án. Với thông tin địa lí, số liệu và bản đồ, luôn kiểm tra thời điểm cập nhật của nguồn.</p></section>
+  <p class="source-note">Phần hướng dẫn của 36 bài công khai được bổ sung ngày <time datetime="2026-12-11">11/12/2026</time>. <a href="/hoc-lieu.html">Chọn bài theo lớp</a> · <a href="/privacy.html">Dữ liệu và quyền riêng tư</a></p>`,
+  '/bien-soan.html'
+));
+
+const paths = ['/', '/gioi-thieu.html', '/huong-dan.html', '/hoc-lieu.html', '/privacy.html', '/bien-soan.html', ...selections.map(s => `/hoc-lieu/${s.slug}.html`)];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>https://www.class.id.vn${path}</loc></url>`).join('')}</urlset>\n`);
 console.log(`Generated ${selections.length} public lesson samples, introduction, guide and sitemap.`);

@@ -169,7 +169,7 @@ async function requestTestAd(page) {
 
 test('public library contains 36 K-9 lessons with answers, JSON-LD and valid internal links', async ({ page }) => {
   await page.goto(base + '/hoc-lieu.html');
-  expect(await page.locator('.cards h2 a').count()).toBe(36);
+  expect(await page.locator('.cards h4 a').count()).toBe(36);
   const samples = [
     ['toan-1-cong-trong-pham-vi-10', 1, 'math', 10],
     ['tieng-viet-2-vuon-truong', 2, 'vietnamese', 13],

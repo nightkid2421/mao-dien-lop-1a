@@ -6,11 +6,15 @@ Trò chơi web 3D đặt trường THCS hai tầng cạnh trường tiểu học
 
 Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn).
 
-- `/gioi-thieu.html`, `/huong-dan.html` và `/hoc-lieu.html` mở trực tiếp từ trang chủ. Kho học liệu có 36 bài mẫu cho lớp 1–9, mỗi bài có đề, gợi ý, đáp án và phần thực hành. Nội dung đọc không yêu cầu tài khoản hoặc WebGL.
+- `/gioi-thieu.html`, `/huong-dan.html` và `/hoc-lieu.html` mở trực tiếp từ trang chủ. Kho học liệu có 36 bài mẫu cho lớp 1–9; mỗi bài có trọng tâm, giải thích, ví dụ có lời giải, chỗ dễ nhầm, 10 câu và phần vận dụng. Nội dung đọc không yêu cầu tài khoản, JavaScript hoặc WebGL.
+- `scripts/public-lesson-notes.mjs` giữ phần hướng dẫn riêng của từng chủ đề và bộ câu hỏi công khai đã biên tập cho chữ ă, đại từ. Build kiểm tra đủ nội dung và từ chối câu trùng cả đề lẫn lựa chọn. `/bien-soan.html` giải thích nguồn và giới hạn sử dụng; các trang đọc không tuyên bố đã được thẩm định sư phạm.
+- Danh sách học liệu có liên kết nhanh theo lớp 1–9. Nút in tạo phiếu tự luyện tại thiết bị, ẩn đáp án và quảng cáo; không gửi bài làm. Khi tắt JavaScript, dùng chức năng in trong menu trình duyệt.
 - `scripts/build-public-learning.mjs` dựng HTML tĩnh, sơ đồ trang và danh sách URL được phép tải quảng cáo. `/robots.txt` trỏ tới sơ đồ trên tên miền chuẩn.
 - `public/lesson-ads.js` chỉ tải SDK trên `class.id.vn` hoặc `www.class.id.vn` và đúng URL trong danh sách. Mỗi bài mẫu có hai vị trí trong luồng đọc. Trang Học liệu và Hướng dẫn có mỗi trang một vị trí. Các khung trống được ẩn khi SDK lỗi hoặc Google không trả quảng cáo.
 - Trong trường 3D, `src/study-ads.js` chỉ hiển thị một vị trí tách khỏi bảng và nút điều khiển trên máy tính đủ lớn khi đã vào bài và có nội dung học. Trang đăng nhập, sân trường, Giới thiệu và Quyền riêng tư không tải quảng cáo.
 - Các đơn vị quảng cáo dùng `data-tag-for-age-treatment="1"` ([tài liệu AdSense](https://support.google.com/adsense/answer/3248194?hl=en-GB)). Thẻ xác minh trong `index.html` và tệp `/ads.txt` dùng cùng mã nhà xuất bản. Xem `/privacy.html` để biết phạm vi và cách xử lý dữ liệu.
+
+Chi tiết bản sửa chất lượng nội dung ngày 11/12/2026 và việc cần hoàn tất trước xét duyệt: [docs/adsense-content-review.md](docs/adsense-content-review.md). Kiểm tra bằng `npm run build`, sau đó `npx playwright test tests/public-learning.spec.js tests/adsense.spec.js --workers=1`. Việc sửa mã không bảo đảm Google chấp thuận; cần xác minh bản production trước khi yêu cầu xem xét.
 
 ## Tài khoản và đồng bộ
 
