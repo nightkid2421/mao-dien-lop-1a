@@ -37,7 +37,6 @@ import { updateProCharacterLocomotion, animateTeacherPro, GroundRippleSystem, ap
 import { createSchoolSoundKit } from './sound-kit.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
-import { updateStudyAd } from './study-ads.js';
 
 const $ = id => document.getElementById(id);
 const teacherTitle = () => activeSchool === 'secondary' ? 'thầy' : 'cô';
@@ -678,9 +677,7 @@ let last = performance.now(); function animate(now) {
   multiplayer.update(dt, camera, mode, viewport);
   speechBubbles.update({ camera, localPlayer: player, localId: multiplayer.clientId, remotes: multiplayer.remotePlayers, viewport });
   renderer.render(scene,camera);
-  if (updateStudyAd(studying && profile && seatNumber != null && !$('avatar-editor')?.open &&
-    $('login').classList.contains('hidden') && exercises.length > 0 &&
-    exercises.every(exercise => exercise.prompt))) resizeWorld();
+  if (document.body.dataset.gameReady !== 'true') document.body.dataset.gameReady = 'true';
 } camera.position.set(0, 21, 27); requestAnimationFrame(animate);
 function resizeWorld() { viewport = gameViewport(); classroomFrame = classroomView(viewport, false); studyFrame = studyBoardView(viewport, false); updateStudyDock(); camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix(); renderer.setSize(viewport.width, viewport.height); }
 window.addEventListener('resize', resizeWorld);

@@ -1,7 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { buildCourseLesson } from '../src/curriculum/index.js';
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
+import { allowedLessonPaths } from '../public/lesson-ads-config.js';
+import { publicV2Tasks } from '../scripts/public-lesson-v2.mjs';
+test.use(process.env.PLAYWRIGHT_EXECUTABLE
+  ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE, args: ['--enable-unsafe-swiftshader'] } }
+  : { channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
 
 let vite;
 const base = 'http://127.0.0.1:5183';
@@ -31,7 +35,8 @@ async function prepare(page, { local = false, studying = false, url = base } = {
     }, { studying });
   }
   await page.route('**/src/main.js*', async route => {
-    const response = await route.fetch();
+    const url = new URL(route.request().url());
+    const response = await route.fetch({ url: base + url.pathname + url.search });
     const code = (await response.text())
       .replace('new YardMusic({', 'new YardMusic({autoPlay:false,')
       .replace('renderer.shadowMap.enabled=true', 'renderer.shadowMap.enabled=false')
@@ -42,60 +47,32 @@ async function prepare(page, { local = false, studying = false, url = base } = {
   return { errors, adRequests };
 }
 
-test('tall desktop study ad reserves top 728x90 space with >=150px separation and leaves with lesson', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.route('**/src/study-ads.js*', async route => {
-    const response = await route.fetch();
-    const source = (await response.text()).replace(/^const production = .*;$/m, 'const production = true;');
-    await route.fulfill({ response, body: source });
+for (const viewport of [{ width: 1440, height: 1000 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+  test(`seated game does not request ads on canonical host at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const origin = 'https://www.class.id.vn';
+    // Keep the document hostname real for ad guards, but serve all content locally.
+    await page.route(origin + '/**', async route => {
+      const request = new URL(route.request().url());
+      const response = await route.fetch({ url: base + request.pathname + request.search });
+      await route.fulfill({ response });
+    });
+    await page.route('https://www.youtube-nocookie.com/**', route => route.abort());
+    const state = await prepare(page, { local: true, studying: true, url: origin });
+    await expect(page.locator('body')).toHaveClass(/studying/);
+    await expect(page.locator('#lesson-navigation')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => !!document.querySelector('#world canvas'))).toBe(true);
+    await expect(page.locator('#study-ad, ins.adsbygoogle, script[src*="adsbygoogle"]')).toHaveCount(0);
+    await expect(page.locator('body')).not.toHaveClass(/study-ad-(layout|top|rail)/);
+    await page.locator('#change-subject').click();
+    await expect(page.locator('#subject-dialog')).toBeVisible();
+    await page.locator('#close-subject').click();
+    await page.locator('#leave-seat').click();
+    await expect(page.locator('body')).not.toHaveClass(/studying/);
+    expect(state.adRequests).toEqual([]);
+    expect(state.errors).toEqual([]);
   });
-  const state = await prepare(page, { local: true, studying: true, url: process.env.STUDY_AD_VERIFY_URL || base });
-  const ad = page.locator('#study-ad ins');
-  await expect(ad).toBeVisible();
-  const bounds = await ad.boundingBox();
-  expect([bounds.width, bounds.height]).toEqual([728, 90]);
-  for (const selector of ['#world', '#profile', '#back', '#lesson-navigation']) {
-    const box = await page.locator(selector).boundingBox();
-    expect(box.y - bounds.y - bounds.height).toBeGreaterThanOrEqual(150);
-  }
-  await page.locator('#change-subject').click();
-  const dialog = await page.locator('#subject-dialog').boundingBox();
-  expect(dialog.y - bounds.y - bounds.height).toBeGreaterThanOrEqual(150);
-  await page.locator('#close-subject').click();
-  await page.locator('#leave-seat').click();
-  await expect(ad).toHaveCount(0);
-  expect(state.adRequests).toHaveLength(1);
-  expect(state.errors).toEqual([]);
-});
-
-test('standard laptop desktop (1366x768) uses separated right-rail 300x250 study ad without overlapping board or controls', async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 768 });
-  await page.route('**/src/study-ads.js*', async route => {
-    const response = await route.fetch();
-    const source = (await response.text()).replace(/^const production = .*;$/m, 'const production = true;');
-    await route.fulfill({ response, body: source });
-  });
-  const state = await prepare(page, { local: true, studying: true });
-  const panel = page.locator('#study-ad');
-  const ad = page.locator('#study-ad ins');
-  await expect(ad).toBeVisible();
-  await expect(panel).toHaveAttribute('data-layout', 'rail');
-  const adBox = await ad.boundingBox();
-  const panelBox = await panel.boundingBox();
-  expect([adBox.width, adBox.height]).toEqual([300, 250]);
-  for (const selector of ['#world', '#profile', '#lesson-navigation']) {
-    const box = await page.locator(selector).boundingBox();
-    expect(box.x + box.width).toBeLessThanOrEqual(panelBox.x + 1);
-  }
-  await page.locator('#change-subject').click();
-  const dialog = await page.locator('#subject-dialog').boundingBox();
-  expect(dialog.x + dialog.width).toBeLessThanOrEqual(panelBox.x);
-  await page.locator('#close-subject').click();
-  await page.locator('#leave-seat').click();
-  await expect(ad).toHaveCount(0);
-  expect(state.adRequests).toHaveLength(1);
-  expect(state.errors).toEqual([]);
-});
+}
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test(`sign-in and game yard send no AdSense requests at ${viewport.width}px`, async ({ page }) => {
@@ -179,9 +156,10 @@ test('public library contains 36 K-9 lessons with answers, JSON-LD and valid int
   for (const [slug, grade, subject, level] of samples) {
     await page.goto(base + `/hoc-lieu/${slug}.html`);
     await expect(page.locator('.exercises>li')).toHaveCount(10);
-    await expect(page.locator('.question').first()).toHaveText(buildCourseLesson(grade, subject, level)[0].prompt);
+    const [prompt, answer] = publicV2Tasks[slug]?.[0] ?? (() => { const task = buildCourseLesson(grade, subject, level)[0]; return [task.prompt, task.answer]; })();
+    await expect(page.locator('.question').first()).toHaveText(prompt);
     await page.locator('summary').first().click();
-    await expect(page.locator('details').first()).toContainText(buildCourseLesson(grade, subject, level)[0].answer);
+    await expect(page.locator('details').first()).toContainText(answer);
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
     await expect(page.locator('script[src="/lesson-ads.js"]')).toHaveCount(1);
     await expect(page.locator('iframe,ins.adsbygoogle,#login,script[src*="googlesyndication"]')).toHaveCount(0);
@@ -193,7 +171,7 @@ test('public library contains 36 K-9 lessons with answers, JSON-LD and valid int
 
 test('approved lesson & editorial URLs load child-treated ads; privacy/about/unapproved stay blocked', async ({ page }) => {
   const state = await fakeSdk(page);
-  for (const path of ['/gioi-thieu.html', '/privacy.html']) {
+  for (const path of ['/gioi-thieu.html', '/privacy.html', '/lien-he.html', '/bien-soan.html']) {
     await page.goto(base + path);
     await expect(page.locator('[data-lesson-ad]')).toHaveCount(0);
     await expect(page.locator('script[src="/lesson-ads.js"]')).toHaveCount(0);
@@ -219,8 +197,11 @@ test('approved lesson & editorial URLs load child-treated ads; privacy/about/una
 });
 
 test('each full lesson loads SDK once and requests two child-treated in-flow ads', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(allowedLessonPaths).toHaveLength(36);
   const state = await fakeSdk(page);
-  for (const path of lessonPaths.slice(0, 5)) {
+  for (const path of allowedLessonPaths) {
     await page.goto(base + path);
     await requestTestAd(page);
     const units = page.locator('ins.adsbygoogle');
@@ -234,7 +215,7 @@ test('each full lesson loads SDK once and requests two child-treated in-flow ads
     await requestTestAd(page);
     await expect.poll(() => page.evaluate(() => window.testAdRequests.length)).toBe(2);
   }
-  expect(state.scripts).toHaveLength(5);
+  expect(state.scripts).toHaveLength(36);
   expect(state.errors).toEqual([]);
 });
 
