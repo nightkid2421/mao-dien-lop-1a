@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { lessonNotes } from '../scripts/public-lesson-notes.mjs';
+import { publicV2Notes } from '../scripts/public-lesson-v2.mjs';
 
-test.use({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
+test.use(process.env.PLAYWRIGHT_EXECUTABLE
+  ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_EXECUTABLE, args: ['--enable-unsafe-swiftshader'] } }
+  : { channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
 const base = 'http://127.0.0.1:5185';
 let preview;
 test.beforeAll(async () => {
@@ -18,7 +21,8 @@ test('all 36 built lessons work without JavaScript and have complete, distinct e
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   const internal = new Set();
-  for (const [slug, notes] of Object.entries(lessonNotes)) {
+  for (const [slug, original] of Object.entries(lessonNotes)) {
+    const notes = { ...original, ...publicV2Notes[slug] };
     const path = `/hoc-lieu/${slug}.html`;
     await page.goto(base + path);
     await expect(page.locator('.lead')).toHaveText(notes.focus);
@@ -84,10 +88,61 @@ test('homepage leads to the library and editorial information without JavaScript
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto(base);
-  await page.locator('#login-form a[href="/hoc-lieu.html"]').click();
+  await expect(page.locator('#login-form')).toBeHidden();
+  await page.locator('#learning-entry a').focus();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.cards h4 a')).toHaveCount(36);
   await page.getByRole('contentinfo').getByRole('link', { name: 'Biên soạn học liệu', exact: true }).click();
   await expect(page.locator('h1')).toHaveText('Cách biên soạn và sử dụng học liệu');
   await expect(page.locator('script[src="/lesson-ads.js"],ins.adsbygoogle')).toHaveCount(0);
   await context.close();
+});
+
+for (const mode of ['no-webgl2', 'blocked-entry']) {
+  test(`startup fallback works on mobile with ${mode}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let entryBlocked = false;
+    if (mode === 'no-webgl2') {
+      await page.addInitScript(() => {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          if (type === 'webgl2') { window.webgl2RefusedForTest = true; return null; }
+          return Reflect.apply(get, this, [type, ...args]);
+        };
+      });
+    } else {
+      await page.route(/\/assets\/index-[^/]+\.js$/, route => { entryBlocked = true; return route.abort(); });
+    }
+    await page.goto(base);
+    if (mode === 'no-webgl2') await expect.poll(() => page.evaluate(() => window.webgl2RefusedForTest)).toBe(true);
+    else expect(entryBlocked).toBe(true);
+    await expect(page.locator('#login-form, #account-form').first()).toBeHidden();
+    await page.locator('#learning-entry a').click();
+    await expect(page.locator('.cards h4 a')).toHaveCount(36);
+    await page.locator('#lop-1 .cards h4 a').first().click();
+    await expect(page.locator('.exercises > li')).toHaveCount(10);
+  });
+}
+
+test('no worksheet prints a copied Q&A bank, and genuine reading stays visible', async ({ page }) => {
+  test.setTimeout(90000);
+  await page.emulateMedia({ media: 'print' });
+  for (const slug of Object.keys(lessonNotes)) {
+    await page.goto(base + '/hoc-lieu/' + slug + '.html');
+    const copied = await page.evaluate(() => {
+      const normal = s => s.normalize('NFC').replace(/\s+/g, ' ').trim().replace(/[.]$/, '');
+      const rows = [...document.querySelectorAll('.exercises > li')];
+      const passages = [...document.querySelectorAll('.passage')].filter(n => n.getClientRects().length);
+      return rows.filter(row => {
+        const prompt = row.querySelector('.question').textContent;
+        const answer = row.querySelector('details p:last-child').textContent.replace(/^Đáp án:\s*/, '');
+        const pair = normal(prompt + ' ' + answer);
+        return passages.some(n => n.textContent.split(/\r?\n/).some(line => normal(line) === pair));
+      }).length;
+    });
+    expect(copied, slug).toBe(0);
+    await expect(page.locator('.exercises > li')).toHaveCount(10);
+    for (const detail of await page.locator('.exercises details').all()) await expect(detail).toBeHidden();
+    if (['tieng-viet-2-vuon-truong', 'tieng-viet-4-dong-tu'].includes(slug)) await expect(page.locator('.passage')).toBeVisible();
+  }
 });
