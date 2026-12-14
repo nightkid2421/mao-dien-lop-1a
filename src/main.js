@@ -37,6 +37,8 @@ import { updateProCharacterLocomotion, animateTeacherPro, GroundRippleSystem, ap
 import { createSchoolSoundKit } from './sound-kit.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
+import './classroom-desktop-ads.css';
+import { mountClassroomDesktopAds } from './classroom-desktop-ads.js';
 
 const $ = id => document.getElementById(id);
 const teacherTitle = () => activeSchool === 'secondary' ? 'thầy' : 'cô';
@@ -595,6 +597,7 @@ let last = performance.now(); function animate(now) {
   playgroundController.update(!!profile && mode === 'yard' && activeSchool === 'primary' && $('login').classList.contains('hidden') && $('interaction').classList.contains('hidden'));
   updateUI();
   if (playgroundController.active) $('location-text').textContent = 'Sân trường · ' + playground.slots.get(playgroundController.activitySlot).label;
+  syncClassroomRail();
   const studying = mode === 'class' && seated;
   const riding = mode === 'yard' && playgroundController.isRide;
   document.body.classList.toggle('school-overview', mode === 'yard' && !riding);
@@ -678,7 +681,15 @@ let last = performance.now(); function animate(now) {
   speechBubbles.update({ camera, localPlayer: player, localId: multiplayer.clientId, remotes: multiplayer.remotePlayers, viewport });
   renderer.render(scene,camera);
   if (document.body.dataset.gameReady !== 'true') document.body.dataset.gameReady = 'true';
-} camera.position.set(0, 21, 27); requestAnimationFrame(animate);
+}
+const syncClassroomRail = mountClassroomDesktopAds({
+  onLayoutChange: resizeWorld,
+  adClient: 'ca-pub-3118526872076971',
+  slot: import.meta.env.VITE_CLASSROOM_DESKTOP_AD_SLOT,
+  approved: import.meta.env.VITE_CLASSROOM_DESKTOP_ADS === 'approved',
+  demo: import.meta.env.DEV && import.meta.env.VITE_CLASSROOM_DESKTOP_ADS === 'demo'
+});
+camera.position.set(0, 21, 27); requestAnimationFrame(animate);
 function resizeWorld() { viewport = gameViewport(); classroomFrame = classroomView(viewport, false); studyFrame = studyBoardView(viewport, false); updateStudyDock(); camera.aspect = viewport.width / viewport.height; camera.updateProjectionMatrix(); renderer.setSize(viewport.width, viewport.height); }
 window.addEventListener('resize', resizeWorld);
 window.addEventListener('scroll', () => { viewport = gameViewport(); }, { passive: true });

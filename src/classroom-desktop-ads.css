@@ -1,0 +1,37 @@
+#classroom-desktop-ad { display: none; }
+
+@media screen and (min-width: 1720px) and (min-height: 820px) and (hover: hover) and (pointer: fine) {
+  body.classroom-rail-open { --classroom-rail-space: 350px; }
+  body.classroom-rail-open #world { right: var(--classroom-rail-space); }
+  body.classroom-rail-open header { right: var(--classroom-rail-space); }
+  body.classroom-rail-open.studying .sound { right: calc(var(--classroom-rail-space) + 32px); }
+  body.classroom-rail-open .student-chat { right: calc(var(--classroom-rail-space) + 24px); }
+  body.classroom-rail-open #score-badge { right: calc(var(--classroom-rail-space) + 30px); }
+
+  /* 350px reserved, less the 24px outer margin and the 160px rail = 166px gap. */
+  body.classroom-rail-open #classroom-desktop-ad {
+    position: fixed;
+    display: block;
+    z-index: 1;
+    right: 24px;
+    top: 112px;
+    width: 160px;
+    color: #293529;
+    background: #f5f7f3;
+    border-radius: 8px;
+    text-align: center;
+  }
+  #classroom-desktop-ad > p { margin: 0 0 8px; font: 12px/1.4 system-ui, sans-serif; }
+  .classroom-ad-unit, .classroom-ad-demo { display: block; width: 160px; height: 600px; }
+  .classroom-ad-demo {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px dashed #839484;
+    border-radius: 8px;
+    background: #f5f7f3;
+    font: 13px/1.45 system-ui, sans-serif;
+  }
+}
+@media print { #classroom-desktop-ad { display: none !important; } }
