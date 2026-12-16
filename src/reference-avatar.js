@@ -1919,5 +1919,5 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   }
 
   // The GLB already has a measured height. Only the editable mesh needs grade scaling.
-  return syncAvatarGLB(group, avatar, gradeScale.scale);
+  return syncAvatarGLB(group, avatar, accent, gradeScale.scale);
 }

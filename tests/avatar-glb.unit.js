@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import * as THREE from 'three';
 
@@ -219,4 +220,98 @@ test('available teacher GLB loads and missing replacement restores the existing 
   assert.equal(placeholder.visible, false);
   assert.equal(group.userData.glbMixer, null);
   assert.equal(group.userData.glbAnim, null);
+});
+
+
+test('published Grade 2–5 assets are self-contained skinned GLBs with core motions', () => {
+  for (const style of ['boy', 'girl']) {
+    for (const grade of [2, 3, 4, 5]) {
+      const file = readFileSync(new URL(`../public/models/avatars/${style}_grade${grade}.glb`, import.meta.url));
+      assert.equal(file.toString('ascii', 0, 4), 'glTF');
+      assert.equal(file.readUInt32LE(4), 2);
+      assert.equal(file.readUInt32LE(8), file.length);
+      assert.ok(file.length <= 700 * 1024);
+      const end = 20 + file.readUInt32LE(12);
+      assert.equal(file.toString('ascii', 16, 20), 'JSON');
+      const model = JSON.parse(file.toString('utf8', 20, end));
+      assert.equal(file.readUInt32LE(end + 4), 0x004e4942, 'embedded binary chunk');
+      assert.equal(end + 8 + file.readUInt32LE(end), file.length);
+      assert.ok(model.nodes.some(node => node.mesh !== undefined && node.skin !== undefined));
+      assert.ok(model.skins.some(skin => skin.joints.length > 0));
+      assert.ok(!model.buffers.some(buffer => buffer.uri), 'no external buffer');
+      assert.ok(!model.images.some(image => image.uri || image.bufferView === undefined), 'embedded textures');
+      for (const name of ['Idle', 'Walk', 'Sit', 'Wave']) {
+        assert.ok(model.animations.some(clip => clip.name === name && clip.channels.length > 0), name);
+      }
+    }
+  }
+});
+
+test('reusing an exact Grade 2–5 avatar keeps procedural details hidden', async t => {
+  const oldWindow = globalThis.window;
+  globalThis.window = {};
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  });
+  fixtures.set('/models/avatars/boy_grade5.glb', skeletalGLB);
+  const group = new THREE.Group();
+  const body = new THREE.Group();
+  body.name = 'procedural-body';
+  group.add(body);
+  const value = { style: 'boy', grade: 5 };
+  assert.equal(await syncAvatarGLB(group, value), true);
+  const container = group.getObjectByName('avatar-glb-container');
+  assert.equal(container.userData.url, '/models/avatars/boy_grade5.glb');
+  assert.equal(body.visible, false);
+  body.visible = true;
+  assert.equal(await syncAvatarGLB(group, value), true);
+  assert.equal(body.visible, false);
+  assert.equal(group.getObjectByName('avatar-glb-container'), container);
+  const beforeCustom = requests.length;
+  assert.equal(await syncAvatarGLB(group, { ...value, hair: 'side-part' }), false);
+  assert.equal(group.getObjectByName('avatar-glb-container'), undefined);
+  assert.equal(body.visible, true);
+  assert.equal(group.userData.glbAnim, null);
+  assert.equal(requests.length, beforeCustom);
+  assert.equal(await syncAvatarGLB(group, value), true);
+  assert.equal(body.visible, false);
+});
+
+test('exact primary GLB uses isolated backpack colors and restores its default', async t => {
+  const oldWindow = globalThis.window;
+  globalThis.window = {};
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  });
+  const original = new THREE.MeshBasicMaterial({ color: '#2a5698' });
+  original.name = 'Bag';
+  fixtures.set('/models/avatars/girl_grade5.glb', () => {
+    const result = staticGLB();
+    result.scene.children[0].material = original;
+    return result;
+  });
+  function bag(group) {
+    return group.getObjectByName('avatar-glb-container').getObjectByProperty('isMesh', true).material;
+  }
+  const value = { style: 'girl', grade: 5 };
+  const first = new THREE.Group();
+  const second = new THREE.Group();
+  await syncAvatarGLB(first, value, '#7fffd4');
+  await syncAvatarGLB(second, value, '#e894ad');
+  assert.equal(bag(first).color.getHexString(), '7fffd4');
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
+  assert.equal(original.color.getHexString(), '2a5698');
+  assert.notEqual(bag(first), bag(second));
+  const active = first.getObjectByName('avatar-glb-container');
+  await syncAvatarGLB(first, value);
+  assert.equal(first.getObjectByName('avatar-glb-container'), active);
+  assert.equal(bag(first).color.getHexString(), '2a5698');
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
+  let disposed = false;
+  bag(first).addEventListener('dispose', () => { disposed = true; });
+  assert.equal(await syncAvatarGLB(first, { ...value, hair: 'braids' }, '#7fffd4'), false);
+  assert.equal(disposed, true);
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
 });

@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { applySquash } from './pro-animator.js';
+import { normalizeAvatar } from './avatar-config.js';
 
 // ============================================================
 // 3D AVATAR & TEACHER GLTF/GLB MODEL LOADER (Draco + PBR + Animation)
@@ -260,7 +261,42 @@ function equipSchoolbag(group, wrapper) {
   chest.attach(pack);
 }
 
-export async function syncAvatarGLB(group, avatarValue, gradeScale = 1) {
+const studentBagMaterials = new WeakMap();
+
+function applyStudentBagColor(container, style, grade, accent) {
+  if (grade < 2 || grade > 5 || container.userData.url !== getAvatarModelUrl(style, grade)) return;
+  const hex = typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent) ? accent.toLowerCase() : null;
+  const custom = hex && hex !== '#3d517a';
+  let entry = studentBagMaterials.get(container);
+  if (!entry && custom) {
+    entry = new Map();
+    function cloneBag(material) {
+      if (material?.name !== 'Bag' || !material.color || material.map) return material;
+      if (!entry.has(material)) entry.set(material, material.clone());
+      return entry.get(material);
+    }
+    container.traverse(node => {
+      if (!node.isMesh) return;
+      node.material = Array.isArray(node.material) ? node.material.map(cloneBag) : cloneBag(node.material);
+    });
+    studentBagMaterials.set(container, entry);
+  }
+  if (entry) for (const [original, material] of entry) {
+    if (custom) material.color.set(hex);
+    else material.color.copy(original.color);
+  }
+}
+
+function removeStudentGLB(group, container) {
+  group.remove(container);
+  const entry = studentBagMaterials.get(container);
+  if (entry) {
+    for (const material of entry.values()) material.dispose();
+    studentBagMaterials.delete(container);
+  }
+}
+
+export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a', gradeScale = 1) {
   if (!group || typeof window === 'undefined') return false;
 
   const style = avatarValue?.style === 'girl' ? 'girl' : 'boy';
@@ -269,15 +305,30 @@ export async function syncAvatarGLB(group, avatarValue, gradeScale = 1) {
 
   let container = group.getObjectByName('avatar-glb-container');
   const customized = grade === 1 && !matchesUniform(avatarValue || {}, style);
+  if (grade >= 2 && grade <= 5) {
+    // The shipped GLBs have fixed styling. Keep all personalized choices visible
+    // on the procedural avatar until the GLBs can render those choices faithfully.
+    const current = normalizeAvatar({ ...avatarValue, style, grade });
+    const defaults = normalizeAvatar({ style, grade });
+    if (['hair', 'skin', 'outfit', 'scarf'].some(key => current[key] !== defaults[key])) {
+      if (container) removeStudentGLB(group, container);
+      if (!group.userData.referenceModel) toggleProceduralParts(group, true, current);
+      group.userData.glbMixer = null;
+      group.userData.glbAnim = null;
+      return false;
+    }
+  }
   if (!customized && container && container.userData.style === style && container.userData.grade === grade) {
-    toggleProceduralParts(group, false);
+    if (grade === 1 || (grade >= 2 && grade <= 5 && container.userData.url === getAvatarModelUrl(style, grade))) {
+      toggleProceduralParts(group, false);
+    }
+    applyStudentBagColor(container, style, grade, accent);
     return true;
   }
   if (container) {
-    group.remove(container);
+    removeStudentGLB(group, container);
     group.userData.glbMixer = null;
     group.userData.glbAnim = null;
-    if (!group.userData.referenceModel) toggleProceduralParts(group, true, avatarValue);
   }
 
   if (customized) return false;
@@ -294,6 +345,7 @@ export async function syncAvatarGLB(group, avatarValue, gradeScale = 1) {
   if (grade === 1) equipSchoolbag(group, result.wrapper);
   result.wrapper.scale.setScalar(1 / gradeScale);
   toggleProceduralParts(group, false);
+  applyStudentBagColor(result.wrapper, style, grade, accent);
   group.add(result.wrapper);
   group.userData.glbMixer = result.mixer;
   group.userData.glbAnim = result.animCtrl;
