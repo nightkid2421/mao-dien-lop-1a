@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { applySquash } from './pro-animator.js';
+import { normalizeAvatar } from './avatar-config.js';
 
 // ============================================================
 // 3D AVATAR & TEACHER GLTF/GLB MODEL LOADER (Draco + PBR + Animation)
@@ -236,8 +237,23 @@ export async function syncAvatarGLB(group, avatarValue) {
   const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
 
   let container = group.getObjectByName('avatar-glb-container');
+  if (grade >= 2 && grade <= 5) {
+    // The shipped GLBs have fixed styling. Keep all personalized choices visible
+    // on the procedural avatar until the GLBs can render those choices faithfully.
+    const current = normalizeAvatar({ ...avatarValue, style, grade });
+    const defaults = normalizeAvatar({ style, grade });
+    if (['hair', 'skin', 'outfit', 'scarf'].some(key => current[key] !== defaults[key])) {
+      if (container) group.remove(container);
+      toggleProceduralParts(group, true, current);
+      group.userData.glbMixer = null;
+      group.userData.glbAnim = null;
+      return false;
+    }
+  }
   if (container && container.userData.style === style && container.userData.grade === grade) {
-    if (grade === 1) toggleProceduralParts(group, false);
+    if (grade === 1 || (grade >= 2 && grade <= 5 && container.userData.url === getAvatarModelUrl(style, grade))) {
+      toggleProceduralParts(group, false);
+    }
     return true;
   }
   if (container) {
