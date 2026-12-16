@@ -277,3 +277,41 @@ test('reusing an exact Grade 2–5 avatar keeps procedural details hidden', asyn
   assert.equal(await syncAvatarGLB(group, value), true);
   assert.equal(body.visible, false);
 });
+
+test('exact primary GLB uses isolated backpack colors and restores its default', async t => {
+  const oldWindow = globalThis.window;
+  globalThis.window = {};
+  t.after(() => {
+    if (oldWindow === undefined) delete globalThis.window;
+    else globalThis.window = oldWindow;
+  });
+  const original = new THREE.MeshBasicMaterial({ color: '#2a5698' });
+  original.name = 'Bag';
+  fixtures.set('/models/avatars/girl_grade5.glb', () => {
+    const result = staticGLB();
+    result.scene.children[0].material = original;
+    return result;
+  });
+  function bag(group) {
+    return group.getObjectByName('avatar-glb-container').getObjectByProperty('isMesh', true).material;
+  }
+  const value = { style: 'girl', grade: 5 };
+  const first = new THREE.Group();
+  const second = new THREE.Group();
+  await syncAvatarGLB(first, value, '#7fffd4');
+  await syncAvatarGLB(second, value, '#e894ad');
+  assert.equal(bag(first).color.getHexString(), '7fffd4');
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
+  assert.equal(original.color.getHexString(), '2a5698');
+  assert.notEqual(bag(first), bag(second));
+  const active = first.getObjectByName('avatar-glb-container');
+  await syncAvatarGLB(first, value);
+  assert.equal(first.getObjectByName('avatar-glb-container'), active);
+  assert.equal(bag(first).color.getHexString(), '2a5698');
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
+  let disposed = false;
+  bag(first).addEventListener('dispose', () => { disposed = true; });
+  assert.equal(await syncAvatarGLB(first, { ...value, hair: 'braids' }, '#7fffd4'), false);
+  assert.equal(disposed, true);
+  assert.equal(bag(second).color.getHexString(), 'e894ad');
+});
