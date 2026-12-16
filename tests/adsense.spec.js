@@ -8,9 +8,10 @@ test.use(process.env.PLAYWRIGHT_EXECUTABLE
   : { channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
 
 let vite;
-const base = 'http://127.0.0.1:5183';
+const port = process.env.ADS_TEST_PORT || '5183';
+const base = 'http://127.0.0.1:' + port;
 test.beforeAll(async () => {
-  vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5183', '--strictPort'], { stdio: 'ignore' });
+  vite = spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', port, '--strictPort'], { stdio: 'ignore', env: { ...process.env, VITE_CLASSROOM_DESKTOP_ADS: 'demo' } });
   await expect.poll(async () => { try { return (await fetch(base)).status; } catch { return 0; } }, { timeout: 20000 }).toBe(200);
 });
 test.afterAll(() => vite?.kill());
@@ -47,7 +48,7 @@ async function prepare(page, { local = false, studying = false, url = base } = {
   return { errors, adRequests };
 }
 
-for (const viewport of [{ width: 1440, height: 1000 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 1920, height: 900 }, { width: 1440, height: 1000 }, { width: 1366, height: 768 }, { width: 390, height: 844 }]) {
   test(`seated game does not request ads on canonical host at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     const origin = 'https://www.class.id.vn';
@@ -62,7 +63,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 1366, height: 76
     await expect(page.locator('body')).toHaveClass(/studying/);
     await expect(page.locator('#lesson-navigation')).toBeVisible();
     await expect.poll(() => page.evaluate(() => !!document.querySelector('#world canvas'))).toBe(true);
-    await expect(page.locator('#study-ad, ins.adsbygoogle, script[src*="adsbygoogle"]')).toHaveCount(0);
+    await expect(page.locator('#study-ad, #classroom-desktop-ad, ins.adsbygoogle, script[src*="adsbygoogle"]')).toHaveCount(0);
     await expect(page.locator('body')).not.toHaveClass(/study-ad-(layout|top|rail)/);
     await page.locator('#change-subject').click();
     await expect(page.locator('#subject-dialog')).toBeVisible();
@@ -73,6 +74,59 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 1366, height: 76
     expect(state.errors).toEqual([]);
   });
 }
+
+test.describe('desktop classroom ad layout preview', () => {
+  test.use({ viewport: { width: 1920, height: 900 }, screen: { width: 1920, height: 1080 } });
+  test('one separated rail on wide desktop, none during quiz dialogs or at mobile width', async ({ page }) => {
+    const state = await prepare(page, { local: true, studying: true });
+    const rail = page.locator('#classroom-desktop-ad');
+    await expect(rail).toBeVisible();
+    await expect(rail.locator('.classroom-ad-demo')).toContainText('Không tải');
+    const [ad, stage] = await Promise.all([rail.boundingBox(), page.locator('#world').boundingBox()]);
+    expect(ad.x - stage.x - stage.width).toBeGreaterThanOrEqual(150);
+    await expect(page.locator('#lesson-navigation')).toBeVisible();
+    const controls = page.locator('#lesson-navigation');
+    const controlBounds = await controls.boundingBox();
+    expect(controlBounds.x + controlBounds.width).toBeLessThanOrEqual(stage.x + stage.width);
+    await page.locator('#change-subject').click();
+    await expect(page.locator('#subject-dialog')).toBeVisible();
+    await expect(rail).toHaveCount(0);
+    await page.locator('#close-subject').click();
+    await expect(rail).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(rail).toHaveCount(0);
+    await expect.poll(() => page.locator('#world').evaluate(el => el.getBoundingClientRect().width)).toBe(390);
+    expect(state.adRequests).toEqual([]);
+    expect(state.errors).toEqual([]);
+  });
+
+  test('no rail in fullscreen, including when desktop geometry would otherwise qualify', async ({ page }) => {
+    const state = await prepare(page, { local: true, studying: true });
+    await expect(page.locator('#classroom-desktop-ad')).toBeVisible();
+    await page.evaluate(() => {
+      const button = document.createElement('button');
+      button.id = 'test-fullscreen';
+      button.textContent = 'Fullscreen test';
+      button.style.cssText = 'position:fixed;left:5px;top:5px;z-index:999';
+      button.onclick = () => document.documentElement.requestFullscreen();
+      document.body.append(button);
+    });
+    await page.locator('#test-fullscreen').click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+    await expect(page.locator('#classroom-desktop-ad')).toHaveCount(0);
+    expect(state.adRequests).toEqual([]);
+  });
+});
+
+test.describe('touch desktop-width screen', () => {
+  test.use({ hasTouch: true, isMobile: true, deviceScaleFactor: 2, viewport: { width: 1920, height: 900 }, screen: { width: 1920, height: 1080 } });
+  test('no rail or AdSense requests', async ({ page }) => {
+    const state = await prepare(page, { local: true, studying: true });
+    await expect(page.locator('body')).toHaveClass(/studying/);
+    await expect(page.locator('#classroom-desktop-ad')).toHaveCount(0);
+    expect(state.adRequests).toEqual([]);
+  });
+});
 
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test(`sign-in and game yard send no AdSense requests at ${viewport.width}px`, async ({ page }) => {
