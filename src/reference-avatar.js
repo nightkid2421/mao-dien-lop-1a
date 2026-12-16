@@ -1881,5 +1881,5 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   }
 
   // Option B: Asynchronously sync true 3D GLB model if available in /models/avatars/
-  syncAvatarGLB(group, avatar);
+  syncAvatarGLB(group, avatar, accent);
 }

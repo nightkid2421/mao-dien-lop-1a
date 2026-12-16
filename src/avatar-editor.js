@@ -531,7 +531,7 @@ export class AvatarEditor {
     if (!this.model) return;
     const val = this.value();
     applyStudentAppearance(this.model, val, this.form.elements.color.value);
-    syncAvatarGLB(this.model, val).then(hasGLB => {
+    syncAvatarGLB(this.model, val, this.form.elements.color.value).then(hasGLB => {
       if (hasGLB) this.draw();
     });
     this.draw();

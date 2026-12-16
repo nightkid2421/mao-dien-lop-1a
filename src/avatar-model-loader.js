@@ -229,7 +229,42 @@ function toggleProceduralParts(group, visible, avatarValue = null) {
   }
 }
 
-export async function syncAvatarGLB(group, avatarValue) {
+const studentBagMaterials = new WeakMap();
+
+function applyStudentBagColor(container, style, grade, accent) {
+  if (grade < 2 || grade > 5 || container.userData.url !== getAvatarModelUrl(style, grade)) return;
+  const hex = typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent) ? accent.toLowerCase() : null;
+  const custom = hex && hex !== '#3d517a';
+  let entry = studentBagMaterials.get(container);
+  if (!entry && custom) {
+    entry = new Map();
+    function cloneBag(material) {
+      if (material?.name !== 'Bag' || !material.color || material.map) return material;
+      if (!entry.has(material)) entry.set(material, material.clone());
+      return entry.get(material);
+    }
+    container.traverse(node => {
+      if (!node.isMesh) return;
+      node.material = Array.isArray(node.material) ? node.material.map(cloneBag) : cloneBag(node.material);
+    });
+    studentBagMaterials.set(container, entry);
+  }
+  if (entry) for (const [original, material] of entry) {
+    if (custom) material.color.set(hex);
+    else material.color.copy(original.color);
+  }
+}
+
+function removeStudentGLB(group, container) {
+  group.remove(container);
+  const entry = studentBagMaterials.get(container);
+  if (entry) {
+    for (const material of entry.values()) material.dispose();
+    studentBagMaterials.delete(container);
+  }
+}
+
+export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a') {
   if (!group || typeof window === 'undefined') return false;
 
   const style = avatarValue?.style === 'girl' ? 'girl' : 'boy';
@@ -243,7 +278,7 @@ export async function syncAvatarGLB(group, avatarValue) {
     const current = normalizeAvatar({ ...avatarValue, style, grade });
     const defaults = normalizeAvatar({ style, grade });
     if (['hair', 'skin', 'outfit', 'scarf'].some(key => current[key] !== defaults[key])) {
-      if (container) group.remove(container);
+      if (container) removeStudentGLB(group, container);
       toggleProceduralParts(group, true, current);
       group.userData.glbMixer = null;
       group.userData.glbAnim = null;
@@ -254,10 +289,11 @@ export async function syncAvatarGLB(group, avatarValue) {
     if (grade === 1 || (grade >= 2 && grade <= 5 && container.userData.url === getAvatarModelUrl(style, grade))) {
       toggleProceduralParts(group, false);
     }
+    applyStudentBagColor(container, style, grade, accent);
     return true;
   }
   if (container) {
-    group.remove(container);
+    removeStudentGLB(group, container);
     container = null;
   }
 
@@ -272,6 +308,7 @@ export async function syncAvatarGLB(group, avatarValue) {
   }
 
   toggleProceduralParts(group, false);
+  applyStudentBagColor(result.wrapper, style, grade, accent);
   group.add(result.wrapper);
   group.userData.glbMixer = result.mixer;
   group.userData.glbAnim = result.animCtrl;
