@@ -37,6 +37,7 @@ import { updateProCharacterLocomotion, animateTeacherPro, GroundRippleSystem, ap
 import { createSchoolSoundKit } from './sound-kit.js';
 import { gameViewport, screenPoint } from './game-viewport.js';
 import './study-layout.css';
+import './campus-theme.css';
 
 const $ = id => document.getElementById(id);
 const teacherTitle = () => activeSchool === 'secondary' ? 'thầy' : 'cô';
@@ -46,7 +47,7 @@ let viewport = gameViewport();
 const cloud = new CloudSession(); let cloudBusy = false, cloudPlayers = null, pendingAnswer = null;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#b6dcf2'); scene.fog = new THREE.Fog('#b6dcf2', 56, 148);
 const camera = new THREE.PerspectiveCamera(38, viewport.width / viewport.height, .1, 185);
-const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(viewport.width, viewport.height); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; $('world').appendChild(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(viewport.width, viewport.height); renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace; $('world').appendChild(renderer.domElement);
 const hemiLight = new THREE.HemisphereLight(0x9ad4ff, 0x8d795c, 0.90); scene.add(hemiLight);
 const sun = new THREE.DirectionalLight(0xfff1cf, 3.15); sun.position.set(-17, 21, 15); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 30, bottom: -26 }); sun.shadow.bias = -.00018; scene.add(sun);
 const fillLight = new THREE.DirectionalLight(0xd9ecff, 0.48); fillLight.position.set(16, 15, -12); scene.add(fillLight);
@@ -430,8 +431,6 @@ $('answer-form').onsubmit = async e => {
     } catch (error) { $('teacher-feedback').textContent = error.message; toast(error.message); } finally { cloudBusy = false; $('submit-answer').disabled = !!activeExercise?.solved; updateLessonNavigation(); } return;
   }
 
-  if (answersMatch(ex, raw)) { ex.solved = true; score++; celebrateCorrect(); $('teacher-feedback').textContent = `Giỏi lắm! ${teacherCall()} khen em trả lời đúng: ${ex.answer}. Em được 1 điểm!`; $('exercise-answer').disabled = true; $('submit-answer').disabled = true; $('answer-options').querySelectorAll('button').forEach(b => b.disabled = true); drawBoard(); }
-  else { score--; $('teacher-feedback').textContent = `Chưa đúng rồi, em thử lại nhé! ${ex.hint} Lần này em bị trừ 1 điểm.`; $('exercise-answer').select(); }
   if (answersMatch(ex, raw)) { ex.solved = true; score++; celebrateCorrect(); const teacherHint = ex.hint ? ` 💡 Ghi nhớ: ${ex.hint}` : ''; $('teacher-feedback').textContent = `Giỏi lắm! ${teacherCall()} khen em trả lời đúng: ${ex.answer}. Em được 1 điểm!${teacherHint}`; $('exercise-answer').disabled = true; $('submit-answer').disabled = true; $('answer-options').querySelectorAll('button').forEach(b => b.disabled = true); drawBoard(); }
   else { score--; $('teacher-feedback').textContent = `Chưa đúng rồi, em thử lại nhé! 💡 Gợi ý: ${ex.hint} Lần này em bị trừ 1 điểm.`; $('exercise-answer').select(); }
   updateScore(); checkLessonComplete();
@@ -526,7 +525,7 @@ async function playReward() {
   } catch { /* Keep the visual reward available if browser audio is unavailable. */ }
 }
 function celebrateCorrect() {
-  answerDialog.querySelector('.celebration')?.remove(); const celebration = document.createElement('div'); celebration.className = 'celebration'; celebration.setAttribute('aria-hidden', 'true'); const banner = document.createElement('div'); banner.className = 'reward-banner'; banner.innerHTML = '<span style="font-size:22px;display:block;margin-bottom:2px;">🌸 10 🌸</span>★ HOAN HÔ: ĐIỂM 10 BÉ NGOAN ★'; celebration.appendChild(banner); if (profile) { profile.stars = (profile.stars || 0) + 1; scoreBadge.textContent = `★ ${score} điểm · 🌸 ${profile.stars} hoa · Bài ${lessonLevel}`; } const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  answerDialog.querySelector('.celebration')?.remove(); const celebration = document.createElement('div'); celebration.className = 'celebration'; celebration.setAttribute('aria-hidden', 'true'); const banner = document.createElement('div'); banner.className = 'reward-banner'; banner.textContent = '★ Hoan hô! +1 điểm ★'; celebration.appendChild(banner); if (profile) { profile.stars = (profile.stars || 0) + 1; scoreBadge.textContent = `★ ${score} điểm · 🌸 ${profile.stars} hoa · Bài ${lessonLevel}`; } const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!reduced) for (let i = 0; i < 65; i++) { const piece = document.createElement('i'); piece.className = 'confetti'; piece.style.setProperty('--x', `${Math.random() * 100}vw`); piece.style.setProperty('--drift', `${(Math.random() - .5) * 350}px`); piece.style.setProperty('--delay', `${Math.random() * .4}s`); piece.style.setProperty('--spin', `${Math.random() * 1080 - 540}deg`); piece.style.background = ['#f2ba54', '#75b99b', '#e88b99', '#8aaee1', '#f3e7ac'][i % 5]; celebration.appendChild(piece); }
   answerDialog.appendChild(celebration); setTimeout(() => celebration.remove(), 2800); void playReward();
 }
@@ -606,20 +605,43 @@ let last = performance.now(); function animate(now) {
   const rideSite = onSwing ? rideCenters.swing : rideCenters.seesaw;
   const rideCenter = new THREE.Vector3(rideSite.x, 1.2, rideSite.z);
   const outdoorCenter = schoolCenter(activeSchool);
-  const desired = studying ? new THREE.Vector3().fromArray(studyFrame.position) : riding ? new THREE.Vector3(rideCenter.x, 12, rideCenter.z + 10) : mode === 'yard' ? new THREE.Vector3(outdoorCenter, 21, 27) : new THREE.Vector3().fromArray(classroomFrame.position);
-  const focus = studying ? new THREE.Vector3(0, 2.55, -7.59) : riding ? rideCenter : mode === 'yard' ? new THREE.Vector3(outdoorCenter, 2.6, -0.5) : new THREE.Vector3().fromArray(classroomFrame.focus);
-  const blend = 1 - Math.exp(-dt * 3.4);
+  const welcome = mode === 'yard' && !$('login').classList.contains('hidden');
+  const aspect = viewport.width / viewport.height;
+  const stacked = viewport.width < 900;
+  const panorama = welcome && !stacked;
+  const centerX = panorama ? schoolCenter('secondary') / 2
+    : !welcome && aspect < 1 ? THREE.MathUtils.clamp(player.position.x, outdoorCenter - 10, outdoorCenter + 10)
+    : outdoorCenter;
+  // Frame both campuses beside the form. Portrait screens start at the primary gate.
+  const scale = welcome
+    ? stacked ? Math.min(4.6, Math.max(3.25, 1.56 / aspect))
+      : Math.min(4.6, Math.max(2.1, 3.38 / (aspect * .91 - 410 / viewport.height)))
+    : Math.max(1.23, Math.min(1.65, 1.36 / aspect));
+  destination.position.x = destPin.position.x = outdoorCenter + 4.4;
+  const desired = studying ? new THREE.Vector3().fromArray(studyFrame.position) : riding ? new THREE.Vector3(rideCenter.x, 12, rideCenter.z + 10) : mode === 'yard' ? new THREE.Vector3(centerX, 2.6 + 18.4 * scale, 27.5 * scale - .5) : new THREE.Vector3().fromArray(classroomFrame.position);
+  const focus = studying ? new THREE.Vector3(0, 2.55, -7.59) : riding ? rideCenter : mode === 'yard' ? new THREE.Vector3(centerX, 2.6, -.5) : new THREE.Vector3().fromArray(classroomFrame.focus);
+  const blend = avatarMotionPreference.matches ? 1 : 1 - Math.exp(-dt * 3.4);
   cameraShift.lerp(studying ? new THREE.Vector2(...studyFrame.offset) : classroomOverview ? new THREE.Vector2(...classroomFrame.offset) : new THREE.Vector2(), blend);
+  if (welcome) {
+    camera.position.copy(desired);
+    cameraFocus.copy(focus);
+    cameraShift.set(stacked ? 0 : Math.min(205, viewport.width * .19),
+      viewport.height * (stacked ? .27 : -.07));
+  }
   camera.setViewOffset(viewport.width, viewport.height, cameraShift.x, cameraShift.y, viewport.width, viewport.height);
   scene.fog.near = classroomOverview ? Math.max(48, classroomFrame.distance + 18) : 56; scene.fog.far = classroomOverview ? scene.fog.near + 75 : 148;
+  if (welcome) {
+    scene.fog.near = scale * 33 + 10;
+    scene.fog.far = scene.fog.near + 62;
+  }
   camera.position.lerp(desired, blend);
-  const lightCenter = mode === 'yard' ? outdoorCenter : 0;
+  const lightCenter = panorama ? centerX : mode === 'yard' ? outdoorCenter : 0;
   const moodSpec = ATMOSPHERE_MOODS[atmosphereMoodId] || ATMOSPHERE_MOODS.morning;
   const moodSun = moodSpec.sunOffset;
   sun.position.set(lightCenter + moodSun[0], moodSun[1], moodSun[2]); sun.target.position.x = lightCenter; sun.target.updateMatrixWorld();
   if (moodSpec.rimOffset) rimLight.position.set(lightCenter + moodSpec.rimOffset[0], moodSpec.rimOffset[1], moodSpec.rimOffset[2]);
-  // Keep the sky inside the far plane when the classroom view pulls back on phones.
-  if (mode === 'class') skyDome.position.copy(camera.position); else skyDome.position.set(0, 0, 0);
+  // Keep the sky centered as the camera moves between schools.
+  skyDome.position.copy(camera.position);
   cameraFocus.lerp(focus, blend); camera.lookAt(cameraFocus); camera.fov = THREE.MathUtils.lerp(camera.fov, 38, blend); camera.updateProjectionMatrix();
 
   const reduceAvatarMotion = avatarMotionPreference.matches;
@@ -660,7 +682,7 @@ let last = performance.now(); function animate(now) {
     }
   }
   updateSchoolClocks(clockHands);
-  if (destPin) {
+  if (!reduceAvatarMotion) {
     const hoverWave = Math.sin(nowSec * 3.2);
     destPin.position.y = 1.48 + hoverWave * 0.16;
     destPin.rotation.y += dt * 1.9;
@@ -690,7 +712,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('blur', flushWorld);
 
 const syncStatus = document.createElement('div'); syncStatus.id = 'sync-status'; syncStatus.textContent = 'Chơi trên máy này'; document.body.appendChild(syncStatus);
-const authCard = document.createElement('form'); authCard.id = 'account-form'; authCard.className = 'login-card'; authCard.innerHTML = `<div class="card-flower">✿</div><div class="eyebrow">LỚP 1A · CÙNG HỌC MỖI NGÀY</div><h2>Tài khoản của em</h2><p>Đăng nhập để tiếp tục bài học trên mọi thiết bị.</p><p class="public-learning-link"><a href="/hoc-lieu.html">Đọc bài học mẫu không cần đăng nhập ↗</a></p><div class="auth-tabs"><button type="button" data-auth="login" class="selected">Đăng nhập</button><button type="button" data-auth="register">Tạo tài khoản</button><button type="button" data-auth="change-password">Đổi mật khẩu</button></div><label for="account-username">Tên đăng nhập</label><input id="account-username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required placeholder="Ví dụ: minh_anh_1a"><label for="account-password" id="account-password-label">Mật khẩu</label><input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Ít nhất 8 ký tự"><div id="new-password-fields" class="hidden"><label for="account-new-password">Mật khẩu mới</label><input id="account-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="account-confirm-new-password">Xác nhận mật khẩu mới</label><input id="account-confirm-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"></div><div id="register-fields" class="hidden"><label for="account-name">Tên hiển thị trên nhân vật</label><input id="account-name" maxlength="20" placeholder="Ví dụ: Minh Anh"></div><p id="auth-error" role="alert"></p><button id="account-submit" type="submit" class="start">Đăng nhập & tiếp tục ↗</button><button id="play-local" type="button" class="text-button">Trải nghiệm trên máy này</button><small class="local-note">Điểm, môn học và vị trí được lưu theo tài khoản.</small>`; $('login').appendChild(authCard);
+const authCard = document.createElement('form'); authCard.id = 'account-form'; authCard.className = 'login-card'; authCard.innerHTML = `<div class="card-flower">✿</div><div class="eyebrow">CLASS.ID.VN · LỚP 1–9</div><h2>Chào em!</h2><p>Đăng nhập để tiếp tục bài học trên mọi thiết bị.</p><p class="public-learning-link"><a href="/hoc-lieu.html">Đọc bài học mẫu không cần đăng nhập ↗</a></p><div class="auth-tabs"><button type="button" data-auth="login" class="selected">Đăng nhập</button><button type="button" data-auth="register">Tạo tài khoản</button><button type="button" data-auth="change-password">Đổi mật khẩu</button></div><label for="account-username">Tên đăng nhập</label><input id="account-username" autocomplete="username" minlength="3" maxlength="24" pattern="[a-zA-Z0-9_]{3,24}" required placeholder="Ví dụ: minh_anh_1a"><label for="account-password" id="account-password-label">Mật khẩu</label><input id="account-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Ít nhất 8 ký tự"><div id="new-password-fields" class="hidden"><label for="account-new-password">Mật khẩu mới</label><input id="account-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Ít nhất 8 ký tự"><label for="account-confirm-new-password">Xác nhận mật khẩu mới</label><input id="account-confirm-new-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Nhập lại mật khẩu mới"></div><div id="register-fields" class="hidden"><label for="account-name">Tên hiển thị trên nhân vật</label><input id="account-name" maxlength="20" placeholder="Ví dụ: Minh Anh"></div><p id="auth-error" role="alert"></p><button id="account-submit" type="submit" class="start">Đăng nhập & tiếp tục ↗</button><button id="play-local" type="button" class="text-button">Trải nghiệm trên máy này</button><small class="local-note">Điểm, môn học và vị trí được lưu theo tài khoản.</small>`; $('login').appendChild(authCard);
 const localForm = $('login-form'); const returnToAccount = document.createElement('button'); returnToAccount.type = 'button'; returnToAccount.className = 'text-button'; returnToAccount.textContent = '← Đăng nhập tài khoản'; localForm.appendChild(returnToAccount);
 const clearLocalBtn = document.createElement('button'); clearLocalBtn.type = 'button'; clearLocalBtn.className = 'text-button danger-link'; clearLocalBtn.textContent = 'Xóa hồ sơ trên máy này';
 clearLocalBtn.onclick = () => {

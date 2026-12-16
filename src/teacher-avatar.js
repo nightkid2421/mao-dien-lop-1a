@@ -128,7 +128,7 @@ const TEACHER_HAIR_MAT = new THREE.MeshPhysicalMaterial({
 });
 
 const AO_DAI_MAT = new THREE.MeshPhysicalMaterial({
-  color: '#e0829c',
+  color: '#dc547f',
   roughness: 0.52,
   metalness: 0.0,
   sheen: 0.45,
@@ -518,6 +518,37 @@ function aoDaiFlapGeo(isBack) {
   });
 }
 
+// Follow the drape of the front panel, including the folds near its hem.
+function lotusEmbroidery(group) {
+  function surface(u, v) {
+    const angle = (u - .5) * Math.PI * .82;
+    const width = .118 + .067 * v ** .85;
+    const depth = .095 + .043 * v ** .9;
+    return [Math.sin(angle) * width, .92 - .68 * v,
+      depth * (.62 + .38 * Math.cos(angle)) + Math.sin(u * Math.PI * 3) * .005 * v + .003];
+  }
+  const stems = shared('lotus-stems', () => merged([
+    tube([[.23,.97],[.29,.84],[.46,.76],[.58,.63]].map(([u,v]) => surface(u,v)), .0024),
+    tube([[.31,.83],[.31,.75],[.21,.68]].map(([u,v]) => surface(u,v)), .002),
+    tube([[.39,.79],[.56,.81],[.77,.75]].map(([u,v]) => surface(u,v)), .002),
+    tube(Array.from({length:17}, (_,i) => surface(i/16,.97)), .0025)
+  ]));
+  const petals = shared('lotus-petals', () => {
+    const parts = [];
+    for (const [u,v,size] of [[.58,.63,1],[.21,.68,.62],[.77,.75,.68]]) {
+      const [x,y,z] = surface(u,v);
+      for (let i=-2; i<=2; i++) {
+        const length = size * (.036 - Math.abs(i)*.003);
+        parts.push(ball(0,length*.9,0,.012*size,length,.003,12,8)
+          .rotateZ(.54*i).rotateY((u-.5)*.75).translate(x,y,z+.004));
+      }
+    }
+    return merged(parts);
+  });
+  mkMesh(group, 'lotus-gold-thread', stems, GOLD_MAT);
+  mkMesh(group, 'lotus-petals', petals, PEARL_MAT);
+}
+
 function addTeacherHand(arm, skinMat, side, isFemale) {
   const forearmLen = isFemale ? -0.25 : -0.27;
   const rWrist = isFemale ? 0.023 : 0.027;
@@ -645,6 +676,7 @@ export function buildTeacherAvatar(group, options = {}) {
     mkMesh(torso, 'aodai-clasp', ball(0.044, 0.242, 0.056, 0.008, 0.008, 0.006), PEARL_MAT);
 
     // Flowing front & back Áo dài panels
+    lotusEmbroidery(group);
     mkMesh(group, 'aodai-flap-front', aoDaiFlapGeo(false), AO_DAI_MAT);
     mkMesh(group, 'aodai-flap-back', aoDaiFlapGeo(true), AO_DAI_MAT);
   } else {
@@ -663,6 +695,12 @@ export function buildTeacherAvatar(group, options = {}) {
     mkMesh(torso, 'teacher-tie', sculptedTieGeo(), TIE_MAT, 0, 0.032, 0.008);
     mkMesh(torso, 'teacher-pocket', rounded(0.054, 0.058, 0.010, 0.003), new THREE.MeshStandardMaterial({ color: '#b7d4ee', roughness: 0.7 }), -0.072, 0.095, 0.156);
 
+    const tieBars = shared('tie-bars', () => merged([-.036,.026,.088].map((y,i) =>
+      rounded(.047 - i*.005, .007, .003, .001).rotateZ(.44).translate(0, y, .186))));
+    mkMesh(torso, 'teacher-tie-stripes', tieBars, GOLD_MAT);
+    mkMesh(torso, 'teacher-pocket-pen', rounded(.008,.044,.009,.002), TIE_MAT, -.085,.13,.163);
+    mkMesh(torso, 'teacher-pen-clip', rounded(.004,.024,.004,.001), GOLD_MAT, -.085,.119,.169);
+
     // Tailored pelvis + leather belt & brass buckle
     const pelvis = mkMesh(group, 'teacher-pelvis', lathe([[0.128, -0.08], [0.140, 0.02], [0.138, 0.09]], 28), MALE_PANTS_MAT, 0, 0.80, 0);
     pelvis.scale.set(1.0, 1.0, 0.78);
@@ -674,7 +712,7 @@ export function buildTeacherAvatar(group, options = {}) {
   // ---- Head & Expressive Adult Pixar Face ----
   head.geometry = teacherHeadGeo(isFemale);
   head.position.set(0, isFemale ? 1.50 : 1.52, 0);
-  head.scale.set(1, 1, 1);
+  head.scale.setScalar(1.09);
   head.material = skinMat;
 
   // Neck + ears
@@ -705,6 +743,8 @@ export function buildTeacherAvatar(group, options = {}) {
   if (isFemale && !_tEyeF.tex) _tEyeF.tex = createTeacherEyeTex(true);
   if (!isFemale && !_tEyeM.tex) _tEyeM.tex = createTeacherEyeTex(false);
   const eyeMat = new THREE.MeshStandardMaterial({
+    emissiveMap: isFemale ? _tEyeF.tex : _tEyeM.tex,
+    emissive: 0x808080,
     map: isFemale ? _tEyeF.tex : _tEyeM.tex,
     roughness: 0.14,
     transparent: true,
@@ -718,6 +758,7 @@ export function buildTeacherAvatar(group, options = {}) {
   eyeL.rotation.y = -0.12;
   const eyeR = mkMesh(eyes, 'teacher-eye-R', teacherEyeGeo(true), eyeMat, 0.044, 0, 0.139);
   eyeR.rotation.y = 0.12;
+  for (const eye of [eyeL, eyeR]) eye.scale.set(1.16, 1.45, 1);
 
   // Eyebrows
   const browParts = [];
@@ -743,7 +784,7 @@ export function buildTeacherAvatar(group, options = {}) {
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3
   });
-  mkMesh(head, 'teacher-smile', teacherSmileGeo(), smileMat, 0, -0.062, 0.139);
+  mkMesh(head, 'teacher-smile', teacherSmileGeo(), smileMat, 0, -.056, .135).scale.set(1.56, 1.45, 1);
 
   // Glasses for Thầy Thái
   if (!isFemale) addGlasses(head);
@@ -751,12 +792,13 @@ export function buildTeacherAvatar(group, options = {}) {
   // ---- Hair ----
   hair.geometry = teacherScalpGeo(isFemale);
   hair.position.copy(head.position);
-  hair.scale.set(1, 1, 1);
+  hair.scale.copy(head.scale);
   hair.material = TEACHER_HAIR_MAT;
   hair.castShadow = false;
   for (const ch of [...hair.children]) hair.remove(ch);
   const hairStyled = mkMesh(hair, 'teacher-hair-styled', isFemale ? femaleTeacherHairGeo() : maleTeacherHairGeo(), TEACHER_HAIR_MAT);
   hairStyled.castShadow = false;
+  hairStyled.scale.set(1, .93, .89);
   if (isFemale) {
     // Decorative gold & pearl hairpin on chignon bun
     const pin = mkMesh(hair, 'teacher-hairpin', tube([[-0.072, -0.018, -0.178], [0.068, -0.056, -0.172]], 0.0038, 8), GOLD_MAT);
@@ -776,14 +818,18 @@ export function buildTeacherAvatar(group, options = {}) {
     arm.scale.set(1, 1, 0.92);
     arm.rotation.set(0.04, 0, side * 0.07);
     arm.material = isFemale ? AO_DAI_MAT : MALE_SHIRT_MAT;
+    const cuffY = isFemale ? -.24 : -.257;
+    const radius = isFemale ? .032 : .038;
+    mkMesh(arm, 'teacher-cuff', shared('cuff-'+radius, () =>
+      lathe([[radius,cuffY-.009],[radius+.001,cuffY+.009]],20)), isFemale ? GOLD_MAT : MALE_SHIRT_MAT);
     addTeacherHand(arm, skinMat, side, isFemale);
   }
 
   // ---- Legs (White silk trousers for Cô giáo, Tailored navy trousers for Thầy Thái) ----
   const legGeo = shared(`teacher-leg-v1:${isFemale ? 'F' : 'M'}`, () =>
     lathe(isFemale
-      ? [[0.068, -0.37], [0.064, -0.20], [0.060, 0.0], [0.064, 0.22], [0.066, 0.34]]
-      : [[0.054, -0.38], [0.056, -0.18], [0.062, 0.02], [0.070, 0.24], [0.068, 0.36]],
+      ? [[0.068, -0.394], [0.064, -0.20], [0.060, 0.0], [0.064, 0.22], [0.066, 0.34]]
+      : [[0.054, -0.393], [0.056, -0.18], [0.062, 0.02], [0.070, 0.24], [0.068, 0.36]],
       24));
   for (const [leg, side] of [[left, -1], [right, 1]]) {
     leg.geometry = legGeo;
@@ -812,8 +858,9 @@ export function buildTeacherAvatar(group, options = {}) {
   for (const [shoe, side] of [[shoeL, -1], [shoeR, 1]]) {
     shoe.geometry = shoeGeo;
     shoe.position.set(side * (isFemale ? 0.068 : 0.078), 0.028, 0.025);
-    shoe.scale.set(1, 1, 1);
+    shoe.scale.set(1.15, 1.24, 1.1);
     shoe.material = shoeMat;
+    mkMesh(shoe, 'teacher-sole', shared('teacher-sole', () => rounded(.089,.015,.167,.007)), MALE_PANTS_MAT,0,-.014,-.002);
   }
 
   // Ground teacher cleanly with soft contact shadow

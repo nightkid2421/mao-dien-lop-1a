@@ -96,7 +96,17 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
   createBox(classroomGroup, 18.4, 5.2, 0.35, '#fbf2da', 0, 2.5, -8.0);
   createBox(classroomGroup, 0.35, 3.8, 16.4, '#f8eed2', -9.1, 1.8, 0);
   createBox(classroomGroup, 0.35, 1.4, 16.4, '#ecdcb8', 9.1, 0.7, 0);
-  createBox(classroomGroup, 18.4, 1.2, 0.35, '#ecdcb8', 0, 0.6, 8.0);
+  createBox(classroomGroup, 18.4, .48, .35, '#68ac9f', 0, .24, 8);
+  createBox(classroomGroup, 18.4, .1, .4, '#ba8154', 0, .53, 8);
+  createBox(classroomGroup, 18.6, .42, 16.6, '#245864', 0, -.49, 0);
+  createBox(classroomGroup, 18.5, .09, 16.5, '#efad58', 0, -.27, 0);
+  createBox(classroomGroup, 18.4, .15, .4, '#398883', 0, 5.1, -8);
+  for (const side of [-1, 1]) {
+    createBox(classroomGroup, .1, 1, 16, '#7ec4b2', side * 8.89, .52, 0);
+    createBox(classroomGroup, .15, .09, 16, '#bd8050', side * 8.87, 1.04, 0);
+    createBox(classroomGroup, 4.55, 1.35, .08, '#7ec4b2', side * 6.6, .72, -7.77);
+    createBox(classroomGroup, 4.55, .08, .13, '#bd8050', side * 6.6, 1.4, -7.74);
+  }
 
   // Warm wooden baseboards & front wall wainscot molding
   createBox(classroomGroup, 18.4, 0.28, 0.42, '#8d633e', 0, 0.14, -7.8);
@@ -161,10 +171,10 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
 
   // Animated 3-blade ceiling fans (Quạt trần Điện cơ Thống Nhất trường học)
   const fans = [];
-  for (const fz of [-2.2, 1.8, 5.8]) {
-    createCyl(classroomGroup, 0.04, 0.6, '#3a3a3a', 0, 4.7, fz, 0.04, 12, { metalness: 0.5, roughness: 0.35 });
+  for (const [fx, fz] of [[-5.5, 1], [5.5, 1], [0, 5.8]]) {
+    createCyl(classroomGroup, 0.04, 0.6, '#3a3a3a', fx, 4.7, fz, 0.04, 12, { metalness: 0.5, roughness: 0.35 });
     const fanRotor = new THREE.Group();
-    fanRotor.position.set(0, 4.38, fz);
+    fanRotor.position.set(fx, 4.38, fz);
     fanRotor.userData.isAnimated = true;
     classroomGroup.add(fanRotor);
 
@@ -173,7 +183,7 @@ export function buildClassroom(room, seats, seatTargets, boxHelper, labelHelper)
     for (let b = 0; b < 3; b++) {
       const a = (b * Math.PI * 2) / 3;
       const blade = createBox(fanRotor, 1.25, 0.022, 0.19, '#2f5e4f', Math.cos(a) * 0.68, 0, Math.sin(a) * 0.68, { metalness: 0.2, roughness: 0.45 });
-      blade.rotation.y = a;
+      blade.rotation.y = -a;
       blade.rotation.z = 0.08;
     }
     fans.push(fanRotor);

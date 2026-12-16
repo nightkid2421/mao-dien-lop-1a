@@ -66,9 +66,10 @@ export class YardMusic {
   update({enabled,active,session=null}) {
     const changedSession=session!==this.session;
     if(changedSession){
-      this.teardown();this.session=session;this.autoPending=this.autoPlay&&!!session;
+      this.teardown();this.session=session;this.opened = !matchMedia('(max-width: 800px)').matches;
+      this.autoPending = this.opened && this.autoPlay && !!session;
       this.intent=false;this.failed=false;this.songIndex=0;this.position=0;
-      this.opened=true;this.renderSong();
+      this.renderSong();
     }
     if(!changedSession&&this.enabled===enabled&&this.active===active)return;
     this.enabled=enabled;this.active=active;

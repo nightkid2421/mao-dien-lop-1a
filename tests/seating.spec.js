@@ -14,12 +14,17 @@ test.afterAll(async()=>{vite?.kill();await new Promise(resolve=>api.close(resolv
 test('clicking desk and chair surfaces selects the correct seat and completes sitting', async ({ page }) => {
   test.setTimeout(140000);
   // Observe world coordinates without exposing test helpers in the shipped app.
+  await page.route('**/src/sound-kit.js*', async route => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('ctx = new AudioCtor()', 'ctx = window.schoolAudio = new AudioCtor()');
+    await route.fulfill({response, body});
+  });
   await page.route('**/src/main.js*', async route => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false').replace('renderer.setPixelRatio(Math.min(devicePixelRatio,2))','renderer.setPixelRatio(.6)').replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);if(window.drawTestFrame){renderer.render(scene,camera);window.drawTestFrame=false;}').replace('new YardMusic({','new YardMusic({autoPlay:false,') + `
       window.projectPoint=(x,y,z)=>{const p=new THREE.Vector3(x,y,z).project(camera);return screenPoint(p,gameViewport());};
       window.lessonState=()=>({subject:currentSubject,level:lessonLevel,score,exercises:exercises.map(ex=>({...ex}))});
-      window.rewardAudioState=()=>audioContext?.state;
+      window.rewardAudioState=()=>window.schoolAudio?.state;
       window.worldState=()=>({mode,seated,seatNumber,position:player.position.toArray(),target:target?.toArray(),color:profile.color});
       window.cameraState=()=>({position:camera.position.toArray(),fov:camera.fov,playerVisible:player.visible,seat:seatNumber,classroomTarget:classroomFrame.position});
       // The lower, wider view exposes the chair back; its seat pan sits behind the next desk.
@@ -54,7 +59,11 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   expect(camera.playerVisible).toBe(false);
   await expect(page.locator('.intro h1')).toBeHidden();
   await page.evaluate(()=>window.drawTestFrame=true);await expect.poll(()=>page.evaluate(()=>window.drawTestFrame)).toBe(false);await page.screenshot({path:'test-results/student-view.png'});
-  const exercisePoint=await page.evaluate(()=>window.projectPoint((1785/2400-.5)*8.2,2.55+(.5-430/840)*2.87,-7.59));
+  const firstExercisePoint = () => page.evaluate(() => {
+    const ex = window.lessonState().exercises[0];
+    return window.projectPoint(((ex.x+ex.w/2)/2400-.5)*8.2,2.55+(.5-(ex.y+ex.h/2)/840)*2.87,-7.59);
+  });
+  const exercisePoint = await firstExercisePoint();
   await page.mouse.click(exercisePoint.x,exercisePoint.y);
   await expect(page.locator('#answer-dialog')).toBeVisible();
   await page.locator('#exercise-answer').fill('9');
@@ -74,7 +83,7 @@ test('clicking desk and chair surfaces selects the correct seat and completes si
   await expect.poll(()=>page.evaluate(()=>window.rewardAudioState())).toBe('suspended');
   await expect(page.locator('#submit-answer')).toBeDisabled();
   await page.locator('#close-answer').click();
-  const solvedPoint=await page.evaluate(()=>window.projectPoint((1785/2400-.5)*8.2,2.55+(.5-430/840)*2.87,-7.59));
+  const solvedPoint = await firstExercisePoint();
   await page.mouse.click(solvedPoint.x,solvedPoint.y);
   await expect(page.locator('#submit-answer')).toBeDisabled();
   await expect(page.locator('#score-badge')).toHaveText('★ 0 điểm · Bài 1');

@@ -110,7 +110,7 @@
   width: 280px;
   height: 340px;
   border-radius: 20px;
-  background: radial-gradient(circle at 50% 30%, rgba(74, 222, 128, 0.08), rgba(10, 20, 15, 0.9));
+  background: radial-gradient(ellipse at 50% 43%, #fffcea, #b2dee6 65%, #76aebb);
   border: 1px solid rgba(74, 222, 128, 0.15);
   overflow: hidden;
   display: flex;
@@ -214,22 +214,17 @@
   box-shadow: 0 0 8px rgba(74, 222, 128, 0.3);
 }
 
-#avatar-editor .drag-hint {
+#avatar-editor .preview-zoom {
   position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.6);
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 0.70rem;
-  font-weight: 500;
-  padding: 3px 10px;
-  border-radius: 9999px;
-  pointer-events: none;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  white-space: nowrap;
+  bottom: 10px;
+  right: 10px;
   z-index: 3;
+  padding: 7px 10px;
+  border: 1px solid #ffffff8c;
+  border-radius: 12px;
+  color: white;
+  background: #103941;
+  font: 600 12px var(--font-game);
 }
 
 /* Angle Preset Buttons */

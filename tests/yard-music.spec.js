@@ -71,7 +71,10 @@ test('official visible videos play only after opening, cycle curated tracks and 
 });
 
 test('mobile video fits, native pause persists and unavailable videos do not loop',async({page})=>{
-  await page.setViewportSize({width:390,height:844});const state=await prepare(page);await page.locator('#music-play').click();
+  await page.setViewportSize({width:390,height:844});const state=await prepare(page);
+  await expect(page.locator('#music-panel')).toBeHidden();
+  await page.locator('#music-open').click();
+  await page.locator('#music-play').click();
   await expect.poll(()=>page.evaluate(()=>window.musicState().playing)).toBe(true);
   const box=await page.locator('#music-panel').boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(390);
   const frame=await page.locator('#music-video iframe').boundingBox();expect(frame.width).toBeGreaterThanOrEqual(200);expect(frame.height).toBeGreaterThanOrEqual(200);

@@ -169,7 +169,7 @@ export function configureSchoolRendering(renderer, scene, sun, sky, fillLight = 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = ATMOSPHERE_MOODS.morning.exposure;
   renderer.setPixelRatio(Math.min(devicePixelRatio, compact ? 1.5 : 2));
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   sun.shadow.mapSize.set(compact ? 1024 : 2048, compact ? 1024 : 2048);
   sun.shadow.normalBias = 0.022;

@@ -516,7 +516,7 @@ export function buildSchoolCampus(yard) {
     const isTargetClass = i === 3;
     makeCanvasLabel(
       campusGroup,
-      `LỚP 1${'ABCDE'[i]}`,
+      `LỚP 1${'BCDAE'[i]}`,
       x, 3.06, -6.74, 1.72, 0.42,
       isTargetClass ? '#c4271e' : '#2e5a49',
       isTargetClass ? '#fff2a8' : '#ffffff',
@@ -815,6 +815,24 @@ export function buildSchoolCampus(yard) {
   createBox(street, 65, 0.08, 0.22, '#e2d4b4', 18, 0.02, 14);
   makeCanvasLabel(street, 'TRƯỜNG THCS →', 7, 1.4, 11.5, 4, 0.6, '#255d78', '#ffffff', 56);
 
+  // Painted crossings and a shared flower border between the two school gates.
+  for (const center of [0, 36]) {
+    for (let i = -3; i <= 3; i++) {
+      createBox(street, .36, .018, 2.45, '#fff6d9', center + i * .62, .094, 12);
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = 10.5 + i * 3;
+    createBox(street, 2.8, .22, .94, '#ce8259', x, .06, 14.8);
+    createBox(street, 2.6, .25, .76, '#53884a', x, .23, 14.8);
+    for (let j = -3; j <= 3; j++) {
+      const bloom = new THREE.Mesh(sharedSphere(.17, 8, 5),
+        schoolMaterial(['#f3544c', '#ffbd36', '#fff2c5'][(j + i + 3) % 3]));
+      bloom.position.set(x + j * .35, .4 + (j % 2) * .055, 14.8);
+      street.add(bloom);
+    }
+  }
+  batchStaticMeshes(street);
   const clockHands = [primaryClock];
   if (secondaryCampus.userData.clock) clockHands.push(secondaryCampus.userData.clock);
 

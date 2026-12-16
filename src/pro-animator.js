@@ -214,6 +214,8 @@ export function updateProCharacterLocomotion(group, {
     state.turnBank = damp(state.turnBank, 0, 10, dt);
   }
 
+  const armSpread = group.userData.armSpread ?? .08;
+
   // Smooth blend between walk & idle + trigger settle overshoot on stop
   const prevBlend = state.walkBlend;
   state.walkBlend = damp(state.walkBlend, moving && !seated ? 1 : 0, moving ? 12 : 9, dt);
@@ -232,8 +234,8 @@ export function updateProCharacterLocomotion(group, {
     head.rotation.set(0, 0, 0);
     if (hair) hair.rotation.set(0, 0, 0);
     legL.rotation.x = legR.rotation.x = 0;
-    armL.rotation.set(0, 0, 0);
-    armR.rotation.set(0, 0, 0);
+    armL.rotation.set(0, 0, -armSpread);
+    armR.rotation.set(0, 0, armSpread);
     if (shoeL && shoeR) {
       shoeL.position.z = shoeR.position.z = baseShoeZ;
       shoeL.position.y = shoeR.position.y = baseShoeY;
@@ -293,8 +295,8 @@ export function updateProCharacterLocomotion(group, {
     const armLagR = Math.sin(p + Math.PI + 0.25);
     armL.rotation.x = -armLagL * 0.48 * w;
     armR.rotation.x = -armLagR * 0.48 * w;
-    armL.rotation.z = 0.06 * w;
-    armR.rotation.z = -0.06 * w;
+    armL.rotation.z = -armSpread;
+    armR.rotation.z = armSpread;
     armL.rotation.y = 0;
     armR.rotation.y = 0;
 
@@ -336,8 +338,8 @@ export function updateProCharacterLocomotion(group, {
     const idleArmR = seated ? -0.35 : Math.sin(nowSec * 1.65 + phase + 0.9) * 0.038;
     armL.rotation.x = damp(armL.rotation.x, idleArmL, 10, dt);
     armR.rotation.x = damp(armR.rotation.x, idleArmR, 10, dt);
-    armL.rotation.z = damp(armL.rotation.z, 0.035, 10, dt);
-    armR.rotation.z = damp(armR.rotation.z, -0.035, 10, dt);
+    armL.rotation.z = damp(armL.rotation.z, -armSpread, 10, dt);
+    armR.rotation.z = damp(armR.rotation.z, armSpread, 10, dt);
     armL.rotation.y = damp(armL.rotation.y, 0, 10, dt);
     armR.rotation.y = damp(armR.rotation.y, 0, 10, dt);
 

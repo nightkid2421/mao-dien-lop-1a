@@ -19,7 +19,6 @@ export class PlaygroundController {
     this.menuButton = document.createElement('button');
     this.menuButton.id = 'choose-playground';
     this.menuButton.textContent = '✿ Ghế đá & sân chơi';
-    this.menuButton.style.display = 'none';
     this.menuButton.onclick = () => { if (this.canInteract()) this.dialog.showModal(); };
     this.status = document.createElement('span');
     this.status.id = 'playground-status';

@@ -57,9 +57,9 @@ const SCARF_R = new THREE.MeshPhysicalMaterial({
 });
 const HAIR_MAT = new THREE.MeshPhysicalMaterial({
   color: '#1b1412',
-  roughness: 0.38,
+  roughness: 0.53,
   metalness: 0.02,
-  clearcoat: 0.32,
+  clearcoat: 0.12,
   clearcoatRoughness: 0.36,
   sheen: 0.22,
   sheenColor: new THREE.Color('#6b5344'),
@@ -191,6 +191,9 @@ function createEyeTexture(isGirl) {
   c.clearRect(0, 0, S, S);
 
   const cx = S / 2, cy = S / 2 - 10;
+  c.translate(cx, cy);
+  c.scale(1.04, 1.32);
+  c.translate(-cx, -cy);
 
   // Sclera contour: rounded anime almond curve
   c.save();
@@ -496,7 +499,7 @@ function childHead() {
       // Soft, chubby child jaw (Pixar chibi proportions - round & adorable!)
       if (hy < -0.03) {
         const jt = THREE.MathUtils.clamp((-hy - 0.03) / 0.12, 0, 1);
-        hx *= (1 - jt * 0.10);
+        hx *= 1 + jt * .06;
       }
 
       p.setXYZ(i, hx, hy, hz);
@@ -621,8 +624,9 @@ function addFace(head, skinMat) {
 
   const mkEyeMat = tex =>
     new THREE.MeshStandardMaterial({
+      emissiveMap: tex, emissive: 0x777777,
       map: tex,
-      roughness: 0.12,
+      roughness: 0.32,
       metalness: 0.0,
       transparent: true,
       alphaTest: 0.02,
@@ -661,6 +665,7 @@ function addFace(head, skinMat) {
   // Smile: placed at z = 0.152 to sit flush on mouth surface
   if (!_smileTex.tex) _smileTex.tex = createSmileTexture();
   const smileMat = new THREE.MeshStandardMaterial({
+    emissiveMap: _smileTex.tex, emissive: 0x777777,
     map: _smileTex.tex,
     roughness: 0.45,
     metalness: 0.0,
@@ -671,14 +676,14 @@ function addFace(head, skinMat) {
     polygonOffsetFactor: -3,
     polygonOffsetUnits: -3
   });
-  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -0.084, 0.152);
+  mkMesh(head, 'reference-smile', smileGeo(), smileMat, 0, -.078, .151).scale.set(1.42, 1.32, 1);
 
   // Cheek blush: soft airbrushed rosy flush on chubby cheeks
   if (!_blushTex.tex) _blushTex.tex = createBlushTexture();
   const blushMat = new THREE.MeshBasicMaterial({
     map: _blushTex.tex,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.28,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
@@ -1278,8 +1283,8 @@ function addHands(arm, skinMat, side) {
       )
     );
   }
-  const thumb = ball(-side * 0.030, -0.362, 0.016, 0.011, 0.024, 0.012);
-  thumb.rotateZ(-side * 0.12);
+  const thumb = ball(0, 0, 0, .011, .024, .012);
+  thumb.rotateZ(-side * .24).translate(-side * .027, -.362, .016);
   parts.push(thumb);
   mkMesh(arm, 'forearm-and-fingers', skinGeo(parts), skinMat);
 }
@@ -1293,7 +1298,7 @@ function pleatedSkirt() {
     const pleats = 16;
     const heightSegments = 8;
     const yTop = 0.170, yBottom = -0.160;
-    const rTop = 0.136, rBottom = 0.258;
+    const rTop = 0.136, rBottom = 0.207;
     const pleatDepth = 0.016;
 
     const positions = [];
@@ -1537,7 +1542,7 @@ function addBackpackStraps(group) {
           [side * 0.126, 0.785, -0.015],
           [side * 0.102, 0.770, -0.110]
         ],
-        0.010,
+        0.016,
         22
       )
     );
@@ -1549,9 +1554,9 @@ function addBackpackStraps(group) {
     piping.push(
       tube(
         [
-          [side * 0.135, 0.760, -0.205],
-          [side * 0.146, 0.900, -0.245],
-          [side * 0.105, 1.030, -0.220],
+          [side * 0.106, 0.760, -0.207],
+          [side * 0.116, 0.900, -0.215],
+          [side * 0.105, 1.030, -0.214],
           [side * 0.030, 1.045, -0.220]
         ],
         0.003
@@ -1578,10 +1583,20 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   shirt.position.set(0, 0.92, 0);
   shirt.scale.set(1, 1, 0.88);
   shirt.material = SHIRT;
+  const stitching = shared('uniform-placket', () => merged([
+    rounded(.018,.162,.008,.003).translate(0,-.024,.143),
+    ...[-.09,-.03,.03].map(y => ball(0,y,.15,.007,.007,.005,10,6))
+  ]));
+  mkMesh(shirt, 'shirt-placket', stitching, mat('#d8e5f4'));
+  const crest = shared('school-crest', () => rounded(.042,.048,.009,.004).rotateY(.39).translate(.067,.041,.138));
+  mkMesh(shirt, 'crest', crest, mat('#2562a4'));
+  const pages = shared('school-crest-pages', () => merged([-1,1].map(side =>
+    rounded(.014,.021,.003,.001).rotateZ(side*.22).translate(side*.008,0,.006).rotateY(.39).translate(.067,.041,.138))));
+  mkMesh(shirt, 'crest-pages', pages, SHIRT);
 
   // Head
   head.geometry = childHead();
-  head.position.set(0, 1.34, 0);
+  head.position.set(0, 1.345, .005);
   head.scale.set(1, 1, 1);
   head.material = new THREE.MeshPhysicalMaterial({
     color: skinPalette.warm,
@@ -1611,7 +1626,7 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
     arm.position.set(side * 0.156, 0.975, 0);
     arm.scale.set(1, 1, 0.94);
     arm.rotation.z = side * 0.07;
-    arm.rotation.x = 0.04;
+    arm.rotation.x = -.09;
     arm.material = SHIRT;
     addHands(arm, head.material, side);
 
@@ -1735,6 +1750,17 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
   });
 
   addBackpackStraps(group);
+  const trim = shared('pack-zip', () => merged([
+    tube([[-.088,.036,-.028],[0,.04,-.029],[.088,.036,-.028]],.004),
+    tube([[-.04,.205,.07],[-.031,.235,.07],[.031,.235,.07],[.04,.205,.07]],.008),
+    rounded(.078,.033,.008,.003).translate(0,-.013,-.029)
+  ]));
+  mkMesh(pocket, 'bag-trim', trim, SHIRT);
+  const badge = shared('pack-badge', () => merged([
+    rounded(.013,.032,.009,.003).translate(-.065,.022,-.034),
+    ...[-1,1].map(side => rounded(.027,.017,.005,.002).rotateZ(side*.19).translate(side*.015,-.013,-.035))
+  ]));
+  mkMesh(pocket, 'bag-book', badge, mat('#ffac21',.4,.15));
 
   // Store ground foot anchors for pro walk animation & attach grounded contact shadow
   group.userData.humanProportions = { footX: 0.072, footY: 0.032, footZ: 0.015, legY: 0.450 };
@@ -1755,19 +1781,27 @@ export function buildReferenceAvatar(group, initialAvatar = null) {
 export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   const avatar = normalizeAvatar(value);
   group.userData.avatar = avatar;
+  // Restore the editable layers before applying the independent outfit flags.
+  if (group.getObjectByName('avatar-glb-container')) {
+    for (const child of group.children) {
+      if (child.name !== 'pro-contact-shadow') child.visible = true;
+    }
+  }
 
   const [shirt, head, hair, left, right, shoeL, shoeR, armL, armR, scarfMesh, bag, pocket] = group.children;
 
   // Grade proportions
   const grade = Number(avatar.grade) || 1;
   const gradeScale = gradeScales[grade] || gradeScales[1];
+  const headSize = gradeScale.head * 1.13;
   group.scale.set(gradeScale.scale, gradeScale.scale, gradeScale.scale);
-  head.scale.set(gradeScale.head, gradeScale.head, gradeScale.head);
-  hair.scale.set(1.025 * gradeScale.head, 1.025 * gradeScale.head, 1.030 * gradeScale.head);
+  head.scale.setScalar(headSize);
+  hair.scale.set(1.025 * headSize, 1.025 * headSize, 1.03 * headSize);
 
   // Skin tone
   const skinColor = skinPalette[avatar.skin] || skinPalette.warm;
   head.material.color.set(skinColor);
+  head.getObjectByName('reference-inner-ears').material.color.set(skinColor).offsetHSL(0, -.02, -.06);
   for (const leg of [left, right]) leg.material.color.set(skinColor);
   for (const arm of [armL, armR]) {
     const hand = arm.getObjectByName('forearm-and-fingers');
@@ -1777,6 +1811,10 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
   // Gender / outfit flags
   const girl = avatar.style === 'girl';
   const skirtMode = avatar.outfit === 'skirt';
+  // Keep hands clear of the pleats, with a relaxed bend toward the front.
+  group.userData.armSpread = skirtMode ? .23 : .105;
+  armL.rotation.z = -group.userData.armSpread;
+  armR.rotation.z = group.userData.armSpread;
 
   // Scalp geometry with 100% cranial coverage
   hair.geometry = scalp(!girl);
@@ -1880,6 +1918,6 @@ export function updateReferenceAvatar(group, value, accent = '#3d517a') {
     hair.userData.grade = grade;
   }
 
-  // Option B: Asynchronously sync true 3D GLB model if available in /models/avatars/
-  syncAvatarGLB(group, avatar);
+  // The GLB already has a measured height. Only the editable mesh needs grade scaling.
+  return syncAvatarGLB(group, avatar, gradeScale.scale);
 }

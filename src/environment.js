@@ -105,6 +105,13 @@ export function createCountrysideHorizon(parent) {
     grovePositions.push([59 + (i % 2) * 3.5, -14 + i * 2.8, 0.95 + (i % 3) * 0.18, i + 70]);
   }
 
+  // Frame the approach to both gates while keeping the crossings in view.
+  for (let i = 0; i < 23; i++) {
+    const x = -21 + i * 3.6;
+    if (Math.abs(x) < 6 || Math.abs(x - 36) < 6) continue;
+    grovePositions.push([x, 20 + Math.cos(i * 2), .9 + .15 * (i % 3), 90 + i]);
+    grovePositions.push([x + 1.4, 24 + Math.sin(i), 1.25 + .13 * (i % 5), 120 + i]);
+  }
   const trunkInst = new THREE.InstancedMesh(
     sharedCylinder(0.18, 2.2, 0.12, 8),
     schoolMaterial('#6b4f35', { roughness: 0.92 }),

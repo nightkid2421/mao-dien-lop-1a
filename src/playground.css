@@ -1,6 +1,6 @@
 /* Playground Controls & Dialog — Game UI */
 #choose-playground {
-  display: none !important;
+  min-height: 36px;
 }
 
 #playground-controls {

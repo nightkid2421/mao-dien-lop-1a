@@ -106,6 +106,7 @@ async function loadRawGLTF(url) {
                 m.map.minFilter = THREE.LinearMipmapLinearFilter;
                 m.map.magFilter = THREE.LinearFilter;
                 m.map.generateMipmaps = true;
+                m.map.anisotropy = 4;
                 m.map.needsUpdate = true;
               }
               // Keep realistic PBR maps intact; only soften unmapped metallic artifacts
@@ -225,10 +226,41 @@ function toggleProceduralParts(group, visible, avatarValue = null) {
     if (skirt) skirt.visible = avatarValue.outfit === 'skirt';
     const shortHips = group.getObjectByName('reference-short-hips');
     if (shortHips) shortHips.visible = avatarValue.outfit !== 'skirt';
+    if (group.userData.referenceModel && group.children[9]) group.children[9].visible = avatarValue.scarf !== false;
   }
 }
 
-export async function syncAvatarGLB(group, avatarValue) {
+// Grade 1 GLBs have a single baked outfit and hairstyle. Use the editable
+// geometry when the selected appearance cannot be represented by that texture.
+function matchesUniform(avatar, style) {
+  const girl = style === 'girl';
+  return (!avatar.skin || avatar.skin === 'warm') && avatar.scarf !== false &&
+    (!avatar.outfit || avatar.outfit === (girl ? 'skirt' : 'pants')) &&
+    (!avatar.hair || avatar.hair === (girl ? 'pigtails' : 'short'));
+}
+
+function equipSchoolbag(group, wrapper) {
+  const chest = wrapper.getObjectByName('Chest');
+  if (!chest || !group.userData.referenceModel) return;
+  const pack = new THREE.Group();
+  pack.name = 'schoolbag';
+  // Share the student's materials so colour changes also reach the animated bag.
+  for (const part of [group.children[10], group.children[11],
+    group.getObjectByName('reference-backpack-straps'),
+    group.getObjectByName('reference-backpack-piping')]) {
+    if (!part) continue;
+    const copy = part.clone();
+    copy.name = 'rigged-' + part.name;
+    copy.visible = true;
+    pack.add(copy);
+  }
+  pack.scale.set(1.06, .93, 1.05);
+  pack.position.set(0, -.017, -.012);
+  wrapper.add(pack);
+  chest.attach(pack);
+}
+
+export async function syncAvatarGLB(group, avatarValue, gradeScale = 1) {
   if (!group || typeof window === 'undefined') return false;
 
   const style = avatarValue?.style === 'girl' ? 'girl' : 'boy';
@@ -236,25 +268,31 @@ export async function syncAvatarGLB(group, avatarValue) {
   const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
 
   let container = group.getObjectByName('avatar-glb-container');
-  if (container && container.userData.style === style && container.userData.grade === grade) {
-    if (grade === 1) toggleProceduralParts(group, false);
+  const customized = grade === 1 && !matchesUniform(avatarValue || {}, style);
+  if (!customized && container && container.userData.style === style && container.userData.grade === grade) {
+    toggleProceduralParts(group, false);
     return true;
   }
   if (container) {
     group.remove(container);
-    container = null;
+    group.userData.glbMixer = null;
+    group.userData.glbAnim = null;
+    if (!group.userData.referenceModel) toggleProceduralParts(group, true, avatarValue);
   }
 
+  if (customized) return false;
   const result = await loadAvatarModel(style, grade);
   if (group.userData.lastGLBSyncId !== syncId) return false;
 
   if (!result) {
-    toggleProceduralParts(group, true, avatarValue);
+    if (!group.userData.referenceModel) toggleProceduralParts(group, true, avatarValue);
     group.userData.glbMixer = null;
     group.userData.glbAnim = null;
     return false;
   }
 
+  if (grade === 1) equipSchoolbag(group, result.wrapper);
+  result.wrapper.scale.setScalar(1 / gradeScale);
   toggleProceduralParts(group, false);
   group.add(result.wrapper);
   group.userData.glbMixer = result.mixer;

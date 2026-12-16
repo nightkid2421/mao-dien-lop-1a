@@ -47,7 +47,7 @@
 }
 
 #music-panel {
-  width: min(250px, calc(100vw - 32px));
+  width: min(240px, calc(100vw - 32px));
   max-height: calc(100dvh - 165px);
   overflow: auto;
   background: rgba(14, 30, 23, 0.96);
@@ -62,7 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding: 4px 10px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -102,7 +102,7 @@
 }
 
 .music-options {
-  padding: 10px 12px;
+  padding: 5px 10px;
 }
 
 .music-options label {
@@ -128,7 +128,7 @@
 .music-actions {
   display: flex;
   gap: 6px;
-  margin-top: 8px;
+  margin-top: 4px;
 }
 
 .music-actions button {

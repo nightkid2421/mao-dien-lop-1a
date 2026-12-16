@@ -3,7 +3,7 @@ import {animateHumanDetails} from './avatar-anatomy.js';
 import * as THREE from 'three';
 import {normalizeAvatar,skinColors} from './avatar-config.js';
 import {applyStudentAppearance} from './avatar-details.js';
-import {syncAvatarGLB} from './avatar-model-loader.js';
+
 import {dampAngle} from './pro-animator.js';
 
 const gradeDescriptions = {
@@ -26,7 +26,7 @@ export class AvatarEditor {
     this.motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 
     this.currentPreset = 'pose';
-    this.viewMode = 'art';
+    this.viewMode = '3d';
 
     const d = this.dialog = document.createElement('dialog');
     d.id = 'avatar-editor';
@@ -46,13 +46,13 @@ export class AvatarEditor {
             <div class="avatar-preview" aria-label="Xem trước nhân vật học sinh" title="Kéo chuột hoặc vuốt để xoay góc nhìn">
               <div class="preview-badge" id="preview-grade-badge">Lớp 1</div>
               <div class="preview-mode-switch" role="group" aria-label="Chế độ hiển thị">
-                <button type="button" class="btn-mode active" data-mode="art" title="Hiển thị thiết kế chuẩn Pixar từ bản vẽ">✨ Chuẩn thiết kế</button>
-                <button type="button" class="btn-mode" data-mode="3d" title="Hiển thị mô hình Three.js 3D">🎮 3D</button>
+                <button type="button" class="btn-mode" data-mode="art" title="Xem tranh mẫu">Tranh mẫu</button>
+                <button type="button" class="btn-mode active" data-mode="3d" title="Xem nhân vật trong game">Mô hình 3D</button>
               </div>
-              <div class="pixar-art-stage" id="pixar-art-stage">
+              <div class="pixar-art-stage" id="pixar-art-stage" style="opacity:0">
                 <img id="avatar-pixar-img" class="avatar-pixar-img" alt="Nhân vật thiết kế chuẩn" src="/avatars/boy_grade1_pose.png" />
               </div>
-              <div class="drag-hint">⟲ Kéo hoặc bấm góc nhìn ⟳</div>
+              <button type="button" class="preview-zoom" aria-pressed="false">Cận cảnh</button>
             </div>
 
             <!-- Turnaround Preset Angles from Character Design Sheets -->
@@ -245,10 +245,19 @@ export class AvatarEditor {
       this.update();
     };
 
-    // Mode Switch (Chuẩn thiết kế Pixar vs 3D)
+    const zoom = d.querySelector('.preview-zoom');
+    zoom.onclick = () => {
+      this.closeUp = !this.closeUp;
+      zoom.setAttribute('aria-pressed', String(this.closeUp));
+      zoom.textContent = this.closeUp ? 'Toàn thân' : 'Cận cảnh';
+      this.frameModel();
+      this.draw();
+    };
     d.querySelectorAll('.btn-mode').forEach(btn => {
       btn.onclick = () => {
         this.viewMode = btn.dataset.mode;
+        zoom.hidden = this.viewMode !== '3d';
+        if (!zoom.hidden) this.draw();
         d.querySelectorAll('.btn-mode').forEach(b => b.classList.toggle('active', b === btn));
         const stage = d.querySelector('#pixar-art-stage');
         if (stage) {
@@ -345,6 +354,7 @@ export class AvatarEditor {
     let isDragging = false, startX = 0, startRot = 0, accumulatedDx = 0;
 
     const onPointerDown = e => {
+      if (e.target.closest('button')) return;
       isDragging = true;
       startX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
       startRot = this.model ? this.model.rotation.y : 0;
@@ -366,7 +376,7 @@ export class AvatarEditor {
       }
 
       // Flip preset angle in art mode upon reaching swipe threshold
-      if (Math.abs(accumulatedDx) > 45) {
+      if (this.viewMode === 'art' && Math.abs(accumulatedDx) > 45) {
         const dir = accumulatedDx > 0 ? 1 : -1;
         accumulatedDx = 0;
         const cycle = ['front', 'side', 'back', 'pose'];
@@ -464,16 +474,16 @@ export class AvatarEditor {
     if (!this.renderer) {
       this.renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
       this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-      this.renderer.setSize(280, 350);
+      this.renderer.setSize(320, 390);
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.10;
+      this.renderer.toneMappingExposure = .96;
       this.renderer.outputColorSpace = THREE.SRGBColorSpace;
       this.dialog.querySelector('.avatar-preview').appendChild(this.renderer.domElement);
 
       this.scene = new THREE.Scene();
       const studioEnvironment = new RoomEnvironment(), pmrem = new THREE.PMREMGenerator(this.renderer);
       this.scene.environment = pmrem.fromScene(studioEnvironment, .04).texture;
-      this.scene.environmentIntensity = .52;
+      this.scene.environmentIntensity = .37;
       studioEnvironment.dispose();
       pmrem.dispose();
 
@@ -491,7 +501,7 @@ export class AvatarEditor {
       rim.position.set(-1.6, 3.4, -3.5);
       this.scene.add(rim);
 
-      this.camera = new THREE.PerspectiveCamera(30, 280 / 350, .1, 20);
+      this.camera = new THREE.PerspectiveCamera(30, 280 / 340, .1, 20);
       this.camera.position.set(0, 0.94, 2.95);
       this.camera.lookAt(0, 0.90, 0);
 
@@ -500,6 +510,11 @@ export class AvatarEditor {
     }
 
     this.currentPreset = 'pose';
+    this.closeUp = false;
+    const zoom = this.dialog.querySelector('.preview-zoom');
+    zoom.textContent = 'Cận cảnh';
+    zoom.setAttribute('aria-pressed', 'false');
+    this.dialog.querySelector('[data-mode="3d"]').click();
     this.dialog.querySelectorAll('.btn-angle').forEach(b => b.classList.toggle('active', b.dataset.preset === 'pose'));
     this.model.rotation.y = 0.35; // Default 3/4 pleasing angle
     this.targetRotY = 0.35;
@@ -515,6 +530,10 @@ export class AvatarEditor {
         if (this.model && this.targetRotY !== undefined && !this.motionPreference.matches) {
           this.model.rotation.y = dampAngle(this.model.rotation.y, this.targetRotY, 10, delta);
         }
+        if (this.viewMode !== '3d' || this.motionPreference.matches) {
+          this.frame = requestAnimationFrame(animate);
+          return;
+        }
         if (this.model?.userData?.glbMixer) {
           this.model.userData.glbMixer.update(delta);
         } else if (this.model) {
@@ -527,18 +546,27 @@ export class AvatarEditor {
     }
   }
 
+  frameModel() {
+    const val = this.value();
+    const height = [0, 1.44, 1.49, 1.56, 1.63, 1.68][val.grade || 1];
+    const canvas = this.renderer.domElement;
+    this.camera.aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    const focus = height * (this.closeUp ? .785 : .52);
+    this.camera.position.set(0, focus, height * (this.closeUp ? 1.19 : 2.46));
+    this.camera.lookAt(0, focus, 0);
+    this.camera.updateProjectionMatrix();
+  }
+
   update() {
     if (!this.model) return;
+    this.frameModel();
     const val = this.value();
-    applyStudentAppearance(this.model, val, this.form.elements.color.value);
-    syncAvatarGLB(this.model, val).then(hasGLB => {
-      if (hasGLB) this.draw();
-    });
+    applyStudentAppearance(this.model, val, this.form.elements.color.value).then(() => this.draw());
     this.draw();
   }
 
   draw() {
-    if (this.renderer && this.scene && this.camera) {
+    if (this.dialog.open && this.renderer && this.scene && this.camera) {
       this.renderer.render(this.scene, this.camera);
     }
   }

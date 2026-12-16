@@ -73,7 +73,7 @@ function collarGeometry(){
  const result=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());return result;
 }
 export function applyStudentAppearance(group,value,accent='#ed9b57'){
- if(group.userData.referenceModel){updateReferenceAvatar(group,value,accent);return;}
+ if(group.userData.referenceModel){return updateReferenceAvatar(group,value,accent);}
  const avatar=normalizeAvatar(value),key=avatarKey(avatar)+accent;
  if(group.userData.appearanceKey===key)return;
  group.userData.appearanceKey=key;group.userData.avatar=avatar;

@@ -1,0 +1,123 @@
+:root {
+  --glass-panel: #102f39f5;
+  --glass-card: #112e37f7;
+  --accent-neon: #89ecd0;
+  --glass-border-neon: #87dccd59;
+  --shadow-hud: 0 5px 15px #102d3633;
+  --glow-neon: none;
+  --glow-gold: none;
+}
+body:has(#login:not(.hidden)) :is(header, main, footer, #sync-status, #emote-bar, .yard-music, #playground-controls) { visibility: hidden }
+body:has(#login:not(.hidden)) .public-nav { visibility: visible }
+#login {
+  background: linear-gradient(180deg, #063449b8, #0c405600 40%, #05334700 75%, #03354a77);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  grid-template-columns: 1fr min(410px, 38vw);
+  padding: 28px 4vw 48px;
+  align-items: start;
+}
+.campus-title {
+  grid-area: 1 / 1;
+  margin-top: 3vh;
+  text-align: center;
+  color: white;
+  font-size: clamp(16px, 1.48vw, 23px);
+  font-weight: 600;
+  text-shadow: 0 2px 5px #063447;
+}
+.campus-title strong {
+  display: block;
+  font-size: clamp(60px, min(7vw, 11vh), 112px);
+  line-height: 1.22;
+  letter-spacing: -.055em;
+  font-weight: 800;
+  text-shadow: 0 .055em #104360, 0 .11em .18em #07364d88;
+  margin-bottom: .1em;
+}
+.campus-title span { color: #ffcf54 }
+#login .login-card {
+  grid-area: 1 / 2;
+  width: 100%;
+  border-radius: 26px;
+  padding: clamp(20px, 3.5vh, 36px) clamp(24px, 2.5vw, 36px);
+  background: #0c2934f7;
+  border: 1px solid #a4e6e599;
+  box-shadow: 0 18px 45px #0825324d;
+}
+.login-card .card-flower, footer { display: none }
+.login-card .eyebrow { font-size: 11px; letter-spacing: 1.4px }
+#login h2 { font-size: 32px; margin: 8px 0 }
+#login p { color: #c6dae4; font-size: 13px; line-height: 1.55; margin: 7px 0 }
+#login .public-learning-link { font-size: 13px!important }
+#login label { margin: 14px 0 6px; color: #ecf8fb; font-size: 13px }
+#login input { background: #0a202c; border: 1px solid #64828d; font: inherit; font-size: 16px; padding: 12px; border-radius: 12px }
+#login input::placeholder { color: #9ab5bf }
+#login input:focus, #login button:focus-visible { outline: 3px solid #ffce55; outline-offset: 2px }
+.auth-tabs { background: #071f29; padding: 4px; border-radius: 14px }
+.auth-tabs button { font-size: clamp(11px, 1vw, 13px); padding-inline: 3px; white-space: normal; color: #bed5df; min-height: 40px }
+.auth-tabs button.selected { background: #26515e; color: white; border-color: #6997a0 }
+#login .start, #login .text-button {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  justify-content: center;
+  gap: 14px;
+}
+#login .start { background: #ffce55; color: #352710; box-shadow: 0 4px #c98920; margin-top: 18px }
+#login .text-button { background: #204754; color: #d6fff4; margin-top: 14px; border: 1px solid #52828c }
+#login button:hover { filter: brightness(1.1) }
+#login .local-note { color: #bad1db; font-size: 11px; margin-top: 14px }
+#login #auth-error:not(:empty) { color: #ffb6af!important }
+.public-nav { bottom: 10px }
+.brand-icon, .profile, #ranking-button, #music-open, .emote-btn, #atmosphere-button, #drum-button, .sound {
+  box-shadow: var(--shadow-hud);
+  background: var(--glass-panel);
+  color: #f1fcff;
+}
+
+#emote-bar { bottom: 82px; right: 22px }
+.sound, #drum-button, #atmosphere-button { bottom: 18px; right: 170px }
+#drum-button { right: 222px }
+#atmosphere-button { right: 274px }
+.location, #playground-controls, .yard-music, #sync-status { left: 20px }
+.location { bottom: 68px; padding: 10px 14px }
+#playground-controls { bottom: 142px }
+#sync-status { top: 88px }
+.yard-music { top: 126px }
+@media (max-width: 1120px) {
+  :is(.school-overview,.in-classroom) .intro { display: none }
+}
+@media (max-width: 899px) {
+  #login { background: linear-gradient(#063449b8, transparent 20%); display: flex; flex-direction: column; align-items: center; padding: 10px 12px 20px; bottom: 46px }
+  #login .login-card { width: min(100%, 420px); padding: 20px 22px; margin: 0 auto; flex-shrink: 0 }
+  .campus-title { margin: 0; min-height: 36dvh; width: 100%; font-size: 13px }
+  .campus-title strong { font-size: min(42px, 5.6vh) }
+  #login h2 { font-size: 26px; margin: 4px 0 }
+  #login .eyebrow { display: none }
+  #login input { padding: 10px }
+  #login label { margin-top: 10px }
+  #login .local-note { font-size: 10px }
+  .public-nav { font-size: 10px; bottom: 6px; left: 8px }
+}
+@media (max-width: 800px) {
+  #sync-status { top: 68px; left: 12px; font-size: 9px }
+  .yard-music { top: 95px; left: 12px }
+  #emote-bar { bottom: 216px; right: 12px }
+  .sound, #drum-button, #atmosphere-button { right: 12px; bottom: 164px }
+  #drum-button { right: 64px }
+  #atmosphere-button { right: 116px }
+  .location { left: 10px; bottom: 72px; width: calc(100vw - 160px); padding: 10px; gap: 6px }
+  .location :is(.live-dot,.location-icon,small) { display: none }
+  #playground-controls { bottom: 156px; left: 10px; max-width: calc(100vw - 176px) }
+  .mobile-pad { right: 10px; bottom: 72px }
+  .mobile-pad button { width: 40px; height: 40px }
+  #playground-controls:has(#leave-playground[hidden]) { padding: 3px; bottom: 174px }
+  #playground-controls:has(#leave-playground:not([hidden])) { bottom: 220px; max-width: calc(100vw - 28px) }
+  #playground-controls #choose-playground { padding: 6px 10px }
+  body:has(#music-panel:not([hidden])) #playground-controls:has(#leave-playground[hidden]) { visibility: hidden }
+  body:not(:has(#login:not(.hidden))) .public-nav { max-width: calc(100vw - 130px); gap: 5px; padding: 6px }
+}
