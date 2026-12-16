@@ -109,6 +109,11 @@ export function animateHumanDetails(group,seconds,reducedMotion=false) {
   const head=group.children[1],phase=group.userData.blinkPhase??0;
   const cycle=(seconds+phase)%4.7;
   const blink=reducedMotion?0:blinkCurve(cycle,.16);
+  if(group.userData.glbMixer){
+    const eyes=group.getObjectByName('Eyes');
+    if(eyes?.morphTargetInfluences)eyes.morphTargetInfluences[0]=blink;
+    return;
+  }
   if(group.userData.referenceModel){const eyes=head.getObjectByName('reference-eyes');if(eyes)eyes.scale.y=Math.max(.05,1-blink);}
   else if(head?.morphTargetInfluences)head.morphTargetInfluences[0]=blink;
   const torso=group.children[0];

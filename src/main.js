@@ -9,7 +9,7 @@ import { renderMathVisual } from './math-visuals.js';
 import { course, lessonInfo, subjectsForGrade, subjectForGrade, availableGrades, createCourseProgress, migrateCourseProgress, upgradeStudyState, selectGrade } from './curriculum/index.js';
 import './curriculum.css';
 import { restoreWorldState } from './player-state.js';
-import { schoolAt, schoolCenter, moveWithinCampus, campusTransfer, campusWalkPath } from './campus-navigation.js';
+import { schoolAt, schoolCenter, campusGroundHeight, moveWithinCampus, campusTransfer, campusWalkPath } from './campus-navigation.js';
 import { subjects, buildLesson, answersMatch } from './subjects.js';
 import { progressKey, readPlayers, rankPlayers } from './leaderboard.js';
 import { createSkyDome, animateSky, createCountrysideHorizon, createClouds, createSunbeams, createGroundDecor, createParticles, createButterflies, createPetals, createPigeons, animateEnv } from './environment.js';
@@ -26,7 +26,7 @@ import { SpeechBubbles } from './speech-bubbles.js';
 import { YardMusic } from './yard-music.js';
 import './school-heading.css';
 import { classroomView, studyBoardView } from './classroom-view.js';
-import { detailedBox, sharedCylinder, schoolMaterial } from './graphics-assets.js';
+import { detailedBox, schoolMaterial } from './graphics-assets.js';
 import { normalizeAvatar } from './avatar-config.js';
 import { AvatarEditor } from './avatar-editor.js';
 import './avatar-editor.css';
@@ -71,36 +71,26 @@ const butterflies = createButterflies(yard);
 const petals = createPetals(yard);
 const pigeons = createPigeons(yard);
 function box(parent, w, h, d, color, x, y, z) { const m = new THREE.Mesh(detailedBox(w, h, d), schoolMaterial(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
-function cylinder(parent, r, h, color, x, y, z, r2 = r) { const m = new THREE.Mesh(sharedCylinder(r, h, r2, 16), schoolMaterial(color)); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; }
 function label(parent, text, x, y, z, w = 4, h = .7, bg = '#fff4d7', fg = '#375d4b') { const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const ctx = c.getContext('2d'); ctx.fillStyle = bg; ctx.fillRect(0, 0, 1024, 160); ctx.fillStyle = fg; ctx.font = 'bold 66px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 512, 85); const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), side: THREE.DoubleSide, toneMapped: false })); mesh.position.set(x, y, z); parent.add(mesh); return mesh; }
+const anchorGeometry = new THREE.BufferGeometry();
+const anchorMaterial = new THREE.MeshBasicMaterial();
+
 function person(parent, x, z, color = '#3d517a', teacher = false, avatar) {
   const g = new THREE.Group(); parent.add(g); g.position.set(x, 0, z);
-  cylinder(g, .27, .7, color, 0, .83, 0, .22); // [0] shirt
-  const head = new THREE.Mesh(new THREE.SphereGeometry(.24, 16, 12), new THREE.MeshStandardMaterial({ color: '#f0c69e' })); head.position.y = 1.42; g.add(head); // [1] head
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(.247, 16, 12, 0, Math.PI * 2, 0, Math.PI * .52), new THREE.MeshStandardMaterial({ color: '#3a2e2b' })); hair.position.y = 1.46; g.add(hair); // [2] hair
-  box(g, .16, .42, .19, '#37474f', -.13, .3, 0); // [3] leg L
-  box(g, .16, .42, .19, '#37474f', .13, .3, 0); // [4] leg R
-  box(g, .18, .13, .3, '#faf3dc', -.13, .09, .07); // [5] shoe L
-  box(g, .18, .13, .3, '#faf3dc', .13, .09, .07); // [6] shoe R
-  box(g, .13, .5, .15, color, -.31, .86, 0); // [7] arm L
-  box(g, .13, .5, .15, color, .31, .86, 0); // [8] arm R
-  if (teacher) {
-    g.scale.setScalar(1.17);
-    cylinder(g, .34, .65, color, 0, .54, 0, .22);
-    box(g, .34, .1, .26, '#ffffff', 0, 1.16, 0);
-  } else {
-    box(g, .22, .12, .22, '#e63946', 0, 1.16, .06); // Red pioneer scarf
-    box(g, .34, .36, .16, '#2a6f97', 0, .82, -.18); // Backpack
-    box(g, .24, .18, .05, '#ffb703', 0, .78, -.27);
+  for (let i = 0; i < (teacher ? 11 : 12); i++) {
+    g.add(new THREE.Mesh(anchorGeometry, anchorMaterial));
   }
-  refineAvatar(g, teacher, avatar); if (!teacher) applyStudentAppearance(g, avatar, color);
+  refineAvatar(g, teacher, avatar, color);
   return g;
 }
 
 const { campusGroup, secondaryCampus, flagMesh, secondaryFlagMesh, playground, clockHands } = buildSchoolCampus(yard);
 const teacherOutside = person(yard, 4.5, -5.8, '#e0829c', { gender: 'female' });
 const secondaryTeacher = person(yard, 40.5, -5.8, '#688c9b', { gender: 'male' });
-label(yard, 'THẦY THÁI', 40.5, 2.25, -5.8, 1.9, .34, '#f6edcf', '#28556b');
+for (const teacher of [teacherOutside, secondaryTeacher]) {
+  teacher.position.y = campusGroundHeight(teacher.position);
+}
+label(yard, 'THẦY THÁI', 40.5, 2.55, -5.8, 1.9, .34, '#f6edcf', '#28556b');
 const destination = new THREE.Group();
 destination.position.set(4.4, .035, -4.8);
 const destOuter = new THREE.Mesh(new THREE.RingGeometry(.54, .70, 40), new THREE.MeshBasicMaterial({ color: '#f5b841', side: THREE.DoubleSide, transparent: true, opacity: .9, toneMapped: false }));
@@ -167,6 +157,21 @@ atmosphereButton.onclick = () => {
   toast(`Đã đổi ánh sáng: ${mood.label}`);
 };
 document.querySelector('main')?.appendChild(atmosphereButton) || document.body.appendChild(atmosphereButton);
+
+let followStudent = false;
+const cameraButton = document.createElement('button');
+cameraButton.id = 'student-camera';
+cameraButton.type = 'button';
+cameraButton.setAttribute('aria-pressed', 'false');
+cameraButton.setAttribute('aria-label', 'Theo sát nhân vật');
+cameraButton.textContent = '📷';
+cameraButton.title = 'Theo sát nhân vật';
+cameraButton.onclick = () => {
+  followStudent = !followStudent;
+  cameraButton.setAttribute('aria-pressed', String(followStudent));
+  cameraButton.title = followStudent ? 'Xem toàn sân' : 'Theo sát nhân vật';
+};
+atmosphereButton.after(cameraButton);
 
 let activeEmote = null;
 const emoteManager = new EmoteManager({
@@ -571,6 +576,7 @@ let last = performance.now(); function animate(now) {
     });
     if (loco.stepTriggered) soundKit.footstep(mode);
     if (mode === 'yard') {
+      player.position.y += campusGroundHeight(player.position);
       const transfer = campusTransfer(player.position, activeSchool);
       if (transfer) {
         activeSchool = transfer.school; clearWalk();
@@ -620,6 +626,16 @@ let last = performance.now(); function animate(now) {
   destination.position.x = destPin.position.x = outdoorCenter + 4.4;
   const desired = studying ? new THREE.Vector3().fromArray(studyFrame.position) : riding ? new THREE.Vector3(rideCenter.x, 12, rideCenter.z + 10) : mode === 'yard' ? new THREE.Vector3(centerX, 2.6 + 18.4 * scale, 27.5 * scale - .5) : new THREE.Vector3().fromArray(classroomFrame.position);
   const focus = studying ? new THREE.Vector3(0, 2.55, -7.59) : riding ? rideCenter : mode === 'yard' ? new THREE.Vector3(centerX, 2.6, -.5) : new THREE.Vector3().fromArray(classroomFrame.focus);
+  const canFollow = mode === 'yard' && !welcome && !riding;
+  if (cameraButton.hidden === canFollow) cameraButton.hidden = !canFollow;
+  if (canFollow && followStudent) {
+    const {x, z} = player.position;
+    // Keep the camera inside the fence when walking along the edge of the yard.
+    const fence = z < 9 && Math.abs(x - outdoorCenter) > 2.4;
+    const depth = fence ? THREE.MathUtils.clamp(8.8 - z, .8, 4.3) : 4.3;
+    desired.set(x, 2.24 + (4.3 - depth) * .8, z + depth);
+    focus.set(x, .91, z);
+  }
   const blend = avatarMotionPreference.matches ? 1 : 1 - Math.exp(-dt * 3.4);
   cameraShift.lerp(studying ? new THREE.Vector2(...studyFrame.offset) : classroomOverview ? new THREE.Vector2(...classroomFrame.offset) : new THREE.Vector2(), blend);
   if (welcome) {
@@ -665,7 +681,7 @@ let last = performance.now(); function animate(now) {
   roomRipples.update(dt);
 
   for (const human of [player, teacherOutside, secondaryTeacher, secondaryClassroomTeacher, classroomTeacher]) animateHumanDetails(human, nowSec, reduceAvatarMotion);
-  const playerGlbState = seated ? 'sit' : (playerMoving ? 'walk' : (activeEmote?.type === 'wave' ? 'wave' : 'idle'));
+  const playerGlbState = seated || playgroundController.active ? 'sit' : (playerMoving ? 'walk' : (activeEmote?.type === 'wave' ? 'wave' : 'idle'));
   updateAvatarGLBAnimation(player, playerGlbState, dt, nowSec, reduceAvatarMotion);
   updateAvatarGLBAnimation(teacherOutside, 'wave', dt, nowSec, reduceAvatarMotion);
   updateAvatarGLBAnimation(secondaryTeacher, 'wave', dt, nowSec, reduceAvatarMotion);

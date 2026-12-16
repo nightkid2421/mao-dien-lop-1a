@@ -282,10 +282,11 @@ export function updateProCharacterLocomotion(group, {
     if (shoeL && shoeR) {
       const liftL = Math.max(0, strideSin) * 0.045 * w;
       const liftR = Math.max(0, -strideSin) * 0.045 * w;
-      shoeL.position.z = baseShoeZ + Math.sin(legL.rotation.x) * 0.14;
-      shoeR.position.z = baseShoeZ + Math.sin(legR.rotation.x) * 0.14;
-      shoeL.position.y = baseShoeY + liftL;
-      shoeR.position.y = baseShoeY + liftR;
+      const legLength = (group.userData.humanProportions?.legY ?? .3) - baseShoeY;
+      shoeL.position.z = baseShoeZ - Math.sin(legL.rotation.x) * legLength;
+      shoeR.position.z = baseShoeZ - Math.sin(legR.rotation.x) * legLength;
+      shoeL.position.y = baseShoeY + liftL + legLength * (1 - Math.cos(legL.rotation.x));
+      shoeR.position.y = baseShoeY + liftR + legLength * (1 - Math.cos(legR.rotation.x));
       shoeL.rotation.x = -Math.max(0, strideSin) * 0.18 * w;
       shoeR.rotation.x = -Math.max(0, -strideSin) * 0.18 * w;
     }
@@ -403,7 +404,7 @@ function applyProEmote(group, emote, nowMs, baseScale, baseShoeZ, baseShoeY) {
     group.position.y = hop;
     applySquash(group, 1 - antic * 0.08 + hop * 0.9, baseScale, 'y');
 
-    armR.rotation.z = -2.15 * raise + waveOsc * 0.38;
+    armR.rotation.z = 2.15 * raise + waveOsc * 0.38;
     armR.rotation.x = -0.22 * raise;
     armR.rotation.y = 0;
     armL.rotation.z = 0.14 * raise;
@@ -476,8 +477,8 @@ function applyProEmote(group, emote, nowMs, baseScale, baseShoeZ, baseShoeY) {
     const stretch = 1 - antic * 0.14 + Math.sin(jumpP * Math.PI) * 0.12 - landSquash * 0.14;
     applySquash(group, stretch, baseScale, 'y');
 
-    armL.rotation.z = 1.75 * open;
-    armR.rotation.z = -1.75 * open;
+    armL.rotation.z = -1.75 * open;
+    armR.rotation.z = 1.75 * open;
     armL.rotation.x = -0.35 * open;
     armR.rotation.x = -0.35 * open;
 
@@ -513,7 +514,7 @@ export function animateTeacherPro(group, role = 'yard-greet', nowSec = 0, phase 
     const raise = Math.min(seg(loopT, 0.5, 1.15, easeOutBack), 1 - seg(loopT, 3.4, 4.15, easeInOutCubic));
     const wave = Math.sin(loopT * 7.2) * 0.28 * Math.min(seg(loopT, 1.0, 1.35, easeOutCubic), 1 - seg(loopT, 3.2, 3.7, easeInOutCubic));
 
-    armR.rotation.z = 0.07 - 1.05 * raise + wave;
+    armR.rotation.z = 0.07 + 2.1 * raise + wave;
     armR.rotation.x = 0.04 - 0.35 * raise + Math.sin(t * 1.8) * 0.05;
     armL.rotation.x = 0.04 + Math.sin(t * 1.4 + 0.6) * 0.04;
     armL.rotation.z = -0.07 - 0.04 * raise;
@@ -530,9 +531,9 @@ export function animateTeacherPro(group, role = 'yard-greet', nowSec = 0, phase 
     const pointR = Math.min(seg(loopT, 0.4, 1.1, easeOutBack), 1 - seg(loopT, 3.6, 4.3, easeInOutCubic));
     const explainL = Math.min(seg(loopT, 4.2, 4.9, easeOutBack), 1 - seg(loopT, 7.0, 7.7, easeInOutCubic));
 
-    armR.rotation.z = 0.07 - 0.85 * pointR + Math.sin(t * 3.0) * 0.14 * pointR;
+    armR.rotation.z = 0.07 + 0.97 * pointR + Math.sin(t * 3.0) * 0.14 * pointR;
     armR.rotation.x = 0.04 - 0.38 * pointR + Math.sin(t * 2.2) * 0.08 * pointR;
-    armL.rotation.z = -0.07 + 0.42 * explainL;
+    armL.rotation.z = -0.07 - 0.62 * explainL;
     armL.rotation.x = 0.04 - 0.45 * explainL + Math.cos(t * 2.5) * 0.08 * explainL;
 
     group.rotation.y = Math.sin(t * 0.55) * 0.16;

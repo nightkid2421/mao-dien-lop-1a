@@ -326,7 +326,7 @@ kbd {
 .mouse { font-size: 24px; color: var(--accent-neon); }
 
 /* FLOATING SOUND, DRUM & ATMOSPHERE BUTTONS */
-.sound, #drum-button, #atmosphere-button {
+.sound, #drum-button, #atmosphere-button, #student-camera {
   position: absolute;
   right: 40px;
   bottom: 96px;

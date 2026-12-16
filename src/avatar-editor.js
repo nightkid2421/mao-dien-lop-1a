@@ -536,7 +536,8 @@ export class AvatarEditor {
         }
         if (this.model?.userData?.glbMixer) {
           this.model.userData.glbMixer.update(delta);
-        } else if (this.model) {
+        }
+        if (this.model) {
           animateHumanDetails(this.model, now * .001, this.motionPreference.matches);
         }
         this.draw();

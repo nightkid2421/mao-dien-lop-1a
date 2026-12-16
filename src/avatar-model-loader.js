@@ -231,40 +231,10 @@ function toggleProceduralParts(group, visible, avatarValue = null) {
   }
 }
 
-// Grade 1 GLBs have a single baked outfit and hairstyle. Use the editable
-// geometry when the selected appearance cannot be represented by that texture.
-function matchesUniform(avatar, style) {
-  const girl = style === 'girl';
-  return (!avatar.skin || avatar.skin === 'warm') && avatar.scarf !== false &&
-    (!avatar.outfit || avatar.outfit === (girl ? 'skirt' : 'pants')) &&
-    (!avatar.hair || avatar.hair === (girl ? 'pigtails' : 'short'));
-}
-
-function equipSchoolbag(group, wrapper) {
-  const chest = wrapper.getObjectByName('Chest');
-  if (!chest || !group.userData.referenceModel) return;
-  const pack = new THREE.Group();
-  pack.name = 'schoolbag';
-  // Share the student's materials so colour changes also reach the animated bag.
-  for (const part of [group.children[10], group.children[11],
-    group.getObjectByName('reference-backpack-straps'),
-    group.getObjectByName('reference-backpack-piping')]) {
-    if (!part) continue;
-    const copy = part.clone();
-    copy.name = 'rigged-' + part.name;
-    copy.visible = true;
-    pack.add(copy);
-  }
-  pack.scale.set(1.06, .93, 1.05);
-  pack.position.set(0, -.017, -.012);
-  wrapper.add(pack);
-  chest.attach(pack);
-}
-
 const studentBagMaterials = new WeakMap();
 
 function applyStudentBagColor(container, style, grade, accent) {
-  if (grade < 2 || grade > 5 || container.userData.url !== getAvatarModelUrl(style, grade)) return;
+  if (grade < 1 || grade > 5 || container.userData.url !== getAvatarModelUrl(style, grade)) return;
   const hex = typeof accent === 'string' && /^#[0-9a-f]{6}$/i.test(accent) ? accent.toLowerCase() : null;
   const custom = hex && hex !== '#3d517a';
   let entry = studentBagMaterials.get(container);
@@ -304,8 +274,7 @@ export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a', grad
   const syncId = (group.userData.lastGLBSyncId = (group.userData.lastGLBSyncId || 0) + 1);
 
   let container = group.getObjectByName('avatar-glb-container');
-  const customized = grade === 1 && !matchesUniform(avatarValue || {}, style);
-  if (grade >= 2 && grade <= 5) {
+  if (grade >= 1 && grade <= 5) {
     // The shipped GLBs have fixed styling. Keep all personalized choices visible
     // on the procedural avatar until the GLBs can render those choices faithfully.
     const current = normalizeAvatar({ ...avatarValue, style, grade });
@@ -318,7 +287,7 @@ export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a', grad
       return false;
     }
   }
-  if (!customized && container && container.userData.style === style && container.userData.grade === grade) {
+  if (container && container.userData.style === style && container.userData.grade === grade) {
     if (grade === 1 || (grade >= 2 && grade <= 5 && container.userData.url === getAvatarModelUrl(style, grade))) {
       toggleProceduralParts(group, false);
     }
@@ -331,7 +300,6 @@ export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a', grad
     group.userData.glbAnim = null;
   }
 
-  if (customized) return false;
   const result = await loadAvatarModel(style, grade);
   if (group.userData.lastGLBSyncId !== syncId) return false;
 
@@ -342,7 +310,6 @@ export async function syncAvatarGLB(group, avatarValue, accent = '#3d517a', grad
     return false;
   }
 
-  if (grade === 1) equipSchoolbag(group, result.wrapper);
   result.wrapper.scale.setScalar(1 / gradeScale);
   toggleProceduralParts(group, false);
   applyStudentBagColor(result.wrapper, style, grade, accent);

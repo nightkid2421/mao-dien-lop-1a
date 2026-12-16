@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campusTransfer,moveWithinCampus,campusWalkPath,SECONDARY_X} from '../src/campus-navigation.js';
+import {campusGroundHeight,campusTransfer,moveWithinCampus,campusWalkPath,SECONDARY_X} from '../src/campus-navigation.js';
 import {restoreWorldState} from '../src/player-state.js';
 
 test('school transfer requires leaving the gate and walking in the correct direction',()=>{
@@ -28,4 +28,13 @@ test('saved secondary school positions and walking targets survive reload',()=>{
   assert.deepEqual(state.position,[36,0,11.4]);
   assert.deepEqual(state.target,[37,0,4]);
   assert.deepEqual(restoreWorldState(null,[]).position,[0,0,11]);
+});
+
+test('feet rest on the painted crossings and the raised classroom entrances',()=>{
+  for(const x of [0, SECONDARY_X]){
+    assert.equal(campusGroundHeight({x,z:11}),.103);
+    assert.equal(campusGroundHeight({x,z:2}),.02);
+  }
+  assert.equal(campusGroundHeight({x:4.5,z:-5.8}),.25);
+  assert.equal(campusGroundHeight({x:SECONDARY_X+4.5,z:-5.8}),.27);
 });

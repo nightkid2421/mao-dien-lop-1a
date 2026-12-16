@@ -60,7 +60,7 @@ test('pro-3d-animator preserves squash volume, smooth turns, walk footsteps and 
  const teacher=new THREE.Group();
  for(let i=0;i<10;i++)teacher.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
  animateTeacherPro(teacher,'yard-greet',1.5,0,false);
- assert.ok(teacher.children[8].rotation.z<-0.3,'yard teacher waves warmly');
+ assert.ok(teacher.children[8].rotation.z>Math.PI/2,'greeting raises the positive-X arm above shoulder height');
  animateTeacherPro(teacher,'yard-greet',1.5,0,true);
  assert.equal(teacher.children[0].rotation.z,0,'reducedMotion neutralizes teacher');
 });

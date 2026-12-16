@@ -7,6 +7,17 @@ export const schoolAt = point => point.x > 18 ? 'secondary' : 'primary';
 export const schoolCenter = school => school === 'secondary' ? SECONDARY_X : 0;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
+// Top surfaces of the classroom steps, gateway paving and painted crossings.
+export function campusGroundHeight(point) {
+  const school = schoolAt(point);
+  const offset = Math.abs(point.x - schoolCenter(school));
+  if (school === 'secondary' && point.z <= -5.02) return .27;
+  if (point.z <= -5.675) return .25;
+  if (point.z >= 10.77 && offset <= 2.1) return .103;
+  if (point.z >= 8.95 && offset <= 3) return school === 'primary' ? .08 : .07;
+  return .02;
+}
+
 export function clampCampusPoint(point, school = schoolAt(point)) {
   const center = schoolCenter(school);
   const z = clamp(point.z, -5.3, 13);

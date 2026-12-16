@@ -14,7 +14,13 @@ test('3D avatar choices persist and update live for another student',async({brow
 test('local avatar editor fits a phone and remembers appearance without resetting progress',async({browser})=>{
  test.setTimeout(90000);const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});try{const page=await context.newPage();await page.addInitScript(()=>{localStorage.setItem('mao-dien-auth-mode','local');localStorage.setItem('mao-dien-profile',JSON.stringify({name:'An',color:'#789abc',avatar:{style:'girl',hair:'bob',outfit:'pants'}}));localStorage.setItem('mao-dien-players',JSON.stringify([{name:'An',score:7,level:1,subject:'math',color:'#789abc'}]));});
  await page.route('**/src/main.js*',async route=>{const r=await route.fetch();await route.fulfill({response:r,body:(await r.text()).replace('renderer.shadowMap.enabled=true','renderer.shadowMap.enabled=false').replace('renderer.render(scene,camera);','scene.updateMatrixWorld(true);').replace('new YardMusic({','new YardMusic({autoPlay:false,')});});
- await page.goto(base);await expect(page.locator('#login')).toBeHidden();await expect(page.locator('#score-badge')).toContainText('7 điểm');await page.locator('#profile').click();await expect(page.locator('#login-form select')).toHaveValue('girl');await page.locator('#login-form .avatar-choice button').click();const d=page.locator('#avatar-editor');await expect(d.locator('[name=hair]')).toHaveValue('bob');await d.locator('[name=hair]').selectOption('ponytail');await d.locator('[data-turn="1"]').click();await d.locator('[type=submit]').scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/avatar-mobile.png'});const bounds=await d.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(390);await d.locator('[type=submit]').click();await page.locator('#login-form [type=submit]').click();await expect(page.locator('#score-badge')).toContainText('7 điểm');const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mao-dien-profile')));expect(stored.color).toBe('#789abc');expect(stored.avatar.hair).toBe('ponytail');expect(stored.avatar.outfit).toBe('pants');
+ await page.goto(base);await expect(page.locator('#login')).toBeHidden();await expect(page.locator('#score-badge')).toContainText('7 điểm');
+ const camera=page.locator('#student-camera');
+ await camera.click();
+ await expect(camera).toHaveAttribute('aria-pressed','true');
+ await camera.click();
+ await expect(camera).toHaveAttribute('aria-pressed','false');
+ await page.locator('#profile').click();await expect(page.locator('#login-form select')).toHaveValue('girl');await page.locator('#login-form .avatar-choice button').click();const d=page.locator('#avatar-editor');await expect(d.locator('[name=hair]')).toHaveValue('bob');await d.locator('[name=hair]').selectOption('ponytail');await d.locator('[data-turn="1"]').click();await d.locator('[type=submit]').scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/avatar-mobile.png'});const bounds=await d.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(390);await d.locator('[type=submit]').click();await page.locator('#login-form [type=submit]').click();await expect(page.locator('#score-badge')).toContainText('7 điểm');const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('mao-dien-profile')));expect(stored.color).toBe('#789abc');expect(stored.avatar.hair).toBe('ponytail');expect(stored.avatar.outfit).toBe('pants');
  }finally{await context.close();}
 });
 test('studio renders the animated bag and respects edited uniform choices', async ({page}) => {
@@ -36,7 +42,9 @@ test('studio renders the animated bag and respects edited uniform choices', asyn
   await page.waitForFunction(()=>window.studio.model.getObjectByName('schoolbag'));
   const isAttached = () => page.evaluate(() => {
     const bag = window.studio.model.getObjectByName('schoolbag');
-    return bag.parent.name === 'Chest' && bag.children.every(part=>part.visible);
+    return bag.isSkinnedMesh && bag.visible &&
+      bag.skeleton.bones[bag.geometry.attributes.skinIndex.getX(0)].name === 'Chest' &&
+      bag.geometry.attributes.skinWeight.getX(0) === 1;
   });
   expect(await isAttached()).toBe(true);
   await editor.locator('.preview-zoom').click();
@@ -49,9 +57,9 @@ test('studio renders the animated bag and respects edited uniform choices', asyn
   const appearance = await page.evaluate(()=>{
     const group = window.studio.model;
     return [!!group.getObjectByName('avatar-glb-container'),group.children[1].visible,group.children[9].visible,
-      group.getObjectByName('reference-skirt').visible,group.getObjectByName('reference-boy-belt').visible];
+      group.getObjectByName('reference-skirt').visible,group.getObjectByName('reference-short-hips').visible];
   });
-  expect(appearance).toEqual([false,true,false,false,false]);
+  expect(appearance).toEqual([false,true,false,false,true]);
   await editor.locator('[name=scarf]').check();
   await page.waitForFunction(()=>window.studio.model.getObjectByName('schoolbag'));
   expect(await isAttached()).toBe(true);

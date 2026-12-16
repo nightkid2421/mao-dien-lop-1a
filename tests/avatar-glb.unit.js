@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Replace only the network GLB loader; keep real Three.js transforms, bones and mixer.
 const fixtureLoader = `export class GLTFLoader {
@@ -223,9 +224,9 @@ test('available teacher GLB loads and missing replacement restores the existing 
 });
 
 
-test('published Grade 2–5 assets are self-contained skinned GLBs with core motions', () => {
+test('published Grade 1–5 assets are self-contained skinned GLBs with core motions', () => {
   for (const style of ['boy', 'girl']) {
-    for (const grade of [2, 3, 4, 5]) {
+    for (const grade of [1, 2, 3, 4, 5]) {
       const file = readFileSync(new URL(`../public/models/avatars/${style}_grade${grade}.glb`, import.meta.url));
       assert.equal(file.toString('ascii', 0, 4), 'glTF');
       assert.equal(file.readUInt32LE(4), 2);
@@ -237,9 +238,11 @@ test('published Grade 2–5 assets are self-contained skinned GLBs with core mot
       assert.equal(file.readUInt32LE(end + 4), 0x004e4942, 'embedded binary chunk');
       assert.equal(end + 8 + file.readUInt32LE(end), file.length);
       assert.ok(model.nodes.some(node => node.mesh !== undefined && node.skin !== undefined));
+      assert.ok(model.nodes.some(node => node.name === 'schoolbag' && node.skin !== undefined));
+      assert.deepEqual(model.meshes.find(mesh => mesh.name === 'Eyes').extras.targetNames, ['Blink']);
       assert.ok(model.skins.some(skin => skin.joints.length > 0));
       assert.ok(!model.buffers.some(buffer => buffer.uri), 'no external buffer');
-      assert.ok(!model.images.some(image => image.uri || image.bufferView === undefined), 'embedded textures');
+      assert.ok(!(model.images || []).some(image => image.uri || image.bufferView === undefined), 'embedded textures');
       for (const name of ['Idle', 'Walk', 'Sit', 'Wave']) {
         assert.ok(model.animations.some(clip => clip.name === name && clip.channels.length > 0), name);
       }
@@ -314,4 +317,18 @@ test('exact primary GLB uses isolated backpack colors and restores its default',
   assert.equal(await syncAvatarGLB(first, { ...value, hair: 'braids' }, '#7fffd4'), false);
   assert.equal(disposed, true);
   assert.equal(bag(second).color.getHexString(), 'e894ad');
+});
+
+test('school skeleton raises the hand above the shoulder and exposes a blink control', async () => {
+  const loader = new GLTFLoader();
+  for (const style of ['girl', 'boy']) {
+    const file = readFileSync(new URL(`../public/models/avatars/${style}_grade1.glb`, import.meta.url));
+    const { scene, animations } = await loader.parseAsync(Uint8Array.from(file).buffer, '');
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(animations.find(clip => clip.name === 'Wave')).play();
+    mixer.setTime(1.1);
+    const height = name => scene.getObjectByName(name).getWorldPosition(new THREE.Vector3()).y;
+    assert.ok(height('Hand_R') > height('UpperArm_R'));
+    assert.equal(scene.getObjectByName('Eyes').morphTargetDictionary.Blink, 0);
+  }
 });

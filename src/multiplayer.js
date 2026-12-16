@@ -1,3 +1,5 @@
+import {campusGroundHeight} from './campus-navigation.js';
+import {updateAvatarGLBAnimation} from './avatar-model-loader.js';
 import {animateHumanDetails} from './avatar-anatomy.js';
 import * as THREE from 'three';
 import {normalizeAvatar,avatarKey} from './avatar-config.js';
@@ -261,7 +263,10 @@ export class MultiplayerManager {
       }
 
       remote.mesh.visible = true;
-      animateHumanDetails(remote.mesh,performance.now()*.001,this.avatarMotionPreference.matches);
+      const now = performance.now() * .001;
+      const reduced = this.avatarMotionPreference.matches;
+      animateHumanDetails(remote.mesh, now, reduced);
+      let motion = 'sit';
 
       if (remote.mode === 'yard' && remote.activitySlot && this.playground?.applyPose(remote.mesh, remote.activitySlot)) {
         // The same anchor and server-aligned animation drive every student's view.
@@ -280,6 +285,7 @@ export class MultiplayerManager {
         const dz = remote.targetPos.z - remote.mesh.position.z;
         const dist = Math.sqrt(dx * dx + dz * dz);
         const moving = dist > 0.05;
+        motion = moving ? 'walk' : 'idle';
 
         if (moving) {
           const lerpFactor = Math.min(1, dt * 7);
@@ -296,7 +302,10 @@ export class MultiplayerManager {
           reducedMotion: this.avatarMotionPreference.matches,
           cadence: 10.2
         });
+        if (remote.mode === 'yard') remote.mesh.position.y += campusGroundHeight(remote.mesh.position);
       }
+
+      updateAvatarGLBAnimation(remote.mesh, motion, dt, now, reduced);
 
       // Name tag projection
       this.tempVector.copy(remote.mesh.position).add(new THREE.Vector3(0, 2.1, 0)).project(camera);
