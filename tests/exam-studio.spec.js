@@ -3,8 +3,10 @@ import {spawn} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 
 test.use(process.env.PLAYWRIGHT_EXECUTABLE?{launchOptions:{executablePath:process.env.PLAYWRIGHT_EXECUTABLE,args:['--no-sandbox','--disable-dev-shm-usage']}}:{channel:process.env.PLAYWRIGHT_CHANNEL||'chrome'});
-const base='http://127.0.0.1:5187';let preview;
+const live=process.env.EXAM_TEST_ORIGIN;
+const base=live||'http://127.0.0.1:5187';let preview;
 test.beforeAll(async()=>{
+ if(live)return;
  preview=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','5187','--strictPort'],{stdio:'ignore'});
  await expect.poll(async()=>{try{return (await fetch(base+'/de-thi/index.html')).status;}catch{return 0;}},{timeout:20000}).toBe(200);
 });
@@ -12,6 +14,7 @@ test.afterAll(()=>preview?.kill());
 
 test('teacher journey from Class learning index to matrix, 10 questions and four real Word downloads',async({page})=>{
  const errors=[],external=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(!r.url().startsWith(base)&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url());});
+ if(live)await page.route('**/*',r=>r.request().url().startsWith(base)||/^(blob:|data:)/.test(r.request().url())?r.continue():r.abort());
  await page.goto(base+'/hoc-lieu.html');
  await page.getByRole('link',{name:/Dành cho giáo viên/}).click();
  await expect(page).toHaveURL(base+'/de-thi/index.html');
@@ -75,5 +78,75 @@ test('visible setup status, score helper and bank selection on mobile',async({pa
  await expect(page.locator('#setup-status')).toContainText('40 câu · 10 điểm');
  await page.locator('#auto').click();
  await expect(page.locator('#matrix-status')).toContainText('40 câu · đúng 10 điểm');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test('unequal score requires acknowledgement on real teacher flow; exact 30-question points',async({page})=>{
+ await page.goto(base+'/de-thi/');
+ await page.locator('[data-config="mcq:count"]').fill('30');
+ await page.locator('#auto').click();
+ await expect(page.locator('#score-review')).toContainText('20 câu × 0,33 đ + 10 câu × 0,34 đ');
+ await page.locator('#confirm-matrix').click();
+ await expect(page.locator('#message')).toContainText('xác nhận bảng phân bố điểm');
+ await expect(page.locator('#steps [data-step="2"]')).toBeDisabled();
+ await page.locator('#score-ack').check();await page.locator('#confirm-matrix').click();
+ await expect(page.locator('.qcard')).toHaveCount(30);
+ const labels=await page.locator('.qcard header .pill').allTextContents();
+ expect(labels.filter(x=>x.includes('0,33 đ'))).toHaveLength(20);
+ expect(labels.filter(x=>x.includes('0,34 đ'))).toHaveLength(10);
+});
+
+test('edited matrix backup retains old questions and can restore previous confirmed matrix',async({page})=>{
+ const save=async()=>{const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);return JSON.parse(await readFile(await download.path(),'utf8'));};
+ const load=async(v)=>page.locator('#load').setInputFiles({name:'synthetic.json',mimeType:'application/json',buffer:Buffer.from(typeof v==='string'?v:JSON.stringify(v))});
+ await page.goto(base+'/de-thi/');await page.locator('#sample-it').click();
+ const original=await save();expect(original.questions).toHaveLength(10);
+ const normalized=q=>q.map(x=>({...x,rubric:x.rubric||[]}));
+ await page.locator('#steps [data-step="1"]').click();await page.locator('[data-row="0:points"]').fill('1');
+ await expect(page.locator('#restore-matrix')).toBeVisible();
+ const stale=await save();expect(stale.questions).toEqual(original.questions);expect(stale.approved).toBe(original.approved);
+ await page.reload();await load(stale);await expect(page.locator('#message')).toContainText('câu hỏi cũ được giữ');
+ await expect(page.locator('#restore-matrix')).toBeVisible();
+ const reopened=await save();expect(normalized(reopened.questions)).toEqual(normalized(original.questions));expect(reopened.rows).toEqual(stale.rows);
+ await page.locator('#restore-matrix').click();await expect(page.locator('#matrix-status')).toContainText('10 câu · đúng 10 điểm');
+ await page.locator('#confirm-matrix').click();await page.locator('#review').click();await expect(page.locator('#paper-preview .q')).toHaveCount(10);
+ const restored=await save();expect(restored.rows).toEqual(original.rows);expect(normalized(restored.questions)).toEqual(normalized(original.questions));
+ // Old version without the saved prior matrix: reject explicitly, never lose content silently.
+ await load({...stale,approved:'',scoreAccepted:''});await expect(page.locator('#message')).toContainText('Giữ file này để phục hồi');
+ expect(normalized((await save()).questions)).toEqual(normalized(original.questions));
+ const corrupt=structuredClone(original);corrupt.questions[0].prompt='x'.repeat(1801);
+ await load(corrupt);await expect(page.locator('#message')).toContainText('Chưa nhập đè');
+ expect(normalized((await save()).questions)).toEqual(normalized(original.questions));
+});
+
+test('old V1.1 approved unequal draft must be acknowledged again without losing authored content',async({page})=>{
+ await page.goto(base+'/de-thi/');await page.locator('[data-config="mcq:count"]').fill('30');await page.locator('#auto').click();
+ await page.locator('#score-ack').check();await page.locator('#confirm-matrix').click();
+ await page.locator('[data-q="0:prompt"]').fill('Nội dung đã nhập từ phiên trước');
+ const [dl]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);
+ const old=JSON.parse(await readFile(await dl.path(),'utf8'));delete old.scoreAccepted;
+ await page.reload();await page.locator('#load').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(old))});
+ await expect(page.locator('#score-ack')).toBeVisible();await expect(page.locator('#steps [data-step="2"]')).toBeDisabled();
+ await page.locator('#score-ack').check();await page.locator('#confirm-matrix').click();
+ await expect(page.locator('[data-q="0:prompt"]')).toHaveValue('Nội dung đã nhập từ phiên trước');
+});
+
+test('select grade and subject auto-fills suggested topics/objectives, preserves teacher edits',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto(base+'/de-thi/');
+ await page.locator('[data-meta="grade"]').selectOption('3');await page.locator('[data-meta="subject"]').fill('Tin học');
+ await expect(page.locator('#topics')).toHaveValue(/Thông tin và thiết bị \| Nhận biết thông tin/);
+ await expect(page.locator('#topics')).toHaveValue(/Chuột, bàn phím và gõ chữ \| Nhận diện thao tác chuột/);
+ await expect(page.locator('#topic-suggestion')).toContainText('Đã tự điền 3 chủ đề');
+ await page.locator('#catalog-topic').selectOption('Chia việc và mô tả công việc');
+ await page.locator('#topic-add').click();await expect(page.locator('#topics')).toHaveValue(/Chia việc và mô tả công việc \|/);
+ await page.locator('#topics').fill('Tùy chỉnh của giáo viên | Giữ nguyên nội dung');
+ await page.locator('[data-meta="grade"]').selectOption('12');await page.locator('[data-meta="subject"]').fill('Tin học');await page.locator('#topics').focus();
+ await expect(page.locator('#topics')).toHaveValue('Tùy chỉnh của giáo viên | Giữ nguyên nội dung');
+ await expect(page.locator('#topic-suggestion')).toContainText('giữ nguyên');
+ page.once('dialog',d=>d.accept());await page.locator('#topic-autofill').click();
+ await expect(page.locator('#topics')).toHaveValue(/Trí tuệ nhân tạo trong đời sống \| Giải thích/);
+ await expect(page.locator('#topic-source-link')).toBeVisible();
+ await page.locator('[data-meta="subject"]').fill('Môn chưa có danh mục');await page.locator('#topics').focus();
+ await expect(page.locator('#topics')).toHaveValue('');await expect(page.locator('#topic-suggestion')).toContainText('Chưa có danh mục đúng lớp/môn');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

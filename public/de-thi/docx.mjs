@@ -1,4 +1,4 @@
-import {validateMeta,validateMatrix,readQuestions,numberedQuestions,levelName,money,keyText,TYPES,totals} from './core.mjs';
+import {validateMeta,validateMatrix,readQuestions,numberedQuestions,levelName,money,keyText,TYPES,totals,unequalScoreNote} from './core.mjs';
 const xml=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const ns='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const run=(s,bold=false,size=24)=>'<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:eastAsia="Times New Roman"/>'+(bold?'<w:b/>':'')+'<w:sz w:val="'+size+'"/></w:rPr>'+String(s??'').split(/(\t|\n)/).map(t=>t==='\n'?'<w:br/>':t==='\t'?'<w:tab/>':'<w:t xml:space="preserve">'+xml(t)+'</w:t>').join('')+'</w:r>';
@@ -36,6 +36,7 @@ export function docx(meta,rows,raw,kind,reviewed=false){
  body+=p(docTitles[kind].toUpperCase(),{bold:true,center:true,size:28,keep:true,after:50});
  body+=p(`Môn: ${meta.subject} • Lớp ${meta.grade} • ${meta.minutes} phút • ${totals(rows).count} câu • 10 điểm`,{center:true,size:24,after:84,keep:true});
  if(!reviewed)body+=p('DỰ THẢO — giáo viên rà soát trước khi sử dụng.',{center:true,bold:true,size:22,after:84,keep:true});
+ const scoring=unequalScoreNote(rows);if(scoring)body+=p(scoring,{bold:true,size:22,after:85});
  if(kind==='exam'){
   body+=p('Họ và tên: .............................................................. Lớp: ..............',{after:120,keep:true});
   body+=p('Chọn một đáp án đúng nhất ở phần nhiều lựa chọn; làm các phần khác theo yêu cầu.',{size:22,after:55});

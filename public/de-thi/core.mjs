@@ -67,6 +67,22 @@ export function slotsFor(rows){
  validateMatrix(rows);
  return rows.flatMap(r=>allocate(r.points,Array(r.count).fill(1)).map((points,n)=>({rowId:r.id,id:r.id+'-'+(n+1),type:r.type,topic:r.topic,objective:r.objective,level:r.level,points})));
 }
+// Exact cents can produce two different question weights within one type.
+// Show the complete distribution and require the teacher to accept it.
+export function scoringGroups(rows){
+ const slots=slotsFor(rows);
+ return Object.keys(TYPES).flatMap(type=>{
+  const questions=slots.filter(q=>q.type===type);
+  if(!questions.length)return [];
+  const counts=new Map();
+  for(const q of questions)counts.set(q.points,(counts.get(q.points)||0)+1);
+  return [{type,count:questions.length,weights:[...counts].sort((a,b)=>a[0]-b[0]).map(([points,count])=>({points,count}))}];
+ });
+}
+export function unequalScoreNote(rows){
+ const unequal=scoringGroups(rows).filter(g=>g.weights.length>1);
+ return unequal.length?'Điểm không đồng đều trong cùng dạng: '+unequal.map(g=>TYPES[g.type]+': '+g.weights.map(w=>w.count+' câu × '+money(w.points)+' đ').join(' + ')).join('; ')+'. Chấm theo điểm từng câu, không quy đổi theo tỷ lệ số câu đúng.':'';
+}
 export const blankQuestion=s=>({id:s.id,rowId:s.rowId,prompt:'',options:s.type==='mcq'?['','','','']:s.type==='tf'?['','','','']:[],answer:s.type==='tf'?['','','','']:'',explanation:'',origin:'Tự biên soạn'});
 export function readQuestions(raw,rows){
  const slots=slotsFor(rows);

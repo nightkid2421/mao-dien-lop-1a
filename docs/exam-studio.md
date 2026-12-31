@@ -1,4 +1,4 @@
-# Xưởng đề thi Class.id.vn — V1.1 (31/12/2026)
+# Xưởng đề thi Class.id.vn — V1.2 (31/12/2026)
 
 ## Trải nghiệm và phạm vi
 - Đường dẫn: `/de-thi/index.html` (static HTML); từ trang Học liệu có nút **Dành cho giáo viên · Tạo đề và ma trận**. Không dùng WebGL, không thêm quảng cáo, không sửa dữ liệu học sinh, trò chơi hoặc điểm số.
@@ -43,3 +43,17 @@ Workspace cho giáo viên, thay vì landing page hoặc giao diện 3D học sin
 
 ## V1.1 – sửa phản hồi của giáo viên
 Tái hiện V1: chỉ nhập chủ đề khiến validation bật lỗi ở ngoài vùng nhìn, khi đổi môn rồi bấm tạo ngay thì sự kiện blur dựng lại toàn form làm mất click. V1.1 cập nhật riêng các lựa chọn, gợi ý yêu cầu theo mức, báo tình trạng ngay cạnh nút, hỗ trợ chia 10 điểm chủ động. Kiểm thử thêm trực tiếp cả hai lỗi (desktop và mobile), lựa chọn chủ đề từ kho, đề 40 câu và tách Word.
+
+
+## V1.2 — vòng kiểm thử production và tự gợi ý mục 2
+- V1.1 đã triển khai từ commit 8c1fc8ef96579bf044ddcf25adffed415d71d291. Kiểm tra URL production `/de-thi/`, `/de-thi/index.html`, liên kết Học liệu, `/api/health` và `/api/exam/status` HTTP 200 (AI tắt). Trình duyệt thật tạo ma trận 30 câu từ hai chủ đề, đề mẫu Tin 3 và tải đủ bốn DOCX; kiểm tra ZIP/XML hợp lệ. Không gọi API sinh đề hoặc dùng dữ liệu học sinh.
+- Phân bố điểm chính xác nhưng 30 câu trắc nghiệm gồm 20 câu 0,33 và 10 câu 0,34. V1.2 hiển thị phân bố trước chốt, cần xác nhận nếu các câu cùng dạng khác nhau, ghi cả trong bản xem trước và bốn tài liệu. Không giả định đồng đều; nếu cần điểm mỗi câu bằng nhau đến hai chữ số thì giáo viên điều chỉnh số câu/điểm (ví dụ 40 × 0,25). Chưa hỗ trợ thang điểm phân số bằng nhau cho mọi số câu; không tự sửa điểm đã chọn.
+- Tái hiện lỗi V1.1: chốt mẫu 10 câu, sửa điểm làm ma trận không đủ 10, lưu JSON rồi mở lại → 0 câu. V1.2 giữ cả ma trận đang sửa, ma trận đã chốt và câu hỏi cũ; có nút khôi phục. Hồ sơ cũ thiếu ma trận gốc và không còn hợp lệ sẽ bị từ chối rõ, không ghi đè bản đang mở. JSON lỗi hoặc nội dung vượt giới hạn bị từ chối thay vì cắt mất dữ liệu. Tệp lưu hợp lệ V1/V1.1 vẫn mở được, cần xác nhận lại điểm không đồng đều nếu có.
+- Mục 2 tự điền tối đa ba đề mục khi chọn lớp/môn có dữ liệu. 101 tổ hợp lớp–môn từ danh mục khóa học lớp 1–9 của Class; có thể chọn thêm đề mục chính xác theo môn/lớp. Yêu cầu cần đạt là gợi ý do công cụ viết, không phải văn bản chuẩn được chứng nhận; các nhóm phổ biến có mục tiêu biên soạn cụ thể. Tin học 10–12 có 15 chủ đề gợi ý diễn đạt lại từ [chương trình môn Tin học 2018](https://thcsandong.haiphong.edu.vn/van-ban-bo-gddt/chuong-trinh-giao-duc-pho-thong-mon-tin-hoc-ban-hanh-kem-theo-thong-tu-so-32201/vbct/20343/91441), phần THPT trang 40–55; phải rà soát kế hoạch hiện hành và định hướng. Các môn THPT chưa có danh mục không dùng nhầm lớp/môn; cho nhập thủ công. Không tự suy ra học kỳ. Khi giáo viên sửa chủ đề thì giữ nguyên qua đổi môn/lớp; báo kiểm tra lại và có nút điền lại gợi ý cần xác nhận. Không gọi AI/không thu dữ liệu.
+- Danh mục tự phát sinh từ metadata khóa học trong bước build, không thay đổi nội dung học sinh hay nhân vật 3D. Nút tạo ma trận vẫn nhận lần bấm đầu kể cả khi vừa đổi môn. Ghi lại lỗi, giữ test tái hiện, sửa, chạy lại 16 unit + 8 browser E2E trước cập nhật.
+
+### Quy trình kiểm thử thực tế → sửa → cập nhật
+1. Xác nhận commit main và deployment READY; kiểm tra URL public, health, API trạng thái. Không dùng dữ liệu thật, không tạo tài khoản/điểm học sinh, không phát sinh AI.
+2. Thao tác như giáo viên: đổi lớp/môn, tự gợi ý/giữ chỉnh sửa, tạo ma trận (10/30/40 câu và nhiều dạng), điểm không đều, chủ đề chưa có dữ liệu, nhập ma trận Excel/JSON, chốt, chọn kho, sửa và xác nhận, xuất 4 Word. Lưu/mở hồ sơ kể cả ma trận đã sửa chưa chốt. Kiểm tra desktop/mobile, nút lỗi, tệp Word học sinh không có khóa đáp án.
+3. Tái hiện lỗi bằng fixture giả; thêm regression test thất bại trước khi sửa; sửa nhỏ nhất, không chồng patch không liên quan. Kiểm tra `npm run build` và `node --test tests/exam-studio.unit.js`; chạy `npx playwright test tests/exam-studio.spec.js --workers=1` trên bản build local. Với trình duyệt có quyền truy cập web public, có thể chạy cùng bộ E2E với `EXAM_TEST_ORIGIN=https://www.class.id.vn` (nếu môi trường chặn mạng thì thực hiện các luồng trực tiếp bằng browser được phép, ghi đúng phạm vi; không giả báo đã chạy suite live). Không chạy AI hay quảng cáo trong QA.
+4. Chỉ push bản sửa khi các bài kiểm thử đạt và diff đúng phạm vi, sau đó chờ READY và kiểm lại lỗi trên site. Nếu live không đạt, giữ bằng chứng và sửa/revert riêng commit; không thay đổi DB hoặc 3D. Tiếp tục khi có lỗi mới đáng sửa, dừng vòng khi không còn lỗi chặn hoặc lợi ích cải tiến nhỏ hơn thời gian/chi phí.

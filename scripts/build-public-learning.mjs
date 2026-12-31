@@ -233,3 +233,5 @@ console.log(`Generated ${selections.length} public lesson samples, introduction,
 
 await mkdir(new URL("../public/de-thi/", import.meta.url), {recursive:true});
 await write("de-thi/learning-bank.json", JSON.stringify(examBank));
+const {writeTopicCatalog}=await import('./build-exam-topics.mjs');
+await writeTopicCatalog();

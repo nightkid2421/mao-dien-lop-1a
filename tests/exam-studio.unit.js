@@ -101,3 +101,31 @@ test('explicit auto score distributes exact 10 points between enabled types only
  assert.deepEqual(Object.values(c).map(r=>r.points),[750,0,125,125]);
  assert.deepEqual(totals(autoMatrix(splitLines('Word'),c,[40,30,30])),{count:40,points:1000});
 });
+
+test('30-question exact allocation must disclose unequal point weights',async()=>{
+ const {scoringGroups,unequalScoreNote}=await import('../public/de-thi/core.mjs');
+ const m=autoMatrix(splitLines('Word\nBảng biểu'),counts(30),[40,30,30]);
+ assert.deepEqual(scoringGroups(m),[{type:'mcq',count:30,weights:[{points:33,count:20},{points:34,count:10}]}]);
+ assert.match(unequalScoreNote(m),/20 câu × 0,33 đ.*10 câu × 0,34 đ/);
+ assert.equal(unequalScoreNote(autoMatrix(topics,counts(40),[40,30,30])),'');
+ for(let n=1;n<=80;n++){
+  const r=autoMatrix(topics,counts(n),[40,30,30]);
+  assert.equal(scoringGroups(r).flatMap(g=>g.weights).reduce((a,w)=>a+w.points*w.count,0),1000);
+ }
+ const q=slotsFor(m).map((slot,i)=>({...blankQuestion(slot),prompt:'Câu thử '+(i+1),options:['A','B','C','D'],answer:0,explanation:'Hướng dẫn thử'}));
+ for(const kind of ['exam','key','matrix','spec'])assert.match(new TextDecoder().decode(docx(meta,m,q,kind)),/Điểm không đồng đều trong cùng dạng/);
+});
+
+test('topic catalogue covers every existing Class course, only verified high school subjects, with no duplicate titles',async()=>{
+ const {topicCatalog}=await import('../public/de-thi/topic-catalog.mjs');
+ const {subjectsForGrade}=await import('../src/curriculum/index.js');
+ const {makeTopicCatalog}=await import('../scripts/build-exam-topics.mjs');
+ assert.deepEqual(topicCatalog,makeTopicCatalog());
+ for(let g=1;g<=9;g++)for(const s of Object.values(subjectsForGrade(g)))assert.ok(topicCatalog[g][s.name]?.topics.length);
+ for(const subjects of Object.values(topicCatalog))for(const v of Object.values(subjects)){
+  assert.equal(new Set(v.topics).size,v.topics.length);assert.ok(v.topics.every(t=>t.length<=160&&!t.includes('|')));
+  for(const [t,o] of Object.entries(v.objectives||{})){assert.ok(v.topics.includes(t));assert.ok(o.length>0&&o.length<=350);}
+ }
+ assert.deepEqual(Object.keys(topicCatalog[12]),['Tin học']);
+ assert.ok(topicCatalog[12]['Tin học'].topics.includes('Trang web với HTML'));
+});
