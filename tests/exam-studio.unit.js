@@ -130,3 +130,40 @@ test('topic catalogue covers every existing Class course, only verified high sch
  assert.ok(topicCatalog[12]['Toán'].topics.includes('Nguyên hàm, tích phân và ứng dụng'));
  assert.ok(topicCatalog[12]['Tin học'].topics.includes('Trang web với HTML'));
 });
+
+test('expanded bank fills 10 questions from default catalog for Tin 3 and Tin/Math 10–12',async()=>{
+ const {topicCatalog}=await import('../public/de-thi/topic-catalog.mjs');
+ const {expandedBank}=await import('../public/de-thi/expanded-bank.mjs');
+ assert.equal(expandedBank.length,66);
+ for(const [g,s] of [[3,'Tin học'],...[10,11,12].flatMap(g=>['Toán','Tin học'].map(s=>[g,s]))]){
+  const entry=topicCatalog[g][s],m=autoMatrix(entry.topics.slice(0,3).map(topic=>({topic,objective:entry.objectives[topic]})),counts(),[40,30,30]);
+  const r=fromBank(m,pilotBank,g,s);assert.equal(r.added,10);assert.deepEqual(r.shortages,{});assert.equal(readQuestions(r.questions,m).length,10);
+ }
+ for(const item of expandedBank){
+  assert.ok(topicCatalog[item.grade][item.subject].topics.includes(item.topic));
+  assert.ok(item.options.length===4&&new Set(item.options).size===4&&Number.isInteger(item.answer)&&item.answer>=0&&item.answer<4);
+ }
+});
+test('bank fills only empty slots; reserves later stems and preserves incomplete edits',()=>{
+ const old=slotsFor(rows).map(blankQuestion);
+ old[1]=structuredClone(questions[0]);old[1].id=slotsFor(rows)[1].id;old[1].rowId=slotsFor(rows)[1].rowId;
+ old[2].explanation='Giáo viên đang viết';
+ const filled=fromBank(rows,pilotBank,5,'Toán',old);
+ assert.equal(filled.added,8);assert.equal(filled.preserved,2);
+ assert.deepEqual(filled.questions[1],old[1]);assert.deepEqual(filled.questions[2],old[2]);
+ const prompts=filled.questions.map(q=>q.prompt).filter(Boolean);assert.equal(new Set(prompts).size,prompts.length);
+ assert.equal(fromBank(rows,pilotBank,12,'Vật lí',old).preserved,2);
+});
+
+test('external AI missing prompt and gap import preserve existing questions and reject wrong slots',async()=>{
+ const {missingSlots,mergeMissingQuestions}=await import('../public/de-thi/core.mjs');
+ const old=slotsFor(rows).map(blankQuestion);old[0]=structuredClone(questions[0]);
+ const gap=missingSlots(rows,old);assert.equal(gap.length,9);
+ const prompt=promptFor(meta,rows,old),payload=JSON.parse(prompt.split('\n').at(-1));
+ assert.equal(payload.slots.length,9);assert.deepEqual(payload.avoidDuplicatePrompts,[old[0].prompt]);
+ const merged=mergeMissingQuestions(questions.slice(1),rows,old);
+ assert.deepEqual(merged[0],old[0]);assert.equal(readQuestions(merged,rows).length,10);
+ assert.throws(()=>mergeMissingQuestions(questions,rows,old));
+ const bad=structuredClone(questions.slice(1));bad[0].prompt=old[0].prompt;
+ assert.throws(()=>mergeMissingQuestions(bad,rows,old),/trùng nội dung/);
+});

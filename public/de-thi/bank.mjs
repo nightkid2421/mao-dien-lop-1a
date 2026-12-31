@@ -39,3 +39,6 @@ const info=[
  [3,'Trong thư viện, một máy tính không có chuột nhưng có bàn phím. Nếu chỉ cần nhập một dòng chữ, em nên làm gì?',['Dùng màn hình gõ chữ dù không hỗ trợ cảm ứng','Tắt máy','Dùng loa đọc chữ','Dùng bàn phím để nhập nội dung'],3,'Bàn phím có thể nhập chữ trực tiếp; chuột không bắt buộc cho thao tác gõ.']
 ];
 for(const [level,prompt,choices,answer,explanation] of info)pilotBank.push({grade:3,subject:'Tin học',topic:'Thông tin và thiết bị',type:'mcq',level,prompt,options:choices,answer,explanation,origin:infoOrigin});
+
+import {expandedBank} from "./expanded-bank.mjs";
+pilotBank.push(...expandedBank);

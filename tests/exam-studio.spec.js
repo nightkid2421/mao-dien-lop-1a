@@ -40,7 +40,7 @@ test('matrix errors block creation; THPT import, shortage, and mobile are honest
  await page.locator('[data-meta="subject"]').fill('Vật lí');await page.locator('[data-meta="title"]').focus();
  await page.locator('#existing-matrix').click();await page.locator('#matrix-json').fill('Dao động\tGiải bài toán dao động\tVận dụng\tTrả lời ngắn\t5\t10');
  await page.locator('#matrix-import').click();await page.locator('#confirm-matrix').click();
- await expect(page.locator('#use-bank')).toContainText('0/5');await page.locator('#use-bank').click();await expect(page.locator('#message')).toContainText('còn 5 ô thiếu');
+ await expect(page.locator('#use-bank')).toContainText('0/5');await expect(page.locator('#use-bank')).toBeDisabled();await expect(page.locator('#question-bank-coverage')).toContainText('Thiếu 5 ô');
  await page.locator('#review').click();await expect(page.locator('#message')).toContainText('thiếu đề');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
@@ -160,4 +160,59 @@ test('automatic grade-specific high school Mathematics topics are different and 
  await expect(page.locator('#topics')).toHaveValue(/Nguyên hàm, tích phân và ứng dụng/);
  await expect(page.locator('#topic-source-link')).toBeVisible();
  await page.locator('#auto').click();await expect(page.locator('#matrix-status')).toContainText('10 câu · đúng 10 điểm');
+});
+
+test('default suggested topics now yield 10/10 on Tin 3 and all three high-school Tin/Math scopes',async({page})=>{
+ for(const [g,s] of [[3,'Tin học'],...[10,11,12].flatMap(g=>['Toán','Tin học'].map(s=>[g,s]))]){
+  await page.goto(base+'/de-thi/');await page.locator('[data-meta="grade"]').selectOption(String(g));await page.locator('[data-meta="subject"]').fill(s);
+  await expect(page.locator('#setup-bank-coverage')).toContainText('10/10');
+  await page.locator('#auto').click();await expect(page.locator('#matrix-bank-coverage')).toContainText('10/10');
+  await page.locator('#confirm-matrix').click();await expect(page.locator('#use-bank')).toContainText('10/10');await page.locator('#use-bank').click();
+  await expect(page.locator('#question-bank-coverage')).toContainText('Không còn ô trống');await page.locator('#review').click();
+  await expect(page.locator('#paper-preview .q')).toHaveCount(10);
+ }
+});
+
+test('filling remaining bank slots never replaces teacher work or duplicates its prompt',async({page})=>{
+ await page.goto(base+'/de-thi/');await page.locator('#auto').click();await page.locator('#confirm-matrix').click();
+ await page.locator('[data-q="0:prompt"]').fill('Câu đang biên soạn, cần giữ nguyên');
+ await expect(page.locator('#use-bank')).toContainText('9/9');
+ await page.locator('#use-bank').click();
+ await expect(page.locator('[data-q="0:prompt"]')).toHaveValue('Câu đang biên soạn, cần giữ nguyên');
+ await expect(page.locator('#message')).toContainText('giữ 1 ô đã nhập');
+ await expect(page.locator('#use-bank')).toBeDisabled();
+ await page.locator('#review').click();await expect(page.locator('#message')).toContainText('thiếu đề hoặc hướng dẫn chấm');
+});
+
+test('gap-only JSON import preserves edited cells; stale and repeated gap inputs are rejected',async({page})=>{
+ await page.goto(base+'/de-thi/');await page.locator('#auto').click();await page.locator('#confirm-matrix').click();
+ // Save a clean bank draft to construct a synthetic teacher gap file.
+ await page.locator('#use-bank').click();
+ const save=async()=>{const [d]=await Promise.all([page.waitForEvent('download'),page.locator('#save').click()]);return JSON.parse(await readFile(await d.path(),'utf8'));};
+ const full=await save();await page.reload();
+ await page.locator('#auto').click();await page.locator('#confirm-matrix').click();
+ await page.locator('[data-q="0:prompt"]').fill('Giữ câu đang sửa');
+ await page.locator('#questions-json').fill(JSON.stringify({questions:full.questions.slice(1)}));
+ await page.locator('#import-missing-questions').click();
+ await expect(page.locator('#message')).toContainText('Đã nhập bổ sung 9 ô');
+ await expect(page.locator('[data-q="0:prompt"]')).toHaveValue('Giữ câu đang sửa');
+ await expect(page.locator('#import-missing-questions')).toBeDisabled();
+ await expect(page.locator('[data-q="1:prompt"]')).toHaveValue(full.questions[1].prompt);
+});
+
+test('bank arriving after matrix confirmation updates coverage without erasing draft',async({page})=>{
+ if(live)test.skip(true,'Synthetic delayed source is local only.');
+ let unblock;const barrier=new Promise(r=>{unblock=r;});
+ await page.route('**/learning-bank.json',async route=>{await barrier;await route.continue();});
+ await page.goto(base+'/de-thi/',{waitUntil:'domcontentloaded'});
+ await page.locator('[data-meta="grade"]').selectOption('1');
+ await page.locator('#topics').fill('Cộng trong phạm vi 10 | Thực hiện phép cộng');
+ await page.locator('[data-config="mcq:count"]').fill('0');await page.locator('[data-config="mcq:points"]').fill('0');
+ await page.locator('[data-config="short:count"]').fill('10');await page.locator('[data-config="short:points"]').fill('10');
+ await page.locator('[data-weight="0"]').fill('100');await page.locator('[data-weight="1"]').fill('0');await page.locator('[data-weight="2"]').fill('0');
+ await page.locator('#auto').click();await page.locator('#confirm-matrix').click();await expect(page.locator('#question-bank-coverage')).toContainText('Đang tải');
+ await page.locator('[data-q="0:prompt"]').fill('Câu nhập trước khi tải xong');
+ unblock();
+ await expect(page.locator('#use-bank')).toContainText('9/9');
+ await expect(page.locator('[data-q="0:prompt"]')).toHaveValue('Câu nhập trước khi tải xong');
 });

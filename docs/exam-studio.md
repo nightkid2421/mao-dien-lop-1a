@@ -1,10 +1,10 @@
-# Xưởng đề thi Class.id.vn — V1.3 (31/12/2026)
+# Xưởng đề thi Class.id.vn — V1.4 (31/12/2026)
 
 ## Trải nghiệm và phạm vi
 - Đường dẫn: `/de-thi/index.html` (static HTML); từ trang Học liệu có nút **Dành cho giáo viên · Tạo đề và ma trận**. Không dùng WebGL, không thêm quảng cáo, không sửa dữ liệu học sinh, trò chơi hoặc điểm số.
 - Hỗ trợ lớp 1–12, môn tự nhập, đề kiểm tra/ôn tập, tên trường và thời gian. Chỉ cần nhập tên chủ đề (mỗi dòng một chủ đề); nếu bỏ trống yêu cầu cần đạt, ứng dụng gợi ý theo mức để giáo viên chỉnh, không khẳng định là yêu cầu chuẩn của chương trình. Bốn dạng: trắc nghiệm một đáp án (3–4 lựa chọn), đúng/sai 4 ý, trả lời ngắn, tự luận có tiêu chí chấm.
 - Tạo ma trận tự động từ số câu, tổng điểm từng dạng và tỷ lệ mức độ có thể chỉnh; có nút chia tự động 10 điểm theo số câu, báo lỗi cạnh nút; hoặc dán 6 cột Excel / JSON. Không đọc trực tiếp file DOCX/XLSX có ô gộp hay ảnh; cần chuyển ma trận về từng dòng. Chốt ma trận trước khi tạo đề; mọi thay đổi có ảnh hưởng phải chốt lại. Điểm dùng số nguyên phần trăm điểm, tổng 1000 = 10, không sai số dấu phẩy động.
-- 229 câu: 200 câu tự luyện self-contained từ kho công khai lớp 1–9 (không cung cấp ngữ liệu chứa đáp án, bỏ mục phụ thuộc hình/đoạn đọc), 29 câu mẫu Toán 5/Tin học 3 do dự án biên soạn (10 MCQ mỗi mẫu). Mức độ của học liệu cũ chỉ gợi ý; ngân hàng hiện chưa bao phủ mọi môn/chủ đề/mức/khối THPT. Không tự nhân bản hay điền sai mức khi hết câu.
+- 295 câu: 200 câu tự luyện self-contained từ kho công khai lớp 1–9 (không cung cấp ngữ liệu chứa đáp án, bỏ mục phụ thuộc hình/đoạn đọc), 95 câu do dự án biên soạn gồm các mẫu Toán 5, Tin học 3 và Toán/Tin học 10–12. Mức độ của học liệu cũ chỉ gợi ý; ngân hàng hiện chưa bao phủ mọi môn/chủ đề/mức/khối THPT. Không tự nhân bản hay điền sai mức khi hết câu.
 - Có viết thủ công và xuất prompt AI/nhập JSON đã kiểm tra theo từng ô. AI trực tiếp là tùy chọn tắt mặc định. Mỗi bộ đề có thể sửa từng câu, key, giải thích và rubric. Kiểm tra số câu, mã dòng, điểm, đáp án, lựa chọn trùng và rubric; đây chỉ là kiểm tra cấu trúc, không xác nhận đúng kiến thức hoặc phân loại mức độ.
 - File thật `.docx` cho đề học sinh, đáp án/chấm, ma trận, đặc tả. Bản học sinh không chứa đáp án/giải thích; Word A4 ngắt trang tự nhiên, giữ cả câu và lựa chọn, 4 hoặc 2 cột khi đáp án ngắn, dòng riêng khi dài. Có bản in/lưu PDF qua trình duyệt. Chưa xác nhận GV thì ghi DỰ THẢO. Không cần cài phần mềm trên web; bản tải DOCX mở được bằng Word hoặc LibreOffice.
 - Không lưu dự thảo vào DB, cookie hoặc localStorage. Lưu/mở hồ sơ JSON chủ động; hồ sơ chứa đáp án và ngữ liệu, cần giữ riêng. Không nhập dữ liệu nhận dạng học sinh hay điểm cá nhân. Mẫu này không cung cấp cổng quản lý tài khoản giáo viên; mã truy cập AI riêng chỉ dùng sau khi cấu hình.
@@ -61,3 +61,9 @@ Tái hiện V1: chỉ nhập chủ đề khiến validation bật lỗi ở ngo�
 
 ## V1.3 — tiếp tục vòng mở rộng phạm vi đã kiểm chứng
 Bổ sung 18 đề mục Toán lớp 10–12 theo bảng nội dung từng lớp trong [Chương trình môn Toán 2018](https://admintruong.haiphong.shieldix.app/data/haiphong/thcsandong/2023_5/31/3-cttoan_315202321.pdf), trang 79–113. Yêu cầu gợi ý tự biên soạn, không coi là toàn bộ mục tiêu bắt buộc hoặc đề thi của trường. Không tự thêm môn THPT chưa kiểm tra được nguồn. Mục 2 tự cập nhật khi đổi lớp, có đường dẫn nguồn; giữ sửa tay. Thêm test phân biệt cả ba lớp Toán.
+
+## V1.4 — kho câu hỏi và luồng bổ sung
+- Khắc phục nhầm lẫn “nạp 0 câu”: danh mục chủ đề không phải ngân hàng câu hỏi. Hiển thị khả năng khớp ở cả thiết lập, ma trận và câu hỏi, theo đúng lớp, môn, đề mục, mức độ và dạng. Nếu không đủ, nêu số thiếu và các dòng; không đổi ma trận, không tự gán mức/dạng khác. Nút nạp bị vô hiệu nếu không còn câu phù hợp, tình trạng tải kho được phân biệt.
+- Thêm 66 câu trắc nghiệm do dự án soạn (6 câu về thao tác chuột/bàn phím và Internet Tin 3; 10 câu mỗi tổ hợp Toán/Tin học 10–12). Phạm vi đúng ba chủ đề mặc định, mức độ dự thảo; 295 câu toàn kho, không bao phủ 2.459 đề mục. Mẫu 10 câu mặc định 4–3–3 đã kiểm các khóa đáp án và luồng xuất đề; giáo viên vẫn phải duyệt yêu cầu cần đạt và độ khó.
+- Nạp từ kho chỉ bổ sung ô trống; bảo toàn câu đã nhập kể cả đang viết dở, tránh trùng đề với câu đã có. Khi dữ liệu kho tải muộn, chỉ cập nhật chỉ báo, không ghi đè biểu mẫu.
+- Prompt chỉ cho ô trống và nhập JSON bổ sung: giữ mã ô; kiểm tra cấu trúc và trùng nguyên văn; bảo toàn ô đã biên tập. Không tự gọi AI, không phát sinh phí. Nếu giáo viên dùng AI ngoài, chỉ chuyển ngữ liệu được phép. Câu nhập dở vẫn phải hoàn thiện trước xem/xuất.
