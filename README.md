@@ -16,6 +16,10 @@ Tên miền chính: https://class.id.vn (chuyển đến https://www.class.id.vn
 
 Chi tiết bản sửa chất lượng nội dung ngày 11/12/2026 và việc cần hoàn tất trước xét duyệt: [docs/adsense-content-review.md](docs/adsense-content-review.md). Kiểm tra bằng `npm run build`, sau đó `npx playwright test tests/public-learning.spec.js tests/adsense.spec.js --workers=1`. Việc sửa mã không bảo đảm Google chấp thuận; cần xác minh bản production trước khi yêu cầu xem xét.
 
+## Công cụ giáo viên — Xưởng đề thi
+
+Từ trang Học liệu, mở `/de-thi/index.html` để lập/chốt ma trận, tạo và sửa đề, xuất bốn file Word. Kho mẫu có sẵn cho một số chủ đề lớp 1–9; lớp 1–12 dùng thêm nhập JSON hoặc tự soạn. AI trực tiếp tắt mặc định. Xem [hướng dẫn, nguồn, kiểm thử và cấu hình](docs/exam-studio.md). Không lưu đề vào tài khoản học sinh.
+
 ## Tài khoản và đồng bộ
 
 - Đăng ký bằng tên đăng nhập, mật khẩu và tên hiển thị. Cùng tài khoản có thể đăng nhập trên các máy khác nhau.

@@ -80,6 +80,7 @@ const en = text => `<span lang="en">${esc(text)}</span>`;
 const renderExercise = task => `<li><p class="question">${task.enPrompt ? en(task.prompt) : esc(task.prompt)}</p>${task.options ? `<p class="options">Lựa chọn: ${task.options.map(task.enOptions ? en : esc).join(' · ')}</p>` : ''}<details><summary>Gợi ý và đáp án</summary><p>${esc(task.hint)}</p><p><strong>Đáp án:</strong> ${task.enAnswer ? en(task.answer) : esc(task.answer)}</p></details></li>`;
 const renderNotes = notes => `<section id="bai-giang" class="teaching-notes"><h2>Hiểu bài trước khi luyện</h2><p>${esc(notes.explanation)}</p><div class="worked-example"><h3>Ví dụ có lời giải</h3><p>${esc(notes.example)}</p></div><h3>Chỗ dễ nhầm</h3><p>${esc(notes.misconception)}</p></section>`;
 
+const examBank = [];
 for (const item of selections) {
   const { grade, subject, level, slug } = item;
   const info = lessonInfo(grade, subject, level);
@@ -96,6 +97,17 @@ for (const item of selections) {
   const passages = [...new Set(tasks.map(t => t.passage).filter(Boolean))];
   const reading = info.reading?.text ? [info.reading.text] : passages.filter(text => !isCopiedAnswerBank(text, tasks));
   const subName = subjectForGrade(grade, subject).name;
+  // Only self-contained prompts are offered in the teacher bank. Difficulty is
+  // deliberately tentative (level 1); no inference about official assessment.
+  for (const t of tasks) {
+    const opts=t.options??[];
+    if(info.reading || (t.passage && !['secondary-math','fraction-secondary','secondary-science'].includes(t.skill)) || !t.prompt || t.answer==null || !t.hint ||
+       (opts.length && (![3,4].includes(opts.length) || new Set(opts.map(o=>String(o).trim().toLowerCase())).size!==opts.length || !opts.includes(t.answer))))continue;
+    // Exclude image-/gesture-dependent tasks and passages that aren't printed.
+    if(/hình bên|hình dưới|hình sau|đoạn (văn|đọc|trích)|the picture|in the passage|nghe|bảng sau|sơ đồ/i.test(t.prompt))continue;
+    examBank.push({grade,subject:subName,topic:info.title,level:1,type:opts.length?'mcq':'short',prompt:t.prompt,options:opts,answer:opts.length?opts.indexOf(t.answer):String(t.answer),explanation:t.hint,origin:'https://www.class.id.vn/hoc-lieu/'+slug+'.html · Mức 1 gợi ý, cần GV phân loại lại'});
+  }
+
   const related = selections.filter(s => s.slug !== slug && (s.grade === grade || s.subject === subject)).slice(0, 4);
 
   const firstHalf = tasks.slice(0, 5).map(renderExercise).join('');
@@ -161,7 +173,7 @@ await write(
   page(
     'Học liệu mẫu lớp 1–9',
     `Kho ${selections.length} bài luyện công khai lớp 1–9 với đề bài, ngữ liệu, gợi ý và đáp án. Đọc ngay không cần đăng nhập.`,
-    `<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN · LỚP 1 ĐẾN LỚP 9</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">${selections.length} bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian Trường học 3D Tiểu học &amp; THCS. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu. Một số bộ câu hỏi được biên tập riêng cho trang đọc.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><nav class="grade-links" aria-label="Chọn khối lớp">${[1,2,3,4,5,6,7,8,9].map(grade => `<a href="#lop-${grade}">Lớp ${grade}</a>`).join('')}</nav><section id="tieu-hoc"><h2>Khối Tiểu học (Lớp 1–5)</h2>${primaryCards}</section>${makeAdSlot('index')}<section id="thcs"><h2>Khối Trung học cơ sở (Lớp 6–9)</h2>${secondaryCards}</section><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Mỗi bài có mục tiêu, phần giải thích, ví dụ và một nhiệm vụ vận dụng riêng. Các bài do dự án biên soạn để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. <a href="/bien-soan.html">Đọc phạm vi và cách biên soạn học liệu</a>. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`,
+    `<p class="eyebrow">ĐỌC VÀ TỰ LUYỆN · LỚP 1 ĐẾN LỚP 9</p><h1>Học một điều nhỏ mỗi ngày.</h1><p class="lead">${selections.length} bài chọn lọc từ học liệu cả 9 khối lớp (Lớp 1 đến Lớp 9) đang dùng trong không gian Trường học 3D Tiểu học &amp; THCS. Em có thể đọc ngay, tự làm rồi mở gợi ý và đáp án để đối chiếu. Một số bộ câu hỏi được biên tập riêng cho trang đọc.</p><p>Không cần tài khoản hay thiết bị chạy đồ họa 3D để đọc các trang này. Phần đọc không lưu điểm; để tiếp tục lộ trình và lưu tiến độ, em vào trường 3D.</p><p><a class="button" href="/de-thi/index.html">Dành cho giáo viên · Tạo đề và ma trận ↗</a></p><nav class="grade-links" aria-label="Chọn khối lớp">${[1,2,3,4,5,6,7,8,9].map(grade => `<a href="#lop-${grade}">Lớp ${grade}</a>`).join('')}</nav><section id="tieu-hoc"><h2>Khối Tiểu học (Lớp 1–5)</h2>${primaryCards}</section>${makeAdSlot('index')}<section id="thcs"><h2>Khối Trung học cơ sở (Lớp 6–9)</h2>${secondaryCards}</section><section><h2>Chọn cách học phù hợp</h2><p>Đọc mẫu đề trước, để học sinh tự làm và giải thích cách làm. Khi gặp chỗ chưa hiểu, quay lại ngữ liệu hoặc gợi ý thay vì chỉ ghi nhớ đáp án. Với bài đọc, người lớn có thể nghe học sinh đọc thành tiếng và kể lại ý chính.</p><p>Mỗi bài có mục tiêu, phần giải thích, ví dụ và một nhiệm vụ vận dụng riêng. Các bài do dự án biên soạn để luyện tập bổ trợ, không phải bản số hóa toàn bộ sách giáo khoa. <a href="/bien-soan.html">Đọc phạm vi và cách biên soạn học liệu</a>. Mức độ phù hợp còn cần giáo viên hoặc người hướng dẫn xem xét theo từng người học.</p><a href="/huong-dan.html">Cách vào lớp, chọn môn và lưu tiến độ →</a></section>`,
     '/hoc-lieu.html',
     { lessonAds: true }
   )
@@ -218,3 +230,6 @@ await write('lien-he.html', page(
 const paths = ['/', '/lien-he.html', '/gioi-thieu.html', '/huong-dan.html', '/hoc-lieu.html', '/privacy.html', '/bien-soan.html', ...selections.map(s => `/hoc-lieu/${s.slug}.html`)];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map(path => `<url><loc>https://www.class.id.vn${path}</loc></url>`).join('')}</urlset>\n`);
 console.log(`Generated ${selections.length} public lesson samples, introduction, guide and sitemap.`);
+
+await mkdir(new URL("../public/de-thi/", import.meta.url), {recursive:true});
+await write("de-thi/learning-bank.json", JSON.stringify(examBank));

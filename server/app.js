@@ -9,6 +9,7 @@ import {restoreWorldState} from '../src/player-state.js';
 import {getPlaygroundSlot} from '../src/playground-state.js';
 import {isRideSlot,nextRideMotion} from '../src/ride-motion.js';
 import {installChatRoutes, presenceTokenHash, readRoomChat} from './chat.js';
+import {installExamRoutes} from './exam.js';
 
 const scrypt=promisify(scryptCallback),cookieName='class1a_session';
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -61,6 +62,7 @@ export function createApp(store,{adminSecret=process.env.ADMIN_SECRET}={}){
  async function session(req){const token=cookieToken(req);if(!token)throw fail(401,'Em hãy đăng nhập tài khoản để tiếp tục.');const {rows}=await store.query('SELECT p.* FROM players p JOIN sessions s ON s.player_id=p.id WHERE s.token_hash=$1 AND s.expires_at>$2',[hash(token),Date.now()]);if(!rows[0])throw fail(401,'Phiên đăng nhập đã hết hạn. Em đăng nhập lại nhé.');return rows[0];}
  async function signIn(row,res){row=await currentCurriculum(row);const token=randomBytes(32).toString('hex');await store.query('INSERT INTO sessions(token_hash,player_id,expires_at) VALUES($1,$2,$3)',[hash(token),row.id,Date.now()+cookieOptions.maxAge]);res.cookie(cookieName,token,cookieOptions);res.json(payload(row));}
  function credentials(body){const username=typeof body?.username==='string'?body.username.trim().toLowerCase():'';const password=body?.password;if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)throw fail(400,'Tên đăng nhập gồm 3–24 chữ không dấu, số hoặc _. Mật khẩu từ 8–128 ký tự.');return {username,password};}
+ installExamRoutes(app,store);
  app.get('/api/health',async(_req,res)=>{await store.query('SELECT 1');res.json({ok:true});});
  app.post('/api/auth/register',async(req,res)=>{
   await rateLimit(req,'register',15);const {username,password}=credentials(req.body);const name=typeof req.body.name==='string'?req.body.name.trim():'';if(typeof name!=='string'||!name||name.length>20)throw fail(400,'Tên nhân vật từ 1–20 ký tự.');
