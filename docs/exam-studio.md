@@ -1,4 +1,4 @@
-# Xưởng đề thi Class.id.vn — V1.2 (31/12/2026)
+# Xưởng đề thi Class.id.vn — V1.3 (31/12/2026)
 
 ## Trải nghiệm và phạm vi
 - Đường dẫn: `/de-thi/index.html` (static HTML); từ trang Học liệu có nút **Dành cho giáo viên · Tạo đề và ma trận**. Không dùng WebGL, không thêm quảng cáo, không sửa dữ liệu học sinh, trò chơi hoặc điểm số.
@@ -57,3 +57,7 @@ Tái hiện V1: chỉ nhập chủ đề khiến validation bật lỗi ở ngo�
 2. Thao tác như giáo viên: đổi lớp/môn, tự gợi ý/giữ chỉnh sửa, tạo ma trận (10/30/40 câu và nhiều dạng), điểm không đều, chủ đề chưa có dữ liệu, nhập ma trận Excel/JSON, chốt, chọn kho, sửa và xác nhận, xuất 4 Word. Lưu/mở hồ sơ kể cả ma trận đã sửa chưa chốt. Kiểm tra desktop/mobile, nút lỗi, tệp Word học sinh không có khóa đáp án.
 3. Tái hiện lỗi bằng fixture giả; thêm regression test thất bại trước khi sửa; sửa nhỏ nhất, không chồng patch không liên quan. Kiểm tra `npm run build` và `node --test tests/exam-studio.unit.js`; chạy `npx playwright test tests/exam-studio.spec.js --workers=1` trên bản build local. Với trình duyệt có quyền truy cập web public, có thể chạy cùng bộ E2E với `EXAM_TEST_ORIGIN=https://www.class.id.vn` (nếu môi trường chặn mạng thì thực hiện các luồng trực tiếp bằng browser được phép, ghi đúng phạm vi; không giả báo đã chạy suite live). Không chạy AI hay quảng cáo trong QA.
 4. Chỉ push bản sửa khi các bài kiểm thử đạt và diff đúng phạm vi, sau đó chờ READY và kiểm lại lỗi trên site. Nếu live không đạt, giữ bằng chứng và sửa/revert riêng commit; không thay đổi DB hoặc 3D. Tiếp tục khi có lỗi mới đáng sửa, dừng vòng khi không còn lỗi chặn hoặc lợi ích cải tiến nhỏ hơn thời gian/chi phí.
+
+
+## V1.3 — tiếp tục vòng mở rộng phạm vi đã kiểm chứng
+Bổ sung 18 đề mục Toán lớp 10–12 theo bảng nội dung từng lớp trong [Chương trình môn Toán 2018](https://admintruong.haiphong.shieldix.app/data/haiphong/thcsandong/2023_5/31/3-cttoan_315202321.pdf), trang 79–113. Yêu cầu gợi ý tự biên soạn, không coi là toàn bộ mục tiêu bắt buộc hoặc đề thi của trường. Không tự thêm môn THPT chưa kiểm tra được nguồn. Mục 2 tự cập nhật khi đổi lớp, có đường dẫn nguồn; giữ sửa tay. Thêm test phân biệt cả ba lớp Toán.

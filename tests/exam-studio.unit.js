@@ -126,6 +126,7 @@ test('topic catalogue covers every existing Class course, only verified high sch
   assert.equal(new Set(v.topics).size,v.topics.length);assert.ok(v.topics.every(t=>t.length<=160&&!t.includes('|')));
   for(const [t,o] of Object.entries(v.objectives||{})){assert.ok(v.topics.includes(t));assert.ok(o.length>0&&o.length<=350);}
  }
- assert.deepEqual(Object.keys(topicCatalog[12]),['Tin học']);
+ assert.deepEqual(Object.keys(topicCatalog[12]).sort(),['Tin học','Toán'].sort());
+ assert.ok(topicCatalog[12]['Toán'].topics.includes('Nguyên hàm, tích phân và ứng dụng'));
  assert.ok(topicCatalog[12]['Tin học'].topics.includes('Trang web với HTML'));
 });

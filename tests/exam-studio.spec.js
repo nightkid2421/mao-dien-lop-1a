@@ -150,3 +150,14 @@ test('select grade and subject auto-fills suggested topics/objectives, preserves
  await expect(page.locator('#topics')).toHaveValue('');await expect(page.locator('#topic-suggestion')).toContainText('Chưa có danh mục đúng lớp/môn');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+
+test('automatic grade-specific high school Mathematics topics are different and sourced',async({page})=>{
+ await page.goto(base+'/de-thi/');
+ await page.locator('[data-meta="grade"]').selectOption('10');await expect(page.locator('#topics')).toHaveValue(/Mệnh đề toán học và tập hợp/);
+ await page.locator('[data-meta="grade"]').selectOption('11');await expect(page.locator('#topics')).toHaveValue(/Lượng giác và phương trình/);
+ await page.locator('[data-meta="grade"]').selectOption('12');await expect(page.locator('#topics')).toHaveValue(/Khảo sát hàm số bằng đạo hàm/);
+ await expect(page.locator('#topics')).toHaveValue(/Nguyên hàm, tích phân và ứng dụng/);
+ await expect(page.locator('#topic-source-link')).toBeVisible();
+ await page.locator('#auto').click();await expect(page.locator('#matrix-status')).toContainText('10 câu · đúng 10 điểm');
+});
